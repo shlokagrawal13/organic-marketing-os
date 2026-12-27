@@ -1,11 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Sparkles, X } from "lucide-react";
-import type { StudioScene } from "../../../packages/core/video-studio";
+import {
+  sceneContentSignature,
+  validateSceneSuggestionOutput,
+  type StudioScene,
+} from "../../../packages/core/video-studio";
 import styles from "./scene-ai-panel.module.css";
 
 type AnyJob = Record<string, any>;
+
+export type SceneJobBinding = {
+  base: string;
+  contentScopeKey: string;
+  contentId: string | null;
+  contentRevision: number;
+  sceneId: string;
+  submittedSceneSignature: string;
+  submittedPrompt: string;
+};
 
 const DIFF_KEYS: Array<[keyof StudioScene, string]> = [
   ["purpose", "Purpose"],
@@ -20,7 +34,27 @@ const DIFF_KEYS: Array<[keyof StudioScene, string]> = [
   ["cta", "CTA"],
 ];
 
+function isBindingMatch(
+  binding: SceneJobBinding | undefined,
+  workspaceBase: string,
+  contentScopeKey: string,
+  contentId: string | null,
+  contentRevision: number,
+  sceneId: string,
+): binding is SceneJobBinding {
+  if (!binding) return false;
+  return (
+    binding.base === workspaceBase &&
+    binding.contentScopeKey === contentScopeKey &&
+    binding.contentId === contentId &&
+    binding.contentRevision === contentRevision &&
+    binding.sceneId === sceneId
+  );
+}
+
 export function SceneAiPanel({
+  workspaceBase,
+  contentScopeKey,
   scene,
   sceneNumber,
   promptValue,
@@ -29,6 +63,7 @@ export function SceneAiPanel({
   contentId,
   contentRevision,
   jobs,
+  jobBindings,
   rejectedJobIds,
   busy,
   editable,
@@ -37,6 +72,8 @@ export function SceneAiPanel({
   onRejectSuggestion,
   onAcceptSuggestion,
 }: {
+  workspaceBase: string;
+  contentScopeKey: string;
   scene: StudioScene;
   sceneNumber: number;
   promptValue: string;
@@ -45,67 +82,103 @@ export function SceneAiPanel({
   contentId: string | null;
   contentRevision: number;
   jobs: AnyJob[];
+  jobBindings: Record<string, SceneJobBinding>;
   rejectedJobIds: Record<string, boolean>;
   busy: boolean;
   editable: boolean;
   onQueueRewrite: (prompt: string, scene: StudioScene) => void;
-  onCancelJob: (jobId: string) => void;
+  onCancelJob: (jobId: string, binding: SceneJobBinding) => void;
   onRejectSuggestion: (jobId: string) => void;
   onAcceptSuggestion: (
     nextScene: StudioScene,
     jobId: string,
     preserveCues: boolean,
+    binding: SceneJobBinding,
   ) => void;
 }) {
   const [confirmingQueue, setConfirmingQueue] = useState(false);
   const [reviewingJobId, setReviewingJobId] = useState<string | null>(null);
   const [preserveCues, setPreserveCues] = useState(true);
+  const [validationError, setValidationError] = useState("");
+  const rewriteBtnRef = useRef<HTMLButtonElement>(null);
+  const reviewBtnRef = useRef<HTMLButtonElement>(null);
 
   const creditMode = aiStatus.credits?.mode === "credits";
   const price = aiStatus.credits?.prices?.scene ?? 0;
 
-  // Bind scene jobs strictly to exact scene ID and ignore dismissed suggestions.
-  // Also reject suggestions whose bound content revision metadata mismatches when present.
+  // Fail closed: ONLY show/cancel/apply scene jobs backed by a verified
+  // in-session binding matching this exact workspace, item/draft, revision, and
+  // scene ID. Never trust missing metadata or optional client fields.
   const matchingJobs = jobs.filter((j) => {
     if (j.task !== "scene") return false;
     if (rejectedJobIds[j.id]) return false;
-    if (j.input?.scene?.id !== scene.id) return false;
-    if (j.input?.contentId && contentId && j.input.contentId !== contentId)
-      return false;
+    const binding = jobBindings[j.id];
     if (
-      typeof j.input?.contentRevision === "number" &&
-      j.input.contentRevision !== contentRevision
-    )
+      !isBindingMatch(
+        binding,
+        workspaceBase,
+        contentScopeKey,
+        contentId,
+        contentRevision,
+        scene.id,
+      )
+    ) {
       return false;
+    }
     return true;
   });
 
   const activeJob = matchingJobs.find((j) =>
     ["QUEUED", "RUNNING"].includes(j.status),
   );
+  const activeBinding = activeJob ? jobBindings[activeJob.id] : undefined;
   const latestReady = matchingJobs.find(
     (j) =>
       j.status === "SUCCEEDED" &&
       (!j.agentRun || j.agentRun.state === "APPROVED") &&
-      j.output,
+      j.output !== null &&
+      j.output !== undefined,
   );
+  const latestBinding = latestReady ? jobBindings[latestReady.id] : undefined;
+  const latestValidated = latestReady
+    ? validateSceneSuggestionOutput(latestReady.output)
+    : null;
   const reviewing =
     latestReady && reviewingJobId === latestReady.id ? latestReady : null;
+  const reviewingValidated = reviewing ? latestValidated : null;
 
-  const canKeepExistingCues =
-    Boolean(scene.captionCues?.length) &&
-    latestReady?.output &&
-    typeof latestReady.output.duration === "number" &&
-    (scene.captionCues ?? []).every(
-      (cue) => cue.end <= latestReady.output.duration,
-    );
-
-  const changedRows = reviewing
-    ? DIFF_KEYS.filter(
-        ([key]) =>
-          String(scene[key] ?? "") !== String(reviewing.output[key] ?? ""),
-      )
+  const existingCues = Array.isArray(scene.captionCues)
+    ? scene.captionCues
     : [];
+  const proposedDuration =
+    reviewingValidated && reviewingValidated.ok
+      ? reviewingValidated.data.duration
+      : null;
+  const canKeepExistingCues =
+    existingCues.length > 0 &&
+    proposedDuration !== null &&
+    existingCues.every((cue) => cue.end <= proposedDuration);
+  const maxCueEnd = existingCues.reduce(
+    (max, cue) => (Number.isFinite(cue.end) ? Math.max(max, cue.end) : max),
+    0,
+  );
+  const editedSinceRequest = Boolean(
+    latestBinding &&
+    sceneContentSignature(scene) !== latestBinding.submittedSceneSignature,
+  );
+
+  const changedRows =
+    reviewing && reviewingValidated && reviewingValidated.ok
+      ? DIFF_KEYS.filter(
+          ([key]) =>
+            String(scene[key] ?? "") !==
+            String(
+              reviewingValidated.data[
+                key as keyof typeof reviewingValidated.data
+              ] ?? "",
+            ),
+        )
+      : [];
 
   return (
     <div className={styles.panel} data-scene-ai-panel={scene.id}>
@@ -123,9 +196,15 @@ export function SceneAiPanel({
               placeholder="Make this scene punchier without changing the product claim"
             />
           </label>
+          <p className="field-help">
+            Scene rewrites stay bound to this editor session only. After
+            reloading, historical scene jobs remain readable in Create with AI
+            history without auto-attaching.
+          </p>
           {!confirmingQueue ? (
             <div className={styles.actions}>
               <button
+                ref={rewriteBtnRef}
                 type="button"
                 className="button"
                 disabled={
@@ -135,6 +214,7 @@ export function SceneAiPanel({
                   promptValue.trim().length < 10
                 }
                 onClick={() => {
+                  if (!editable || busy || activeJob) return;
                   if (creditMode) setConfirmingQueue(true);
                   else onQueueRewrite(promptValue.trim(), scene);
                 }}
@@ -160,8 +240,9 @@ export function SceneAiPanel({
                 <button
                   type="button"
                   className="button primary"
-                  disabled={busy}
+                  disabled={!editable || busy || Boolean(activeJob)}
                   onClick={() => {
+                    if (!editable || busy || activeJob) return;
                     setConfirmingQueue(false);
                     onQueueRewrite(promptValue.trim(), scene);
                   }}
@@ -171,7 +252,10 @@ export function SceneAiPanel({
                 <button
                   type="button"
                   className="button secondary"
-                  onClick={() => setConfirmingQueue(false)}
+                  onClick={() => {
+                    setConfirmingQueue(false);
+                    rewriteBtnRef.current?.focus();
+                  }}
                 >
                   Cancel
                 </button>
@@ -181,7 +265,7 @@ export function SceneAiPanel({
         </>
       )}
 
-      {activeJob && (
+      {activeJob && activeBinding && (
         <div className={styles.actions} role="status">
           <span>
             Scene {sceneNumber} rewrite is {activeJob.status.toLowerCase()}…
@@ -191,7 +275,23 @@ export function SceneAiPanel({
               type="button"
               className="button secondary"
               disabled={busy}
-              onClick={() => onCancelJob(activeJob.id)}
+              onClick={() => {
+                if (
+                  !editable ||
+                  busy ||
+                  !isBindingMatch(
+                    jobBindings[activeJob.id],
+                    workspaceBase,
+                    contentScopeKey,
+                    contentId,
+                    contentRevision,
+                    scene.id,
+                  )
+                ) {
+                  return;
+                }
+                onCancelJob(activeJob.id, jobBindings[activeJob.id]!);
+              }}
             >
               <X size={14} />
               Cancel queued rewrite
@@ -203,11 +303,22 @@ export function SceneAiPanel({
       {latestReady && !reviewing && (
         <div className={styles.actions}>
           <button
+            ref={reviewBtnRef}
             type="button"
             className="button"
             disabled={!editable || busy}
             onClick={() => {
-              setPreserveCues(Boolean(canKeepExistingCues));
+              if (!editable || busy || !latestBinding) return;
+              setValidationError("");
+              const check = validateSceneSuggestionOutput(latestReady.output);
+              if (!check.ok) {
+                setValidationError(check.error);
+              }
+              const keeps =
+                check.ok &&
+                existingCues.length > 0 &&
+                existingCues.every((cue) => cue.end <= check.data.duration);
+              setPreserveCues(keeps);
               setReviewingJobId(latestReady.id);
             }}
           >
@@ -217,14 +328,17 @@ export function SceneAiPanel({
             type="button"
             className="button secondary"
             disabled={busy}
-            onClick={() => onRejectSuggestion(latestReady.id)}
+            onClick={() => {
+              onRejectSuggestion(latestReady.id);
+              rewriteBtnRef.current?.focus();
+            }}
           >
             Dismiss suggestion
           </button>
         </div>
       )}
 
-      {reviewing && (
+      {reviewing && latestBinding && (
         <div
           className={styles.confirmBox}
           role="group"
@@ -235,7 +349,21 @@ export function SceneAiPanel({
             Unrelated scenes, stable scene ID, attached assets, visual fit, and
             camera motion stay unchanged. Accepting is undoable with Undo.
           </p>
-          {changedRows.length === 0 ? (
+          {editedSinceRequest && (
+            <p className="alert" role="status">
+              You edited this scene after requesting this rewrite. Review the
+              differences carefully — accepting will overwrite those rewriteable
+              fields (undoable with Undo).
+            </p>
+          )}
+          {validationError || (reviewingValidated && !reviewingValidated.ok) ? (
+            <p className="alert error" role="alert">
+              {validationError ||
+                (reviewingValidated && !reviewingValidated.ok
+                  ? reviewingValidated.error
+                  : "Scene rewrite output is invalid.")}
+            </p>
+          ) : changedRows.length === 0 ? (
             <p className="field-help">No text or timing differences found.</p>
           ) : (
             <table className={styles.diffTable}>
@@ -253,46 +381,107 @@ export function SceneAiPanel({
                       <b>{label}</b>
                     </td>
                     <td>{String(scene[key] ?? "") || "(empty)"}</td>
-                    <td>{String(reviewing.output[key] ?? "") || "(empty)"}</td>
+                    <td>
+                      {reviewingValidated && reviewingValidated.ok
+                        ? String(
+                            reviewingValidated.data[
+                              key as keyof typeof reviewingValidated.data
+                            ] ?? "",
+                          ) || "(empty)"
+                        : ""}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
-          {Boolean(scene.captionCues?.length) && (
-            <label className="check-label">
-              <input
-                type="checkbox"
-                checked={preserveCues && Boolean(canKeepExistingCues)}
-                disabled={!canKeepExistingCues}
-                onChange={(e) => setPreserveCues(e.target.checked)}
-              />
-              {canKeepExistingCues
-                ? `Keep existing ${scene.captionCues!.length} timed caption cue(s)`
-                : `Existing cues exceed proposed duration (${reviewing.output.duration}s) — uncheck or adjust after applying`}
-            </label>
-          )}
+          {reviewingValidated &&
+            reviewingValidated.ok &&
+            existingCues.length > 0 && (
+              <label className="check-label">
+                <input
+                  type="checkbox"
+                  checked={preserveCues && canKeepExistingCues}
+                  disabled={!editable || busy || !canKeepExistingCues}
+                  onChange={(e) => setPreserveCues(e.target.checked)}
+                />
+                {canKeepExistingCues
+                  ? `Keep existing ${existingCues.length} timed caption cue(s)`
+                  : `Proposed duration (${reviewingValidated.data.duration}s) is shorter than existing captions (ends at ${maxCueEnd}s) — accepting will clear timed captions (undoable)`}
+              </label>
+            )}
           <div className={styles.actions}>
             <button
               type="button"
               className="button primary"
-              disabled={!editable || busy}
+              disabled={
+                !editable ||
+                busy ||
+                !reviewingValidated ||
+                !reviewingValidated.ok
+              }
               onClick={() => {
-                const keep = Boolean(preserveCues && canKeepExistingCues);
+                const liveBinding = jobBindings[reviewing.id];
+                const rechecked = validateSceneSuggestionOutput(
+                  reviewing.output,
+                );
+                if (
+                  !editable ||
+                  busy ||
+                  !rechecked.ok ||
+                  !isBindingMatch(
+                    liveBinding,
+                    workspaceBase,
+                    contentScopeKey,
+                    contentId,
+                    contentRevision,
+                    scene.id,
+                  ) ||
+                  (reviewing.agentRun &&
+                    reviewing.agentRun.state !== "APPROVED")
+                ) {
+                  setValidationError(
+                    "This scene rewrite is no longer valid for the current editor state.",
+                  );
+                  return;
+                }
+                const liveCanKeep =
+                  existingCues.length > 0 &&
+                  existingCues.every(
+                    (cue) => cue.end <= rechecked.data.duration,
+                  );
+                const keep = Boolean(preserveCues && liveCanKeep);
                 const merged: StudioScene = {
-                  ...reviewing.output,
                   id: scene.id,
+                  purpose: rechecked.data.purpose,
+                  duration: rechecked.data.duration,
+                  voiceover: rechecked.data.voiceover,
+                  visual: rechecked.data.visual,
+                  onScreenText: rechecked.data.onScreenText,
+                  caption: rechecked.data.caption,
+                  transition: rechecked.data.transition,
+                  music: rechecked.data.music,
+                  sfx: rechecked.data.sfx,
+                  cta: rechecked.data.cta,
                   visualAssetId: scene.visualAssetId ?? null,
                   audioAssetId: scene.audioAssetId ?? null,
                   visualFit: scene.visualFit || "contain",
                   cameraMotion: scene.cameraMotion || "static",
-                  audioVolume: scene.audioVolume,
-                  audioMuted: scene.audioMuted,
-                  audioStartOffset: scene.audioStartOffset,
-                  captionCues: keep ? (scene.captionCues ?? []) : [],
+                  ...(scene.audioVolume !== undefined
+                    ? { audioVolume: scene.audioVolume }
+                    : {}),
+                  ...(scene.audioMuted !== undefined
+                    ? { audioMuted: scene.audioMuted }
+                    : {}),
+                  ...(scene.audioStartOffset !== undefined
+                    ? { audioStartOffset: scene.audioStartOffset }
+                    : {}),
+                  captionCues: keep ? existingCues : [],
                 };
                 setReviewingJobId(null);
-                onAcceptSuggestion(merged, reviewing.id, keep);
+                setValidationError("");
+                onAcceptSuggestion(merged, reviewing.id, keep, liveBinding);
+                rewriteBtnRef.current?.focus();
               }}
             >
               Accept suggestion
@@ -302,7 +491,9 @@ export function SceneAiPanel({
               className="button secondary"
               onClick={() => {
                 setReviewingJobId(null);
+                setValidationError("");
                 onRejectSuggestion(reviewing.id);
+                rewriteBtnRef.current?.focus();
               }}
             >
               Reject suggestion
@@ -310,7 +501,11 @@ export function SceneAiPanel({
             <button
               type="button"
               className="button secondary"
-              onClick={() => setReviewingJobId(null)}
+              onClick={() => {
+                setReviewingJobId(null);
+                setValidationError("");
+                reviewBtnRef.current?.focus();
+              }}
             >
               Close preview
             </button>

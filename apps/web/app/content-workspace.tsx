@@ -61,6 +61,7 @@ import {
   MAX_RENDER_SCENES,
   MAX_RENDER_TOTAL_SECONDS,
   parseSceneDurationDraft,
+  sceneContentSignature,
   totalScenesDuration,
   type StudioScene,
 } from "../../../packages/core/video-studio";
@@ -88,9 +89,12 @@ import { DraftPreviewPlayer } from "./draft-preview-player";
 import { EditorHistoryBar } from "./editor-history-bar";
 import { RevisionHistoryPanel } from "./revision-history-panel";
 import { VideoEditorChecksPanel } from "./video-editor-checks-panel";
-import { SceneAiPanel } from "./scene-ai-panel";
+import { SceneAiPanel, type SceneJobBinding } from "./scene-ai-panel";
 import { SceneAssetPicker } from "./scene-asset-picker";
-import { AsrTranscriptPanel } from "./asr-transcript-panel";
+import {
+  AsrTranscriptPanel,
+  type AsrExpectedSource,
+} from "./asr-transcript-panel";
 type Any = Record<string, any>;
 import {
   useCampaignOptions,
@@ -224,6 +228,14 @@ export default function ContentWorkspace({
     [rejectedSceneJobIds, setRejectedSceneJobIds] = useState<
       Record<string, boolean>
     >({}),
+    [sceneJobBindings, setSceneJobBindings] = useState<
+      Record<string, SceneJobBinding>
+    >({}),
+    [draftInstanceId, setDraftInstanceId] = useState(() =>
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `draft-${Math.random().toString(36).slice(2)}`,
+    ),
     [selectedSceneId, setSelectedSceneId] = useState<string | null>(null),
     [playhead, setPlayhead] = useState(0),
     [durationDrafts, setDurationDrafts] = useState<Record<string, string>>({}),
@@ -263,9 +275,63 @@ export default function ContentWorkspace({
   const editorFormRef = useRef<HTMLFormElement>(null);
   const hookInputRef = useRef<HTMLTextAreaElement>(null);
   const ctaInputRef = useRef<HTMLInputElement>(null);
-  const sceneJobScopeRef = useRef<
-    Record<string, { contentId: string | null; contentRevision: number }>
-  >({});
+  const baseRef = useRef(base);
+  baseRef.current = base;
+  const detailRef = useRef<Any | null>(detail);
+  detailRef.current = detail;
+  const draftInstanceIdRef = useRef(draftInstanceId);
+  draftInstanceIdRef.current = draftInstanceId;
+  const sceneJobScopeRef = useRef<Record<string, SceneJobBinding>>({});
+  const inFlightQueueRef = useRef<Set<string>>(new Set());
+  const jobsReqSeqRef = useRef(0);
+  const nextDraftInstanceId = () => {
+    const id =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `draft-${Math.random().toString(36).slice(2)}`;
+    draftInstanceIdRef.current = id;
+    setDraftInstanceId(id);
+    return id;
+  };
+  const clearAiSessionState = useCallback(() => {
+    jobsReqSeqRef.current += 1;
+    sceneJobScopeRef.current = {};
+    inFlightQueueRef.current.clear();
+    setJobs([]);
+    setAiStatus({ configured: false, usage: [] });
+    setSceneJobBindings({});
+    setRejectedSceneJobIds({});
+    setScenePrompts({});
+  }, []);
+  const refreshAiJobs = useCallback(
+    async (reqBase: string, includeStatus = false) => {
+      const seq = ++jobsReqSeqRef.current;
+      try {
+        const nextJobs = await api(reqBase + "/ai/jobs");
+        if (seq !== jobsReqSeqRef.current || reqBase !== baseRef.current)
+          return;
+        setJobs(nextJobs);
+        if (includeStatus) {
+          const nextStatus = await api(reqBase + "/ai/status");
+          if (seq !== jobsReqSeqRef.current || reqBase !== baseRef.current)
+            return;
+          setAiStatus(nextStatus);
+        }
+      } catch (e) {
+        if (seq !== jobsReqSeqRef.current || reqBase !== baseRef.current)
+          return;
+        if (accessDenied(e)) {
+          clearAiSessionState();
+          setDetail(null);
+          detailRef.current = null;
+          setDirty(false);
+          dirtyRef.current = false;
+          setError("Workspace AI access is unavailable.");
+        }
+      }
+    },
+    [clearAiSessionState],
+  );
   const resizeOriginDraftRef = useRef<Any | null>(null);
   const draftRef = useRef<Any>(draft);
   draftRef.current = draft;
@@ -399,6 +465,7 @@ export default function ContentWorkspace({
     busy: actionBusy,
     pauseAutomatic: sceneDragActive,
     onSaved(data, unchanged) {
+      detailRef.current = data;
       setDetail(data);
       const savedPicked = pick(data.item);
       if (unchanged) {
@@ -546,9 +613,12 @@ export default function ContentWorkspace({
         setCampaigns([]);
         setItems([]);
         setTotal(0);
-        setJobs([]);
-        setAiStatus({ configured: false, usage: [] });
         setAssets([]);
+        clearAiSessionState();
+        setDetail(null);
+        detailRef.current = null;
+        setDirty(false);
+        dirtyRef.current = false;
       }
       if (view === "campaigns") {
         setCampaigns([]);
@@ -564,18 +634,17 @@ export default function ContentWorkspace({
         setLoading(false);
       }
     }
-  }, [base, initialCampaignId, view]);
+  }, [base, initialCampaignId, view, clearAiSessionState]);
   useEffect(() => {
     setResearchSelection({ categories: [], market: "", language: "" });
-    setScenePrompts({});
-    setRejectedSceneJobIds({});
+    clearAiSessionState();
+    nextDraftInstanceId();
     setSelectedSceneId(null);
     setPlayhead(0);
     setDurationDrafts({});
     setDurationErrors({});
     setAssetPickerTarget(null);
     setReconcileMessage("");
-    sceneJobScopeRef.current = {};
     resizeOriginDraftRef.current = null;
     setHistoryState(
       createEditorHistory({
@@ -584,7 +653,7 @@ export default function ContentWorkspace({
         isNewUnsaved: true,
       }),
     );
-  }, [base]);
+  }, [base, clearAiSessionState]);
   useEffect(() => {
     void load();
     return () => pendingLoad.current?.abort();
@@ -594,6 +663,7 @@ export default function ContentWorkspace({
   }, [dirty, calendarPending, onDirtyChange]);
   useEffect(() => {
     selectionGeneration.current++;
+    detailRef.current = null;
     setDetail(null);
     setDirty(false);
     setError("");
@@ -665,14 +735,12 @@ export default function ContentWorkspace({
   }, [base, hasNotificationAiJob, initialAiJobId]);
   useEffect(() => {
     if (!jobs.some((j) => ["QUEUED", "RUNNING"].includes(j.status))) return;
-    const timer = setInterval(async () => {
-      try {
-        setJobs(await api(base + "/ai/jobs"));
-        setAiStatus(await api(base + "/ai/status"));
-      } catch {}
+    const reqBase = base;
+    const timer = setInterval(() => {
+      void refreshAiJobs(reqBase, true);
     }, 2000);
     return () => clearInterval(timer);
-  }, [base, jobs]);
+  }, [base, jobs, refreshAiJobs]);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (dirty || calendarPending) {
@@ -1051,6 +1119,8 @@ export default function ContentWorkspace({
       focusTarget.current = item.status === "DRAFT" ? "plan" : "review";
     }
     setRejection("");
+    nextDraftInstanceId();
+    detailRef.current = data;
     setDetail(data);
     const loadedDraft = pick(data.item);
     draftRef.current = loadedDraft;
@@ -1074,6 +1144,7 @@ export default function ContentWorkspace({
   }
   function create(initial: Any = emptyDraft) {
     const generation = ++selectionGeneration.current;
+    nextDraftInstanceId();
     const picked = pick(initial);
     draftRef.current = picked;
     setDraft(picked);
@@ -1091,12 +1162,14 @@ export default function ContentWorkspace({
     });
     historyStateRef.current = nextHistory;
     setHistoryState(nextHistory);
-    setDetail({
+    const newDetail = {
       item: { id: null, status: "DRAFT", revision: 0 },
       versions: [],
       comments: [],
       quality: null,
-    });
+    };
+    detailRef.current = newDetail;
+    setDetail(newDetail);
     dirtyRef.current = true;
     setDirty(true);
     onDirtyChange(true);
@@ -1182,25 +1255,57 @@ export default function ContentWorkspace({
     }, "Claim evidence saved for this revision.");
   }
   async function generate(kind: string, text: string, scene?: Any) {
-    await run(async () => {
-      const created = await api(base + "/ai/jobs", "POST", {
-        requestKey: crypto.randomUUID(),
-        task: kind,
-        prompt: text,
-        ...(kind === "strategy" ? { researchSelection } : {}),
-        ...(scene ? { scene } : {}),
-        ...(aiStatus.credits?.mode === "credits"
-          ? { maxCredits: aiStatus.credits.prices[kind] }
-          : {}),
-      });
-      if (kind === "scene" && created?.id) {
-        sceneJobScopeRef.current[created.id] = {
-          contentId: detail?.item.id ?? null,
-          contentRevision: detail?.item.revision ?? 0,
-        };
-      }
-      setJobs(await api(base + "/ai/jobs"));
-    }, "Generation queued. You can keep working while it runs.");
+    // Capture exact workspace/item/draft/revision/scene scope synchronously
+    // BEFORE any await so late responses can never bind to a different item.
+    const reqBase = baseRef.current;
+    const activeDetail = detailRef.current;
+    const contentId: string | null = activeDetail?.item?.id ?? null;
+    const contentRevision: number = activeDetail?.item?.revision ?? 0;
+    const contentScopeKey = contentId
+      ? `item:${contentId}`
+      : `draft:${draftInstanceIdRef.current}`;
+    const lockKey =
+      kind === "scene" && scene?.id
+        ? `${reqBase}:${contentScopeKey}:${scene.id}`
+        : `${reqBase}:general:${kind}`;
+    if (inFlightQueueRef.current.has(lockKey)) return;
+    inFlightQueueRef.current.add(lockKey);
+    const bindingTemplate: SceneJobBinding | null =
+      kind === "scene" && scene?.id
+        ? {
+            base: reqBase,
+            contentScopeKey,
+            contentId,
+            contentRevision,
+            sceneId: String(scene.id),
+            submittedSceneSignature: sceneContentSignature(scene),
+            submittedPrompt: text,
+          }
+        : null;
+    try {
+      await run(async () => {
+        const created = await api(reqBase + "/ai/jobs", "POST", {
+          requestKey: crypto.randomUUID(),
+          task: kind,
+          prompt: text,
+          ...(kind === "strategy" ? { researchSelection } : {}),
+          ...(scene ? { scene } : {}),
+          ...(aiStatus.credits?.mode === "credits"
+            ? { maxCredits: aiStatus.credits.prices[kind] }
+            : {}),
+        });
+        if (bindingTemplate && created?.id && reqBase === baseRef.current) {
+          sceneJobScopeRef.current[created.id] = bindingTemplate;
+          setSceneJobBindings((prev) => ({
+            ...prev,
+            [created.id]: bindingTemplate,
+          }));
+        }
+        await refreshAiJobs(reqBase, true);
+      }, "Generation queued. You can keep working while it runs.");
+    } finally {
+      inFlightQueueRef.current.delete(lockKey);
+    }
   }
   async function reviewAgentJob(job: Any, decision: "approve" | "reject") {
     const note =
@@ -1214,7 +1319,7 @@ export default function ContentWorkspace({
           decision,
           note: note || undefined,
         });
-        setJobs(await api(base + "/ai/jobs"));
+        await refreshAiJobs(baseRef.current, true);
       },
       decision === "approve"
         ? "Agent result approved."
@@ -1248,6 +1353,8 @@ export default function ContentWorkspace({
               onClick={() => {
                 if (!dirty || confirm("Discard unsaved content changes?")) {
                   selectionGeneration.current++;
+                  nextDraftInstanceId();
+                  detailRef.current = null;
                   setDetail(null);
                   setDirty(false);
                 }
@@ -2273,6 +2380,15 @@ export default function ContentWorkspace({
                             onChange={(cues) => change("captionCues", cues)}
                           />
                           <AsrTranscriptPanel
+                            key={`asr:${base}:${detail.item.id ? `item:${detail.item.id}` : `draft:${draftInstanceId}`}:${s.id}`}
+                            workspaceScope={base}
+                            contentScopeKey={
+                              detail.item.id
+                                ? `item:${detail.item.id}`
+                                : `draft:${draftInstanceId}`
+                            }
+                            sceneId={s.id}
+                            contentRevision={detail.item.revision ?? 0}
                             audioAssetId={s.audioAssetId ?? null}
                             sceneDuration={
                               Number.isFinite(s.duration) && s.duration >= 1
@@ -2280,17 +2396,62 @@ export default function ContentWorkspace({
                                 : 1
                             }
                             voiceoverScript={s.voiceover ?? ""}
+                            authorized={
+                              editable && detail.item.status !== "ARCHIVED"
+                            }
                             disabled={
                               !editable ||
                               busy ||
                               detail.item.status === "ARCHIVED"
                             }
-                            onApplyCues={(cues) =>
-                              change("captionCues", cues, {
-                                forceNewEntry: true,
-                                label: `Apply reviewed transcript cues to scene ${index + 1}`,
-                              })
-                            }
+                            onApplyCues={(
+                              cues,
+                              expectedSource: AsrExpectedSource,
+                            ) => {
+                              const liveDetail = detailRef.current;
+                              const liveScopeKey = liveDetail?.item?.id
+                                ? `item:${liveDetail.item.id}`
+                                : `draft:${draftInstanceIdRef.current}`;
+                              const liveScene = draftRef.current.scenes.find(
+                                (item: Any) =>
+                                  item.id === expectedSource.sceneId,
+                              );
+                              if (
+                                expectedSource.workspaceScope !==
+                                  baseRef.current ||
+                                expectedSource.contentScopeKey !==
+                                  liveScopeKey ||
+                                expectedSource.contentRevision !==
+                                  (liveDetail?.item?.revision ?? 0) ||
+                                !liveScene ||
+                                (liveScene.audioAssetId ?? null) !==
+                                  expectedSource.audioAssetId ||
+                                (Number.isFinite(liveScene.duration) &&
+                                liveScene.duration >= 1
+                                  ? liveScene.duration
+                                  : 1) !== expectedSource.sceneDuration ||
+                                (liveScene.voiceover ?? "") !==
+                                  expectedSource.voiceoverScript
+                              ) {
+                                setError(
+                                  "Scene source changed before transcript cues could be applied. Draft a fresh transcript and confirm again.",
+                                );
+                                return;
+                              }
+                              edit(
+                                "scenes",
+                                draftRef.current.scenes.map((old: Any) =>
+                                  old.id === expectedSource.sceneId
+                                    ? { ...old, captionCues: cues }
+                                    : old,
+                                ),
+                                {
+                                  forceNewEntry: true,
+                                  label: `Apply reviewed transcript cues to scene ${index + 1}`,
+                                  selectedSceneId: expectedSource.sceneId,
+                                },
+                              );
+                            }}
                           />
                           <details>
                             <summary>Transitions, music and scene CTA</summary>
@@ -2343,6 +2504,13 @@ export default function ContentWorkspace({
                             )}
                           </details>
                           <SceneAiPanel
+                            key={`ai:${base}:${detail.item.id ? `item:${detail.item.id}` : `draft:${draftInstanceId}`}:${s.id}`}
+                            workspaceBase={base}
+                            contentScopeKey={
+                              detail.item.id
+                                ? `item:${detail.item.id}`
+                                : `draft:${draftInstanceId}`
+                            }
                             scene={s as StudioScene}
                             sceneNumber={index + 1}
                             promptValue={scenePrompts[s.id] ?? ""}
@@ -2355,15 +2523,8 @@ export default function ContentWorkspace({
                             aiStatus={aiStatus}
                             contentId={detail.item.id ?? null}
                             contentRevision={detail.item.revision ?? 0}
-                            jobs={jobs.filter((j) => {
-                              const bound = sceneJobScopeRef.current[j.id];
-                              if (!bound) return true;
-                              return (
-                                bound.contentId === (detail.item.id ?? null) &&
-                                bound.contentRevision ===
-                                  (detail.item.revision ?? 0)
-                              );
-                            })}
+                            jobs={jobs}
+                            jobBindings={sceneJobBindings}
                             rejectedJobIds={rejectedSceneJobIds}
                             busy={busy}
                             editable={
@@ -2372,15 +2533,36 @@ export default function ContentWorkspace({
                             onQueueRewrite={(text, targetScene) =>
                               void generate("scene", text, targetScene)
                             }
-                            onCancelJob={(jobId) =>
+                            onCancelJob={(jobId, binding) => {
+                              const live = sceneJobScopeRef.current[jobId];
+                              const liveDetail = detailRef.current;
+                              const liveScope = liveDetail?.item?.id
+                                ? `item:${liveDetail.item.id}`
+                                : `draft:${draftInstanceIdRef.current}`;
+                              if (
+                                !live ||
+                                live.base !== baseRef.current ||
+                                live.contentScopeKey !== liveScope ||
+                                live.contentId !==
+                                  (liveDetail?.item?.id ?? null) ||
+                                live.contentRevision !==
+                                  (liveDetail?.item?.revision ?? 0) ||
+                                live.sceneId !== binding.sceneId
+                              ) {
+                                setError(
+                                  "Cannot cancel a scene rewrite that no longer belongs to this scene revision.",
+                                );
+                                return;
+                              }
+                              const reqBase = baseRef.current;
                               void run(async () => {
                                 await api(
-                                  base + `/ai/jobs/${jobId}/cancel`,
+                                  reqBase + `/ai/jobs/${jobId}/cancel`,
                                   "POST",
                                 );
-                                setJobs(await api(base + "/ai/jobs"));
-                              }, "Queued scene rewrite canceled.")
-                            }
+                                await refreshAiJobs(reqBase, true);
+                              }, "Queued scene rewrite canceled.");
+                            }}
                             onRejectSuggestion={(jobId) =>
                               setRejectedSceneJobIds((prev) => ({
                                 ...prev,
@@ -2389,18 +2571,42 @@ export default function ContentWorkspace({
                             }
                             onAcceptSuggestion={(
                               nextScene,
-                              _jobId,
+                              jobId,
                               keepCues,
+                              binding,
                             ) => {
+                              const live = sceneJobScopeRef.current[jobId];
+                              const liveDetail = detailRef.current;
+                              const liveScope = liveDetail?.item?.id
+                                ? `item:${liveDetail.item.id}`
+                                : `draft:${draftInstanceIdRef.current}`;
+                              if (
+                                !live ||
+                                live.base !== baseRef.current ||
+                                live.contentScopeKey !== liveScope ||
+                                live.contentId !==
+                                  (liveDetail?.item?.id ?? null) ||
+                                live.contentRevision !==
+                                  (liveDetail?.item?.revision ?? 0) ||
+                                live.sceneId !== binding.sceneId ||
+                                !draftRef.current.scenes.some(
+                                  (old: Any) => old.id === binding.sceneId,
+                                )
+                              ) {
+                                setError(
+                                  "Scene rewrite no longer matches the active editor item, revision, or scene.",
+                                );
+                                return;
+                              }
                               edit(
                                 "scenes",
                                 draftRef.current.scenes.map((old: Any) =>
-                                  old.id === s.id ? nextScene : old,
+                                  old.id === binding.sceneId ? nextScene : old,
                                 ),
                                 {
                                   label: `Accept AI rewrite for scene ${index + 1}`,
                                   forceNewEntry: true,
-                                  selectedSceneId: s.id,
+                                  selectedSceneId: binding.sceneId,
                                 },
                               );
                               setNotice(

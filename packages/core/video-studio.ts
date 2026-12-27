@@ -599,3 +599,156 @@ export function diffContentSnapshots(
     sceneDiffs.filter((entry) => entry.status !== "unchanged").length;
   return { fieldDiffs, sceneDiffs, totalChanges };
 }
+
+/**
+ * Canonical content signature for detecting local edits to a scene between
+ * submitting a rewrite request and reviewing/applying its output.
+ */
+export function sceneContentSignature(scene: Partial<StudioScene>): string {
+  const cues = Array.isArray(scene.captionCues)
+    ? scene.captionCues.map((cue) => ({
+        start: Number.isFinite(cue?.start) ? cue.start : "NaN",
+        end: Number.isFinite(cue?.end) ? cue.end : "NaN",
+        text: typeof cue?.text === "string" ? cue.text : "",
+      }))
+    : [];
+  return JSON.stringify({
+    id: scene.id ?? "",
+    purpose: scene.purpose ?? "",
+    duration: Number.isFinite(scene.duration) ? scene.duration : "NaN",
+    voiceover: scene.voiceover ?? "",
+    visual: scene.visual ?? "",
+    visualFit: scene.visualFit ?? "contain",
+    cameraMotion: scene.cameraMotion ?? "static",
+    onScreenText: scene.onScreenText ?? "",
+    caption: scene.caption ?? "",
+    captionCues: cues,
+    transition: scene.transition ?? "",
+    music: scene.music ?? "",
+    sfx: scene.sfx ?? "",
+    cta: scene.cta ?? "",
+    visualAssetId: scene.visualAssetId ?? null,
+    audioAssetId: scene.audioAssetId ?? null,
+    audioVolume: scene.audioVolume ?? null,
+    audioMuted: Boolean(scene.audioMuted),
+    audioStartOffset: scene.audioStartOffset ?? null,
+  });
+}
+
+/**
+ * Exact binding key for ASR transcript review proposals. Paired with a
+ * monotonic render-time epoch counter so A -> B -> A transitions can never
+ * resurrect stale confirmation.
+ */
+export function asrSourceKey(input: {
+  workspaceScope: string;
+  contentScopeKey: string;
+  sceneId: string;
+  audioAssetId: string | null;
+  sceneDuration: number;
+  voiceoverScript: string;
+  contentRevision: number;
+}): string {
+  return JSON.stringify([
+    input.workspaceScope,
+    input.contentScopeKey,
+    input.sceneId,
+    input.audioAssetId ?? null,
+    Number.isFinite(input.sceneDuration) ? input.sceneDuration : "NaN",
+    input.voiceoverScript,
+    input.contentRevision,
+  ]);
+}
+
+export type ValidatedSceneSuggestion = {
+  purpose: string;
+  duration: number;
+  voiceover: string;
+  visual: string;
+  onScreenText: string;
+  caption: string;
+  transition: string;
+  music: string;
+  sfx: string;
+  cta: string;
+};
+
+/**
+ * Strictly validates only the rewriteable text/timing fields of a scene AI
+ * output against sceneSchema bounds. Rejects malformed types/durations and
+ * intentionally drops IDs, asset references, motion/fit, audio settings, and
+ * captionCues so untrusted output can never overwrite preserved fields.
+ */
+export function validateSceneSuggestionOutput(
+  output: unknown,
+): { ok: true; data: ValidatedSceneSuggestion } | { ok: false; error: string } {
+  if (!output || typeof output !== "object" || Array.isArray(output)) {
+    return {
+      ok: false,
+      error: "Scene rewrite output is missing or malformed.",
+    };
+  }
+  const obj = output as Record<string, unknown>;
+  const duration = obj.duration;
+  if (
+    typeof duration !== "number" ||
+    !Number.isFinite(duration) ||
+    duration < MIN_SCENE_DURATION ||
+    duration > MAX_SCENE_DURATION ||
+    Math.abs(duration * 1000 - Math.round(duration * 1000)) >= 1e-8
+  ) {
+    return {
+      ok: false,
+      error: `Scene rewrite returned an invalid duration (must be ${MIN_SCENE_DURATION}–${MAX_SCENE_DURATION}s with up to 3 decimal places).`,
+    };
+  }
+  const strField = (
+    key: Exclude<keyof ValidatedSceneSuggestion, "duration">,
+    maxLen: number,
+  ): string | null => {
+    const val = obj[key];
+    if (typeof val !== "string" || val.length > maxLen) return null;
+    return val;
+  };
+  const purpose = strField("purpose", 1000);
+  const voiceover = strField("voiceover", 2000);
+  const visual = strField("visual", 2000);
+  const onScreenText = strField("onScreenText", 500);
+  const caption = strField("caption", 2000);
+  const transition = strField("transition", 200);
+  const music = strField("music", 300);
+  const sfx = strField("sfx", 300);
+  const cta = strField("cta", 500);
+  if (
+    purpose === null ||
+    voiceover === null ||
+    visual === null ||
+    onScreenText === null ||
+    caption === null ||
+    transition === null ||
+    music === null ||
+    sfx === null ||
+    cta === null
+  ) {
+    return {
+      ok: false,
+      error:
+        "Scene rewrite returned invalid text fields or exceeded length limits.",
+    };
+  }
+  return {
+    ok: true,
+    data: {
+      purpose,
+      duration,
+      voiceover,
+      visual,
+      onScreenText,
+      caption,
+      transition,
+      music,
+      sfx,
+      cta,
+    },
+  };
+}

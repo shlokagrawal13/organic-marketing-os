@@ -3,9 +3,29 @@
   "taskId": "EDITOR-01-video-studio-completion",
   "branch": "video-studio-completion",
   "baseCommit": "53d656e5c271a5f5cfdbd2114451ef6c6a2bb29d",
-  "observedOriginMainAtVerify": "6fa5225391ce0e788675175a307146ee167a9674",
-  "status": "ready_for_ci_and_draft_pr",
-  "updatedAtIst": "2026-12-27T06:30:00+05:30",
+  "baselineDraftHead": "473c2d14e77e8da61234c7b0813368550ef37a6f",
+  "baselineCiOnly": {
+    "pushRun": {
+      "number": 745,
+      "id": 52035307053,
+      "conclusion": "success",
+      "jobs": "3/3",
+      "steps": 41,
+      "skipped": 0
+    },
+    "prRun": {
+      "number": 746,
+      "id": 52035325825,
+      "conclusion": "success",
+      "jobs": "3/3",
+      "steps": 41,
+      "skipped": 0
+    }
+  },
+  "mergedOriginMain": "8957fbae48429953bd1191a975591ee03eb3017f",
+  "overlappingFilesWithMain": 0,
+  "status": "review_fixes_verified_locally_pending_final_ci",
+  "updatedAtIst": "2026-12-28T02:00:00+05:30",
   "untouchedOpenPrs": [
     {
       "number": 69,
@@ -14,16 +34,41 @@
       "overlappingFiles": 0
     }
   ],
-  "milestones": {
-    "preflight": "complete",
-    "A_timelineAndSelection": "complete",
-    "B_editingTimingHistory": "complete",
-    "C_previewCompositionEffects": "complete",
-    "D_captionsVoiceAudioAsr": "complete_with_external_blocks",
-    "E_aiChecksRegenReuse": "complete_with_external_blocks",
-    "F_saveRenderApprovalRecovery": "complete",
-    "G_verificationSelfReview": "complete_local_ci_pending",
-    "H_publishAndCloseLoop": "pending_push_and_ci"
+  "reviewFixesRedToGreen": {
+    "B_asrStaleConfirmation": {
+      "redFailure": "tests/ui/video-studio-review-fixes.spec.ts on 473c2d1 (task-24891): Expected review checkbox not checked after editing cue 1 text, received checked.",
+      "rootCauseAndFix": [
+        "Cleared reviewed flag synchronously on every start/end/text edit in asr-transcript-panel.tsx",
+        "Bound proposals to asrSourceKey(workspaceScope, contentScopeKey, sceneId, audioAssetId, sceneDuration, voiceoverScript, contentRevision) plus monotonic derived-state sourceTracker seq so A->B->A switches never resurrect confirmation",
+        "Hard-cleared proposals on workspace/content/scene/audio-removal/!authorized; marked stale and blocked apply on audio/duration/script/revision/undo changes",
+        "Disabled all mutation controls while busy/read-only, rechecked source in content-workspace.tsx onApplyCues, restored focus to draft button, and wrapped <details> inside <div data-asr-panel>",
+        "Fixed duplicate sibling React key collision between <AsrTranscriptPanel> and <SceneAiPanel> inside .scene-card by prefixing keys asr:... and ai:... (diagnosed via ASR_RENDER trace showing 5hap->effx->gyin)"
+      ],
+      "greenResult": "PASS (8.2s in task-25092) covering text/start/end edits, duration, script, A->B->A, undo, revision bump, discard focus, audio removal, apply+focus+zero-write undo, and busy-disabled mutations."
+    },
+    "C_sceneAiFailClosedBinding": {
+      "redFailure": "tests/ui/video-studio-review-fixes.spec.ts on 473c2d1 (task-24891): unbound legacy SUCCEEDED scene job rendered 'Review latest scene rewrite' and 'Dismiss suggestion' in SceneAiPanel.",
+      "rootCauseAndFix": [
+        "Replaced fail-open check with strict fail-closed SceneJobBinding requiring base, contentScopeKey (item:id or unique draft:UUID), contentId, contentRevision, and sceneId",
+        "Captured binding scope synchronously before await POST /ai/jobs and cleared AI session state on workspace switch and 401/403/404 access loss",
+        "Guarded polled/refreshed /ai/jobs responses with jobsReqSeqRef + baseRef",
+        "Documented reload limitation because apps/api/src/ai.ts jobInput is .strict() with no contentId/contentRevision"
+      ],
+      "greenResult": "PASS (16.1s + 2.5s in task-25092) covering legacy unbound fail-closed, cross-item shared scene ID, cross-workspace switch, discarded unsaved draft A->B, Rev 1->Rev 2 invalidation, AWAITING_REVIEW block, 403 access clear, and AI history readability."
+    },
+    "D_suggestionValidationAndDedup": {
+      "redFailure": "tests/ui/video-studio-review-fixes.spec.ts on 473c2d1 (task-24891): synchronous double-click fired postCount=2 instead of 1.",
+      "rootCauseAndFix": [
+        "Added synchronous inFlightQueueRef lock per (base, contentScopeKey, sceneId) in content-workspace.tsx generate()",
+        "Added validateSceneSuggestionOutput() in packages/core/video-studio.ts validating only rewriteable text/timing fields and building merged scene field-by-field to preserve id/assets/fit/motion/audio",
+        "Added sceneContentSignature() warning when local edits occurred after request",
+        "Recomputed caption cue overflow dynamically against proposed duration; restored focus on accept/reject/close"
+      ],
+      "greenResult": "PASS (postCount=1, malformed duration rejected & accept disabled, reorder + local-edit warning + cue-shrink disabled + unrelated scene untouched + zero-write Undo + focus restored + 320px fresh-context audio reload)."
+    }
+  },
+  "codexHandoff": {
+    "optionalPersistentSceneAiBinding": "apps/api/src/ai.ts jobInput is .strict() with no contentId/contentRevision/sceneHash fields. UI fails closed across reloads and leaves historical scene jobs readable in Create with AI history without auto-attaching. Cross-reload re-attachment requires a coordinated backend schema/API task."
   },
   "localVerification": {
     "environment": {
@@ -34,68 +79,24 @@
       "ffprobe": "9.0.1",
       "python": "3.14.4"
     },
+    "prismaGenerate": "passed (v6.19.3)",
     "buildApi": "passed",
     "webTypecheck": "passed",
-    "nextBuild": "passed (Next.js 16.4.6 Turbopack)",
-    "diffCheck": "passed",
-    "verifyUpgrade": {
-      "passed": true,
-      "engine": "PGlite WASM PostgreSQL",
-      "migrations": 29,
-      "archiveBytes": 5069406,
-      "sha256": "92eef2e9b233b1015ee5f703a65b2bc7d5ac16b7eb71c82be06a7cbefff2aa48"
-    },
-    "auditProd": "found 0 vulnerabilities",
-    "auditFull": "found 0 vulnerabilities",
-    "httpIntegration": {
-      "passed": 2,
-      "failed": 0,
-      "durationMs": 11332.1534,
-      "specs": [
-        "tests/integration/video-studio-completion.test.ts",
-        "tests/integration/asset-reuse-history.test.ts"
-      ],
-      "assetReuseBenchmark": {
-        "totalAssets": 2020,
-        "page1Ms": 211.9,
-        "page2Ms": 53.1
-      }
-    },
     "playwright": {
-      "passed": 8,
-      "failed": 0,
-      "duration": "1.0m",
-      "specs": [
-        "tests/ui/caption-editor-tools.spec.ts (2/2: 5.4s, 2.5s)",
-        "tests/ui/media.spec.ts (1/1: 20.8s)",
-        "tests/ui/render-review-navigation.spec.ts (2/2: 9.5s, 5.6s)",
-        "tests/ui/render-text-warnings.spec.ts (1/1: 1.9s)",
-        "tests/ui/video-studio-completion.spec.ts (2/2: 6.7s, 5.7s)"
-      ],
+      "existing8Tests": "8/8 passed in task-25070 (caption-editor-tools 2/2, media 1/1, render-review-navigation 2/2, render-text-warnings 1/1, video-studio-completion 2/2)",
+      "reviewFixes3Tests": "3/3 passed in task-25092 (29.8s)",
+      "totalVerified": "11/11",
       "windowsOnlyDeferredToLinuxCi": [
         "tests/ui/render-review.spec.ts (FFmpeg lacks librsvg locally)"
       ]
     },
-    "unitSuites": {
-      "suitesRun": 23,
-      "passed": 73,
-      "failedWindowsEnvOnly": 125,
-      "failureBreakdown": {
-        "missingRenderFontPath": 79,
-        "missingFfmpegLibrsvg": 47,
-        "missingPython3Alias": 1,
-        "productRegressions": 0
-      },
-      "note": "Breakdown counts top-level error entries including nested assertion rewrites on Devanagari/font error messages. Full 850+ suite runs on Linux CI."
+    "unitAndFfmpeg": {
+      "videoStudioCompletion": "7/7 passed in task-24942 (including review-fix validator/signature/asrSourceKey/audio-cache-invalidation and real FFmpeg render)",
+      "renderAudioWithLocalFont": "2/2 passed in task-24949 (RENDER_FONT_PATH=arial.ttf)",
+      "windowsOnlyDeferredToLinuxCi": "render-cjk-*, render-devanagari, render-font, render-southeast-batch (RENDER_FONT_PATH/librsvg/python3)"
     },
     "sanitizedSample": {
       "directory": "external:organic-marketing-os-project-files/video-studio-sample/",
-      "files": [
-        "sample-video-studio.mp4",
-        "sample-video-studio.srt",
-        "sample-probe.json",
-        "README.md"
-      ],
       "width": 1280,
       "height": 720,
       "duration": 7,
@@ -116,35 +117,26 @@
       }
     }
   },
-  "selfReviewFixesApplied": [
-    "Removed unused RotateCcw import in apps/web/app/content-workspace.tsx",
-    "Replaced inline all:unset style in apps/web/app/scene-timeline.tsx with .segSelectBtn CSS class preserving :focus-visible outline",
-    "Made numeric start/end inputs blank-safe (NaN instead of coercing empty string to 0) in apps/web/app/asr-transcript-panel.tsx",
-    "Replaced reuseResult closure dependency with reuseResultRef in apps/web/app/scene-asset-picker.tsx",
-    "Guarded options-sync effect with onOptionsChangeRef in apps/web/app/media-workspace.tsx",
-    "Documented retained .scene-timeline anchor strip alongside <SceneTimeline> to preserve tests/ui/media.spec.ts selector untouched",
-    "Updated tests/ui/video-studio-completion.spec.ts to use getByRole('textbox', { name: 'Hook', exact: true }) so prefilled textarea content does not skew exact label text matching"
-  ],
   "externalBlockedOrUnverified": [
     {
       "id": "D2-cjk-variations",
       "category": "blocked",
-      "reason": "Production render preflight intentionally rejects CJK variation sequences (U+FE00–U+FE0F, U+E0100–U+E01EF) pending full-scene, caption, cache, font-matrix and physical-device acceptance."
+      "reason": "Production render preflight intentionally rejects CJK variation sequences (U+FE00–U+FE0F, U+E0100–U+E01EF)."
     },
     {
       "id": "D4-live-asr",
       "category": "blocked",
-      "reason": "No authorized live ASR provider credentials exist; deterministic local fixture contract and editable review UI only."
+      "reason": "No authorized live ASR provider credentials exist; fixture contract and editable review UI only."
     },
     {
       "id": "G1-physical-devices",
       "category": "unverified",
-      "reason": "Only one WhatsApp-transcoded Android phone review exists for the older Z backdrop; post-AE backdrop, second device/app versions and real footage remain unverified."
+      "reason": "Post-AE backdrop, second device/app versions and real footage remain uncaptured."
     },
     {
       "id": "G2-live-providers",
       "category": "blocked",
-      "reason": "Live AI, live media generation, live YouTube publishing, and production deployment are outside disposable fixture verification."
+      "reason": "Live AI, live media generation, live YouTube publishing, and production deployment remain outside disposable fixture verification."
     },
     {
       "id": "G3-cv-semantic-ip",
@@ -152,5 +144,5 @@
       "reason": "Asset intelligence is metadata-heuristic only; automated CV frame recognition and legal/IP verification remain unavailable."
     }
   ],
-  "ciNote": "Exact Push and PR GitHub Actions run IDs, job/step counts, and portable source ZIP SHA-256 are recorded in the paired external receipt JSON (organic-marketing-os-project-files/video-studio-completion-<sha>-final-ci-receipt.json) and Draft PR body to avoid post-CI churn commits."
+  "ciNote": "Final post-merge Push and PR run IDs, test-merge parents, 3/3 job & 41-step checks, and portable source ZIP SHA-256 are recorded in the paired external receipt JSON (organic-marketing-os-project-files/video-studio-completion-<sha>-final-ci-receipt.json) and Draft PR #87 body without creating an extra commit."
 }

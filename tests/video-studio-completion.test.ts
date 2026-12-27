@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   activeSceneAtPlayhead,
+  asrSourceKey,
   captionReadabilityHint,
   createBlankScene,
   describeDurationImpact,
@@ -13,8 +14,10 @@ import {
   duplicateSceneDeep,
   isSupportedTransitionValue,
   parseSceneDurationDraft,
+  sceneContentSignature,
   shiftCaptionCues,
   totalScenesDuration,
+  validateSceneSuggestionOutput,
   type StudioScene,
 } from "../packages/core/video-studio";
 import {
@@ -900,4 +903,188 @@ test("Milestones C/D/F: real FFmpeg render verifies scene order, Fade boundary, 
     else process.env.RENDER_FONT_PATH = prevFont;
     await rm(work, { recursive: true, force: true });
   }
+});
+
+test("Review fixes: strict suggestion validation, sceneContentSignature, asrSourceKey, and audio cache invalidation", () => {
+  const baseScene = createBlankScene("s-val-1");
+  const sig1 = sceneContentSignature(baseScene);
+  const sig2 = sceneContentSignature({
+    ...baseScene,
+    purpose: "Edited locally",
+  });
+  assert.notEqual(sig1, sig2);
+
+  // ASR source key changes for every binding dimension.
+  const baseAsr = {
+    workspaceScope: "/workspaces/org-1",
+    contentScopeKey: "item:c-1",
+    sceneId: "s-val-1",
+    audioAssetId: "11111111-1111-4111-8111-111111111111",
+    sceneDuration: 4,
+    voiceoverScript: "Hello",
+    contentRevision: 1,
+  };
+  const baseKey = asrSourceKey(baseAsr);
+  assert.notEqual(
+    baseKey,
+    asrSourceKey({
+      ...baseAsr,
+      audioAssetId: "22222222-2222-4222-8222-222222222222",
+    }),
+  );
+  assert.notEqual(baseKey, asrSourceKey({ ...baseAsr, sceneDuration: 5 }));
+  assert.notEqual(
+    baseKey,
+    asrSourceKey({ ...baseAsr, voiceoverScript: "Changed" }),
+  );
+  assert.notEqual(baseKey, asrSourceKey({ ...baseAsr, contentRevision: 2 }));
+  assert.notEqual(baseKey, asrSourceKey({ ...baseAsr, sceneId: "s-other" }));
+  assert.notEqual(
+    baseKey,
+    asrSourceKey({ ...baseAsr, contentScopeKey: "item:c-2" }),
+  );
+  assert.notEqual(
+    baseKey,
+    asrSourceKey({ ...baseAsr, workspaceScope: "/workspaces/org-2" }),
+  );
+
+  // Suggestion validator accepts valid rewrite fields and strips preserved/untrusted keys.
+  const valid = validateSceneSuggestionOutput({
+    id: "evil-id",
+    visualAssetId: null,
+    audioAssetId: null,
+    audioMuted: true,
+    captionCues: [{ start: 0, end: 1, text: "evil" }],
+    purpose: "Punchy hook",
+    duration: 3.5,
+    voiceover: "Hello world.",
+    visual: "Product zoom",
+    onScreenText: "Try now",
+    caption: "Hello",
+    transition: "Fade",
+    music: "",
+    sfx: "",
+    cta: "Start",
+  });
+  assert.equal(valid.ok, true);
+  if (valid.ok) {
+    assert.equal("id" in valid.data, false);
+    assert.equal("visualAssetId" in valid.data, false);
+    assert.equal("audioMuted" in valid.data, false);
+    assert.equal("captionCues" in valid.data, false);
+    assert.equal(valid.data.duration, 3.5);
+  }
+
+  // Rejects invalid durations and non-string fields.
+  assert.equal(
+    validateSceneSuggestionOutput({
+      purpose: "x",
+      duration: 0,
+      voiceover: "",
+      visual: "",
+      onScreenText: "",
+      caption: "",
+      transition: "Cut",
+      music: "",
+      sfx: "",
+      cta: "",
+    }).ok,
+    false,
+  );
+  assert.equal(
+    validateSceneSuggestionOutput({
+      purpose: "x",
+      duration: 61,
+      voiceover: "",
+      visual: "",
+      onScreenText: "",
+      caption: "",
+      transition: "Cut",
+      music: "",
+      sfx: "",
+      cta: "",
+    }).ok,
+    false,
+  );
+  assert.equal(
+    validateSceneSuggestionOutput({
+      purpose: "x",
+      duration: 2.1234,
+      voiceover: "",
+      visual: "",
+      onScreenText: "",
+      caption: "",
+      transition: "Cut",
+      music: "",
+      sfx: "",
+      cta: "",
+    }).ok,
+    false,
+  );
+  assert.equal(
+    validateSceneSuggestionOutput({
+      purpose: 123,
+      duration: 2,
+      voiceover: "",
+      visual: "",
+      onScreenText: "",
+      caption: "",
+      transition: "Cut",
+      music: "",
+      sfx: "",
+      cta: "",
+    }).ok,
+    false,
+  );
+  assert.equal(validateSceneSuggestionOutput(null).ok, false);
+
+  // Cache key invalidates when audioVolume, audioMuted, or audioStartOffset changes.
+  const audioSha = "a".repeat(64);
+  const sharedCacheInput = {
+    options: renderOptions.parse({
+      aspect: "16:9",
+      resolution: "720",
+      captions: true,
+    }),
+    fontHashes: ["b".repeat(64)],
+    width: 1280,
+    height: 720,
+    overlays: [],
+    audioSha,
+  };
+  const keyDefault = renderSegmentCacheKey({
+    ...sharedCacheInput,
+    scene: sceneSchema.parse({
+      ...baseScene,
+      audioAssetId: "11111111-1111-4111-8111-111111111111",
+    }),
+  });
+  const keyMuted = renderSegmentCacheKey({
+    ...sharedCacheInput,
+    scene: sceneSchema.parse({
+      ...baseScene,
+      audioAssetId: "11111111-1111-4111-8111-111111111111",
+      audioMuted: true,
+    }),
+  });
+  const keyVol = renderSegmentCacheKey({
+    ...sharedCacheInput,
+    scene: sceneSchema.parse({
+      ...baseScene,
+      audioAssetId: "11111111-1111-4111-8111-111111111111",
+      audioVolume: 0.4,
+    }),
+  });
+  const keyOffset = renderSegmentCacheKey({
+    ...sharedCacheInput,
+    scene: sceneSchema.parse({
+      ...baseScene,
+      audioAssetId: "11111111-1111-4111-8111-111111111111",
+      audioStartOffset: 0.5,
+    }),
+  });
+  assert.notEqual(keyDefault, keyMuted);
+  assert.notEqual(keyDefault, keyVol);
+  assert.notEqual(keyDefault, keyOffset);
+  assert.notEqual(keyVol, keyOffset);
 });
