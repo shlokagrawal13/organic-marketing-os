@@ -529,3 +529,7 @@ The two totals cover exactly the same active workspaces with valid prices in the
 ### Export price CSV
 
 Under Activity → Cancellations, apply the dates and show opening prices. Export price CSV downloads one row per opening currency for that UTC range. Blank currency and amount cells indicate unavailable evidence. A recorded zero stays zero. Gross price increases and decreases are separate positive magnitudes in minor units. Subtract decreases from increases for the net change. The download rechecks platform access and requires the same displayed values. Refresh if the report changed. The daily cancellation CSV remains separate.
+
+### Export monthly CSV
+
+Open monthly history in Payments and select Export monthly CSV. The file lists up to twelve UTC months, newest first. Each row includes the applied report end date, currency, paid invoice count, amount in minor units, and counts excluded for other currencies and incomplete data. The last month may be partial. Editing dates or currency closes history and cancels pending verification. If the data changes, refresh before exporting. The daily export remains separate.

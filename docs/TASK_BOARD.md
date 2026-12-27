@@ -1,3 +1,9 @@
+## REVIEW-86 - 2026-12-27
+
+Integrated PR #86 at 63dc884. Review Queue groups requests by UTC calendar age for the current revision and supports oldest-first sorting and refresh. Admin monthly CSV verifies the applied end date, currency and every displayed row before download.
+
+Production builds, 62 focused tests, 5 HTTP tests, 54 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/review-86-evidence.json. ASSETS-85 at 53d656e passed all 41 steps of #740 with a paired receipt. Check the review-86 receipt for exact CI. Review outstanding Admin and Billing gaps and large-workspace calendar filtering. Preserve Antigravity Video Studio ownership. Live providers, devices, deployment and full acceptance remain open.
+
 ## ASSETS-85 - 2026-12-27
 
 Integrated PR #85 at b4d8fc9. Asset reuse can scan older pages with one read-only snapshot per page, strict row checks and bounded results. Admin exports price comparisons separately after a fresh access and data check. Unavailable prices remain blank.
@@ -1517,7 +1523,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ASSETS-85 | awaiting_exact_ci | Assets and Admin | Older asset matches and price CSV | Check exact CI | docs/qa/assets-85-evidence.json |
+| REVIEW-86 | awaiting_exact_ci | Analytics and Admin | Review age and monthly payments CSV | Check exact CI | docs/qa/review-86-evidence.json |
+| ASSETS-85 | completed_published_exact_ci_verified_package_receipt_paired | Assets and Admin | Older asset matches and price CSV | Closed by #740 | docs/qa/assets-85-evidence.json |
 | PRICE-TOTALS | completed_published_exact_ci_verified_package_receipt_paired | Admin | Compare monthly list price totals | Closed by #737 | docs/qa/price-totals-evidence.json |
 | PRICE-COVERAGE | completed_published_exact_ci_verified_package_receipt_paired | Admin | Explain price exclusions | Closed by #736 | docs/qa/price-coverage-evidence.json |
 | ANALYTICS-84 | completed_published_exact_ci_verified_package_receipt_paired | Analytics and Admin | Review pending content and plan changes | Closed by #733 | docs/qa/analytics-84-evidence.json |

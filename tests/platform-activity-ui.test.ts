@@ -6,6 +6,7 @@ import {
   parseProviders,
 } from "../packages/core/platform-providers";
 import {
+  monthlyPaymentsCsv,
   openingPriceCsv,
   dailyActivityCsv,
   paymentCsv,
@@ -728,6 +729,12 @@ test("monthly payments bind all twelve UTC months, totals and currency", () => {
   }));
   const raw = { ...query, months, readOnly: true };
   assert.deepEqual(parseMonthlyPayments(raw, query), months);
+  const lines = monthlyPaymentsCsv(raw, query).split("\r\n");
+  assert.equal(lines.length, 14);
+  assert.equal(lines[1], "2024-02,2024-02-29,USD,1,0,0,0");
+  assert.equal(lines[12], "2023-03,2024-02-29,USD,1,0,0,0");
+  assert.equal(lines[13], "");
+  assert.equal(months[0].day, "2023-03-01");
   for (const patch of [
     { end: "2024-02-28" },
     { currency: "EUR" },
@@ -743,6 +750,7 @@ test("monthly payments bind all twelve UTC months, totals and currency", () => {
     { privateId: "hidden" },
   ]) {
     assert.throws(() => parseMonthlyPayments({ ...raw, ...patch }, query));
+    assert.throws(() => monthlyPaymentsCsv({ ...raw, ...patch }, query));
   }
 });
 

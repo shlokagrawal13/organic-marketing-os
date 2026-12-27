@@ -146,3 +146,7 @@ Search, presence and sorting operate locally on up to 100 loaded groups. The tab
 ## Review queue
 
 In Performance, filter by creation date and campaign to see items currently in review. Planned dates are grouped into overdue, today (UTC), later and unscheduled. These counts can change as reviewers work. Restart from page one after a UTC date change. A cursor is specific to the workspace, filters, bucket and page size.
+
+### Review waiting time
+
+The queue uses the latest recorded review request for the current workspace, item and revision through the observation time. A request just before midnight UTC counts as one calendar day old just after midnight. Missing evidence stays unknown. Counts reflect the selected planning group before the age filter. Oldest first puts unknown times last. Refresh keeps applied filters and starts a new first page. Each page has its own read snapshot.

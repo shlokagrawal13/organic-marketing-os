@@ -1602,6 +1602,32 @@ suite(
       await expect(
         monthly.getByRole("row", { name: /2014-05/ }).getByRole("cell"),
       ).toHaveText(["20", "20,900", "1", "0"]);
+      const monthlyFile = await activityCsv(
+        page,
+        "monthly-payments-USD-2014-05-02.csv",
+        "Export monthly CSV",
+      );
+      expect(monthlyFile.split("\r\n")).toHaveLength(14);
+      expect(monthlyFile.split("\r\n")[1]).toBe(
+        "2014-05,2014-05-02,USD,20,20900,1,0",
+      );
+      const downloads: string[] = [];
+      page.on("download", (file) => downloads.push(file.suggestedFilename()));
+      await page.route(
+        "**/platform/overview/monthly-payments?*",
+        async (route) => {
+          const response = await route.fetch();
+          const json = await response.json();
+          json.months[0].other += 1;
+          await route.fulfill({ response, json });
+        },
+        { times: 1 },
+      );
+      await button(page, "Export monthly CSV").click();
+      await expect(history.getByRole("alert")).toHaveText(
+        "Report changed. Refresh before exporting.",
+      );
+      expect(downloads).toEqual([]);
       await page.getByLabel("From (UTC)").fill("2014-04-30");
       await expect(history).toHaveCount(0);
       await page.getByLabel("From (UTC)").fill("2014-05-01");

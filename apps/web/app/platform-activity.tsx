@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { api } from "./api-client";
 import {
+  monthlyPaymentsCsv,
   openingPriceCsv,
   dailyActivityCsv,
   paymentCsv,
@@ -413,6 +414,9 @@ function MonthlyHistory({
 }) {
   const [open, setOpen] = useState(false);
   const query = { end, currency };
+  const path =
+    "/platform/overview/monthly-payments?" + new URLSearchParams(query);
+  const serialize = (raw: unknown) => monthlyPaymentsCsv(raw, query);
   return (
     <section aria-label="Monthly payment history">
       <button
@@ -425,14 +429,23 @@ function MonthlyHistory({
       </button>
       {open && (
         <PlatformRead
-          path={
-            "/platform/overview/monthly-payments?" + new URLSearchParams(query)
-          }
+          path={path}
           onDenied={onDenied}
-          parse={(raw) => parseMonthlyPayments(raw, query)}
+          parse={(raw) => ({
+            months: parseMonthlyPayments(raw, query),
+            displayed: serialize(raw),
+          })}
         >
-          {(months) => (
+          {({ months, displayed }) => (
             <>
+              <VerifiedExport
+                label="Export monthly CSV"
+                path={path}
+                filename={"monthly-payments-" + currency + "-" + end + ".csv"}
+                displayed={displayed}
+                serialize={serialize}
+                onDenied={onDenied}
+              />
               <p>
                 Up to 12 calendar months through the applied end date,
                 independent of the daily start date. Amounts use invoice
