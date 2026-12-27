@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "taskId": "EDITOR-01-video-studio-completion",
+  "branch": "video-studio-completion",
+  "baseCommit": "53d656e5c271a5f5cfdbd2114451ef6c6a2bb29d",
+  "observedOriginMainAtVerify": "6fa5225391ce0e788675175a307146ee167a9674",
+  "status": "ready_for_ci_and_draft_pr",
+  "updatedAtIst": "2026-12-27T06:30:00+05:30",
+  "untouchedOpenPrs": [
+    {
+      "number": 69,
+      "branch": "publishing-dispatch-safety",
+      "head": "2ddbd7ee54adba177ab168198cb6480df804a34a",
+      "overlappingFiles": 0
+    }
+  ],
+  "milestones": {
+    "preflight": "complete",
+    "A_timelineAndSelection": "complete",
+    "B_editingTimingHistory": "complete",
+    "C_previewCompositionEffects": "complete",
+    "D_captionsVoiceAudioAsr": "complete_with_external_blocks",
+    "E_aiChecksRegenReuse": "complete_with_external_blocks",
+    "F_saveRenderApprovalRecovery": "complete",
+    "G_verificationSelfReview": "complete_local_ci_pending",
+    "H_publishAndCloseLoop": "pending_push_and_ci"
+  },
+  "localVerification": {
+    "environment": {
+      "os": "Windows",
+      "node": "v22.22.2",
+      "npm": "10.9.7",
+      "ffmpeg": "9.0.1-full_build (no librsvg)",
+      "ffprobe": "9.0.1",
+      "python": "3.14.4"
+    },
+    "buildApi": "passed",
+    "webTypecheck": "passed",
+    "nextBuild": "passed (Next.js 16.4.6 Turbopack)",
+    "diffCheck": "passed",
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069406,
+      "sha256": "92eef2e9b233b1015ee5f703a65b2bc7d5ac16b7eb71c82be06a7cbefff2aa48"
+    },
+    "auditProd": "found 0 vulnerabilities",
+    "auditFull": "found 0 vulnerabilities",
+    "httpIntegration": {
+      "passed": 2,
+      "failed": 0,
+      "durationMs": 11332.1534,
+      "specs": [
+        "tests/integration/video-studio-completion.test.ts",
+        "tests/integration/asset-reuse-history.test.ts"
+      ],
+      "assetReuseBenchmark": {
+        "totalAssets": 2020,
+        "page1Ms": 211.9,
+        "page2Ms": 53.1
+      }
+    },
+    "playwright": {
+      "passed": 8,
+      "failed": 0,
+      "duration": "1.0m",
+      "specs": [
+        "tests/ui/caption-editor-tools.spec.ts (2/2: 5.4s, 2.5s)",
+        "tests/ui/media.spec.ts (1/1: 20.8s)",
+        "tests/ui/render-review-navigation.spec.ts (2/2: 9.5s, 5.6s)",
+        "tests/ui/render-text-warnings.spec.ts (1/1: 1.9s)",
+        "tests/ui/video-studio-completion.spec.ts (2/2: 6.7s, 5.7s)"
+      ],
+      "windowsOnlyDeferredToLinuxCi": [
+        "tests/ui/render-review.spec.ts (FFmpeg lacks librsvg locally)"
+      ]
+    },
+    "unitSuites": {
+      "suitesRun": 23,
+      "passed": 73,
+      "failedWindowsEnvOnly": 125,
+      "failureBreakdown": {
+        "missingRenderFontPath": 79,
+        "missingFfmpegLibrsvg": 47,
+        "missingPython3Alias": 1,
+        "productRegressions": 0
+      },
+      "note": "Breakdown counts top-level error entries including nested assertion rewrites on Devanagari/font error messages. Full 850+ suite runs on Linux CI."
+    },
+    "sanitizedSample": {
+      "directory": "external:organic-marketing-os-project-files/video-studio-sample/",
+      "files": [
+        "sample-video-studio.mp4",
+        "sample-video-studio.srt",
+        "sample-probe.json",
+        "README.md"
+      ],
+      "width": 1280,
+      "height": 720,
+      "duration": 7,
+      "formatDuration": "7.021354",
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "audioSampleRate": "48000",
+      "audioChannels": 2,
+      "sceneOrderRgb": {
+        "s1_red": [252, 0, 0],
+        "s2_fadeEdge": [0, 0, 0],
+        "s2_blue": [0, 0, 254],
+        "s3_green": [0, 170, 1]
+      },
+      "captionBandDiff": {
+        "onVsBefore": 27.639947916666667,
+        "onVsAfter": 27.639947916666667
+      }
+    }
+  },
+  "selfReviewFixesApplied": [
+    "Removed unused RotateCcw import in apps/web/app/content-workspace.tsx",
+    "Replaced inline all:unset style in apps/web/app/scene-timeline.tsx with .segSelectBtn CSS class preserving :focus-visible outline",
+    "Made numeric start/end inputs blank-safe (NaN instead of coercing empty string to 0) in apps/web/app/asr-transcript-panel.tsx",
+    "Replaced reuseResult closure dependency with reuseResultRef in apps/web/app/scene-asset-picker.tsx",
+    "Guarded options-sync effect with onOptionsChangeRef in apps/web/app/media-workspace.tsx",
+    "Documented retained .scene-timeline anchor strip alongside <SceneTimeline> to preserve tests/ui/media.spec.ts selector untouched",
+    "Updated tests/ui/video-studio-completion.spec.ts to use getByRole('textbox', { name: 'Hook', exact: true }) so prefilled textarea content does not skew exact label text matching"
+  ],
+  "externalBlockedOrUnverified": [
+    {
+      "id": "D2-cjk-variations",
+      "category": "blocked",
+      "reason": "Production render preflight intentionally rejects CJK variation sequences (U+FE00–U+FE0F, U+E0100–U+E01EF) pending full-scene, caption, cache, font-matrix and physical-device acceptance."
+    },
+    {
+      "id": "D4-live-asr",
+      "category": "blocked",
+      "reason": "No authorized live ASR provider credentials exist; deterministic local fixture contract and editable review UI only."
+    },
+    {
+      "id": "G1-physical-devices",
+      "category": "unverified",
+      "reason": "Only one WhatsApp-transcoded Android phone review exists for the older Z backdrop; post-AE backdrop, second device/app versions and real footage remain unverified."
+    },
+    {
+      "id": "G2-live-providers",
+      "category": "blocked",
+      "reason": "Live AI, live media generation, live YouTube publishing, and production deployment are outside disposable fixture verification."
+    },
+    {
+      "id": "G3-cv-semantic-ip",
+      "category": "blocked",
+      "reason": "Asset intelligence is metadata-heuristic only; automated CV frame recognition and legal/IP verification remain unavailable."
+    }
+  ],
+  "ciNote": "Exact Push and PR GitHub Actions run IDs, job/step counts, and portable source ZIP SHA-256 are recorded in the paired external receipt JSON (organic-marketing-os-project-files/video-studio-completion-<sha>-final-ci-receipt.json) and Draft PR body to avoid post-CI churn commits."
+}
