@@ -795,6 +795,11 @@ test("opening price report isolates currencies, missing prices and date ranges",
     canceled: 1,
     openingMinor: 100,
     canceledMinor: 50,
+    pastDue: 0,
+    unpaid: 0,
+    paused: 0,
+    trialing: 0,
+    otherOpeningMinor: 0,
     movement: {
       retained: 1,
       increases: 0,
@@ -817,9 +822,30 @@ test("opening price report isolates currencies, missing prices and date ranges",
     items: [row, { ...row, currency: "USD" }],
   };
   assert.equal(parseOpeningPrices(report, range).length, 2);
+  const mixed = {
+    ...row,
+    workspaces: 6,
+    openingMinor: 190,
+    pastDue: 1,
+    unpaid: 1,
+    paused: 1,
+    trialing: 1,
+    otherOpeningMinor: 90,
+  };
+  assert.match(
+    openingPriceCsv({ ...report, items: [mixed] }, range),
+    /,1,1,1,1,90\r\n$/,
+  );
+  for (const otherOpeningMinor of [null, 89, 91])
+    assert.throws(() =>
+      openingPriceCsv(
+        { ...report, items: [{ ...mixed, otherOpeningMinor }] },
+        range,
+      ),
+    );
   const lines = openingPriceCsv(report, range).split("\r\n");
   assert.equal(lines.length, 4);
-  assert.equal(lines[0].split(",").length, 21);
+  assert.equal(lines[0].split(",").length, 26);
   assert.equal(
     lines[1],
     [
@@ -844,6 +870,11 @@ test("opening price report isolates currencies, missing prices and date ranges",
       20,
       50,
       30,
+      0,
+      0,
+      0,
+      0,
+      0,
     ].join(","),
   );
   assert.throws(() =>
@@ -866,6 +897,11 @@ test("opening price report isolates currencies, missing prices and date ranges",
     { currency: "USD" },
     { currency: null },
     { canceledMinor: 101 },
+    { pastDue: 1 },
+    { paused: -1 },
+    { otherOpeningMinor: 1 },
+    { unpaid: 0.5 },
+    { trialing: undefined },
     { movement: { ...row.movement, comparableOpeningMinor: null } },
     { movement: { ...row.movement, comparableClosingMinor: 31 } },
     {

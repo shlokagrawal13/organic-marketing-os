@@ -568,29 +568,44 @@ const openingPriceRow = z
     canceled: z.int().nonnegative(),
     openingMinor: z.int().nonnegative().nullable(),
     canceledMinor: z.int().nonnegative().nullable(),
+    pastDue: z.int().nonnegative(),
+    unpaid: z.int().nonnegative(),
+    paused: z.int().nonnegative(),
+    trialing: z.int().nonnegative(),
+    otherOpeningMinor: z.int().nonnegative().nullable(),
     movement: priceMovement,
   })
   .refine(
     (r) =>
-      r.canceled + r.movement.retained <= r.workspaces &&
+      r.canceled +
+        r.movement.retained +
+        r.pastDue +
+        r.unpaid +
+        r.paused +
+        r.trialing ===
+        r.workspaces &&
       (r.currency === null
         ? r.openingMinor === null &&
           r.canceledMinor === null &&
+          r.otherOpeningMinor === null &&
           r.movement.missingPrices === r.movement.retained &&
           r.movement.increases + r.movement.decreases + r.movement.unchanged ===
             0
         : r.openingMinor !== null &&
           r.canceledMinor !== null &&
-          r.canceledMinor + r.movement.decreaseMinor <= r.openingMinor &&
+          r.otherOpeningMinor !== null &&
+          (r.workspaces > r.canceled + r.movement.retained ||
+            r.otherOpeningMinor === 0) &&
+          r.canceledMinor + r.otherOpeningMinor + r.movement.decreaseMinor <=
+            r.openingMinor &&
           (r.movement.comparableOpeningMinor ?? 0) <=
-            r.openingMinor - r.canceledMinor &&
-          (r.canceled +
-            r.movement.increases +
+            r.openingMinor - r.canceledMinor - r.otherOpeningMinor &&
+          (r.movement.increases +
             r.movement.decreases +
             r.movement.unchanged !==
-            r.workspaces ||
+            r.movement.retained ||
             (r.movement.comparableOpeningMinor ?? 0) ===
-              r.openingMinor - r.canceledMinor) &&
+              r.openingMinor - r.canceledMinor - r.otherOpeningMinor) &&
           (r.canceled > 0 || r.canceledMinor === 0) &&
           (r.canceled !== r.workspaces || r.canceledMinor === r.openingMinor)),
   );

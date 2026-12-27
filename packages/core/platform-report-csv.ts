@@ -246,6 +246,11 @@ export function openingPriceCsv(raw: unknown, range: ActivityRange) {
       "decrease_minor",
       "comparable_opening_minor",
       "comparable_closing_minor",
+      "past_due_at_close",
+      "unpaid_at_close",
+      "paused_at_close",
+      "trialing_at_close",
+      "other_status_opening_minor",
     ],
     ...items.map(
       ({
@@ -255,6 +260,11 @@ export function openingPriceCsv(raw: unknown, range: ActivityRange) {
         canceled,
         canceledMinor,
         movement: m,
+        pastDue,
+        unpaid,
+        paused,
+        trialing,
+        otherOpeningMinor,
       }) => [
         range.start,
         range.end,
@@ -277,6 +287,11 @@ export function openingPriceCsv(raw: unknown, range: ActivityRange) {
         m.decreaseMinor,
         m.comparableOpeningMinor ?? "",
         m.comparableClosingMinor ?? "",
+        pastDue,
+        unpaid,
+        paused,
+        trialing,
+        otherOpeningMinor ?? "",
       ],
     ),
   ]);

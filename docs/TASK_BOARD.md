@@ -1,3 +1,9 @@
+## ADMIN-CLOSING - 2026-12-28
+
+Admin Activity and the price CSV separate past due, unpaid, paused and trialing workspaces. Counts reconcile with active and canceled outcomes. Their combined opening price stays separate from cancellations, active changes and payments.
+
+Production builds, 44 focused tests, 1 HTTP tests, 39 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin-closing-evidence.json. VIDEO-STUDIO-87 at a1c7feb passed all 41 steps of #758 with a paired receipt. Check the admin-closing receipt for exact CI. Review retention PR #88 against current main. Check Billing invoice history and access boundaries. Live providers, devices, deployment and full acceptance remain open.
+
 ## VIDEO-STUDIO-87 - 2026-12-28
 
 PR #87 adds interactive scenes, draft preview, bounded undo and redo, revision comparison, guided checks, reviewed transcript fixtures, scoped AI rewrites and audio controls. A pointer drag changed a 2-second draft to 3.14 before release. Resize previews now stay outside persistence until commit. Escape drops the preview and one undo restores a committed resize.
@@ -1589,7 +1595,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| VIDEO-STUDIO-87 | awaiting_exact_ci | Editor | Video Studio integration | Check exact CI | docs/qa/video-studio-87-evidence.json |
+| ADMIN-CLOSING | awaiting_exact_ci | Admin | Subscription closing statuses | Check exact CI | docs/qa/admin-closing-evidence.json |
+| VIDEO-STUDIO-87 | completed_published_exact_ci_verified_package_receipt_paired | Editor | Video Studio integration | Closed by #758 | docs/qa/video-studio-87-evidence.json |
 | MEDIA-INCIDENT | completed_published_exact_ci_verified_package_receipt_paired | Notifications | Uncertain media outcomes | Closed by #757 | docs/qa/media-incident-evidence.json |
 | RENDER-INCIDENT | completed_published_exact_ci_verified_package_receipt_paired | Notifications | Interrupted render alerts | Closed by #754 | docs/qa/render-incident-evidence.json |
 | WORKER-HEALTH | completed_published_exact_ci_verified_package_receipt_paired | Operations | Worker heartbeat safety | Closed by #753 | docs/qa/worker-health-evidence.json |

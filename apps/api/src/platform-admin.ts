@@ -241,6 +241,11 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
         canceled: number;
         opening: string | null;
         lost: string | null;
+        pastDue: number;
+        unpaid: number;
+        paused: number;
+        trialing: number;
+        otherOpening: string;
         retained: number;
         increases: number;
         decreases: number;
@@ -287,7 +292,7 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
       ), closing AS (
         SELECT DISTINCT ON (org) org,state,checked,tier,subscription_key FROM events ORDER BY org,ts DESC,eid DESC
       ), cohort AS (
-        SELECT c.state='CANCELED' ended, c.state='ACTIVE' active,
+        SELECT c.state closing_state,c.state='CANCELED' ended, c.state='ACTIVE' active,
           CASE WHEN c.state='ACTIVE' AND o.subscription_key=c.subscription_key
             AND o.tier IS NOT NULL AND c.tier IS NOT NULL
             THEN CASE WHEN o.tier=c.tier THEN 'same' WHEN o.tier='starter' THEN 'up' ELSE 'down' END
@@ -301,6 +306,11 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
           AND c.state IN ('ACTIVE','TRIALING','PAST_DUE','UNPAID','PAUSED','CANCELED')
       )
       SELECT currency,count(*)::int workspaces,(count(*) FILTER (WHERE ended))::int canceled,
+        (count(*) FILTER (WHERE closing_state='PAST_DUE'))::int "pastDue",
+        (count(*) FILTER (WHERE closing_state='UNPAID'))::int unpaid,
+        (count(*) FILTER (WHERE closing_state='PAUSED'))::int paused,
+        (count(*) FILTER (WHERE closing_state='TRIALING'))::int trialing,
+        coalesce(sum(amount) FILTER (WHERE NOT active AND NOT ended),0)::text "otherOpening",
         sum(amount)::text opening, sum(CASE WHEN ended THEN amount ELSE 0 END)::text lost,
         (count(*) FILTER (WHERE active))::int retained,
         (count(*) FILTER (WHERE delta>0))::int increases,
@@ -326,6 +336,11 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
           canceled,
           opening,
           lost,
+          pastDue,
+          unpaid,
+          paused,
+          trialing,
+          otherOpening,
           retained,
           increases,
           decreases,
@@ -345,6 +360,11 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
           canceled,
           openingMinor: currency ? Number(opening) : null,
           canceledMinor: currency ? Number(lost) : null,
+          pastDue,
+          unpaid,
+          paused,
+          trialing,
+          otherOpeningMinor: currency ? Number(otherOpening) : null,
           movement: {
             retained,
             increases,

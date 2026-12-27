@@ -1489,6 +1489,11 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
         canceled: 1,
         openingMinor: 2500,
         canceledMinor: 2500,
+        pastDue: 0,
+        unpaid: 0,
+        paused: 0,
+        trialing: 0,
+        otherOpeningMinor: 0,
         movement: {
           retained: 0,
           increases: 0,
@@ -1511,6 +1516,11 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
         canceled: 0,
         openingMinor: null,
         canceledMinor: null,
+        pastDue: 0,
+        unpaid: 0,
+        paused: 0,
+        trialing: 0,
+        otherOpeningMinor: null,
         movement: {
           retained: 1,
           increases: 0,
@@ -1645,6 +1655,36 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   ];
   await db.billingEvent.createMany({ data: endings });
   extra.push(...endings);
+  const pricesAt = async (day: string) => {
+    const res = await httpCall(
+      apiRoot,
+      unverifiedAdmin.cookie,
+      "/platform/overview/opening-prices?start=2001-02-01&end=2001-02-" + day,
+    );
+    assert.equal(res.status, 200);
+    return res.json.items;
+  };
+  const unknownPrice = (await pricesAt("05")).find(
+    (r: { currency: string | null }) => r.currency === null,
+  );
+  assert.equal(unknownPrice.pastDue, 1);
+  assert.equal(unknownPrice.otherOpeningMinor, null);
+  assert.equal((await pricesAt("06")).length, 1);
+  for (const [idx, state, field] of [
+    [14, "PAST_DUE", "pastDue"],
+    [15, "UNPAID", "unpaid"],
+    [16, "PAUSED", "paused"],
+    [17, "TRIALING", "trialing"],
+  ] as const) {
+    const change = history.event(idx, "2001-02-" + idx + "T00:00:00", state);
+    await db.billingEvent.create({ data: change });
+    extra.push(change);
+    const [row] = await pricesAt(String(idx));
+    assert.equal(row[field], 1);
+    assert.equal(row.otherOpeningMinor, 2500);
+    assert.equal(row.canceled, 0);
+    assert.equal(row.movement.retained, 0);
+  }
   const late = (await cancellations("start=2001-02-01&end=2001-02-05")).json;
   assert.equal(late.activeAtStart, 2);
   assert.equal(late.activeAtEnd, 1);

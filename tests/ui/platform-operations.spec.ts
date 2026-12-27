@@ -1806,6 +1806,9 @@ suite(
       });
       await expect(prices).toContainText("USD monthly list price");
       await expect(prices).toContainText("Canceled at close (1): 2500");
+      await expect(prices).toContainText(
+        "Past due: 0. Unpaid: 0. Paused: 0. Trialing: 0.",
+      );
       await expect(prices).toContainText("100.00%");
       const comparison = page.getByRole("region", {
         name: "Cancellation comparison",
@@ -1845,7 +1848,7 @@ suite(
         "Export price CSV",
       );
       expect(exported.split("\r\n")[1]).toBe(
-        "2001-02-01,2001-02-04,USD,1,2500,0,0,1,1,0,0,0,0,0,1,0,0,500,0,2500,3000",
+        "2001-02-01,2001-02-04,USD,1,2500,0,0,1,1,0,0,0,0,0,1,0,0,500,0,2500,3000,0,0,0,0,0",
       );
       const lateDownloads: string[] = [];
       page.on("download", (file) =>
@@ -1903,7 +1906,7 @@ suite(
         "subscription-prices-2001-02-01-2001-02-02.csv",
         "Export price CSV",
       );
-      expect(missingCsv.split("\r\n")[1].split(",").slice(-2)).toEqual([
+      expect(missingCsv.split("\r\n")[1].split(",").slice(19, 21)).toEqual([
         "",
         "",
       ]);
@@ -1911,6 +1914,34 @@ suite(
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(320);
+      const paused = history.event(18, "2001-02-05T00:00:00", "PAUSED");
+      await db.billingEvent.create({ data: paused });
+      try {
+        await page.getByLabel("Through (UTC)").fill("2001-02-05");
+        await button(page, "Apply dates").click();
+        await button(page, "Show opening prices").click();
+        await expect(prices).toContainText(
+          "Past due: 0. Unpaid: 0. Paused: 1. Trialing: 0.",
+        );
+        await expect(prices).toContainText(
+          "Combined opening list price for these statuses: 2500 USD minor units.",
+        );
+        await expect(prices).not.toContainText("Active at both dates");
+        const pausedCsv = await activityCsv(
+          page,
+          "subscription-prices-2001-02-01-2001-02-05.csv",
+          "Export price CSV",
+        );
+        expect(pausedCsv.split("\r\n")[1].split(",").slice(21)).toEqual([
+          "0",
+          "0",
+          "1",
+          "0",
+          "2500",
+        ]);
+      } finally {
+        await db.billingEvent.delete({ where: { id: paused.id } });
+      }
       await db.user.update({
         where: { id: platformId },
         data: { verifiedAt: null },

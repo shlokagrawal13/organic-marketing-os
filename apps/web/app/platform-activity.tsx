@@ -271,6 +271,26 @@ function OpeningPrices({
                         </>
                       )}
                     </p>
+                    <p>
+                      <strong>Other statuses at close</strong>
+                      <br />
+                      Past due: {r.pastDue}. Unpaid: {r.unpaid}. Paused:{" "}
+                      {r.paused}. Trialing: {r.trialing}.
+                      {r.workspaces > m.retained + r.canceled && (
+                        <>
+                          {" "}
+                          Combined opening list price for these statuses:{" "}
+                          {r.otherOpeningMinor === null
+                            ? "Unavailable"
+                            : r.otherOpeningMinor +
+                              " " +
+                              r.currency +
+                              " minor units"}
+                          . These workspaces are excluded from cancellations and
+                          active price changes.
+                        </>
+                      )}
+                    </p>
                     {m.retained > 0 && (
                       <p>
                         <strong>Active at both dates</strong>

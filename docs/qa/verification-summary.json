@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "VIDEO-STUDIO-87",
+    "taskId": "ADMIN-CLOSING",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/video-studio-87-evidence.json",
-    "scope": "PR #87 adds interactive scenes, draft preview, bounded undo and redo, revision comparison, guided checks, reviewed transcript fixtures, scoped AI rewrites and audio controls. A pointer drag changed a 2-second draft to 3.14 before release. Resize previews now stay outside persistence until commit. Escape drops the preview and one undo restores a committed resize.",
-    "nextAction": "Check the video-studio-87 receipt for exact CI. Review Admin revenue history and Billing gaps. Keep Antigravity retention work separate. Live transcription, real footage, physical devices and extended CJK variation rendering remain open."
+    "evidence": "docs/qa/admin-closing-evidence.json",
+    "scope": "Admin Activity and the price CSV separate past due, unpaid, paused and trialing workspaces. Counts reconcile with active and canceled outcomes. Their combined opening price stays separate from cancellations, active changes and payments.",
+    "nextAction": "Check the admin-closing receipt for exact CI. Review retention PR #88 against current main. Check Billing invoice history and access boundaries."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,61 +841,33 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "VIDEO-STUDIO-87",
+    "taskId": "ADMIN-CLOSING",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 31,
-    "httpPassed": 2,
-    "browserPassed": 11,
+    "unitPassed": 44,
+    "httpPassed": 1,
+    "browserPassed": 39,
     "flows": [
       {
-        "spec": "video-studio-completion",
+        "spec": "platform-operations",
         "http": 1,
-        "browser": 2
-      },
-      {
-        "spec": "video-studio-review-fixes",
-        "http": 1,
-        "browser": 3
-      },
-      {
-        "spec": "media",
-        "http": 0,
-        "browser": 1
-      },
-      {
-        "spec": "caption-editor-tools",
-        "http": 0,
-        "browser": 2
-      },
-      {
-        "spec": "render-review-navigation",
-        "http": 0,
-        "browser": 2
-      },
-      {
-        "spec": "render-text-warnings",
-        "http": 0,
-        "browser": 1
+        "browser": 39
       }
     ],
     "httpSpecs": [
-      "video-studio-completion.test.ts",
-      "asset-reuse-history.test.ts"
+      "platform-admin.test.ts"
     ],
     "unit": [
-      "video-studio-completion.test.ts",
-      "caption-editor-tools.test.ts",
-      "render-review-navigation.test.ts",
-      "media.test.ts",
-      "render-text-warnings.test.ts"
+      "platform-activity-ui.test.ts",
+      "platform-admin.test.ts",
+      "platform-billing-ui.test.ts"
     ],
-    "environment": "Disposable PGlite, Redis 5 and Windows Arial/Segoe UI for Latin render checks after missing Linux font paths. Linux CI owns full script coverage.",
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing history.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/video-studio-87-evidence.json"
+    "evidence": "docs/qa/admin-closing-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7644,13 +7616,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/video-studio-87-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/admin-closing-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "VIDEO-STUDIO-87",
+    "taskId": "ADMIN-CLOSING",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/video-studio-87-evidence.json",
-    "scope": "PR #87 adds interactive scenes, draft preview, bounded undo and redo, revision comparison, guided checks, reviewed transcript fixtures, scoped AI rewrites and audio controls. A pointer drag changed a 2-second draft to 3.14 before release. Resize previews now stay outside persistence until commit. Escape drops the preview and one undo restores a committed resize.",
-    "nextAction": "Check the video-studio-87 receipt for exact CI. Review Admin revenue history and Billing gaps. Keep Antigravity retention work separate. Live transcription, real footage, physical devices and extended CJK variation rendering remain open."
+    "evidence": "docs/qa/admin-closing-evidence.json",
+    "scope": "Admin Activity and the price CSV separate past due, unpaid, paused and trialing workspaces. Counts reconcile with active and canceled outcomes. Their combined opening price stays separate from cancellations, active changes and payments.",
+    "nextAction": "Check the admin-closing receipt for exact CI. Review retention PR #88 against current main. Check Billing invoice history and access boundaries."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13349,13 +13321,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "VIDEO-STUDIO-87",
+  "taskId": "ADMIN-CLOSING",
   "currentWork": {
-    "taskId": "VIDEO-STUDIO-87",
+    "taskId": "ADMIN-CLOSING",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/video-studio-87-evidence.json",
-    "scope": "PR #87 adds interactive scenes, draft preview, bounded undo and redo, revision comparison, guided checks, reviewed transcript fixtures, scoped AI rewrites and audio controls. A pointer drag changed a 2-second draft to 3.14 before release. Resize previews now stay outside persistence until commit. Escape drops the preview and one undo restores a committed resize.",
-    "nextAction": "Check the video-studio-87 receipt for exact CI. Review Admin revenue history and Billing gaps. Keep Antigravity retention work separate. Live transcription, real footage, physical devices and extended CJK variation rendering remain open."
+    "evidence": "docs/qa/admin-closing-evidence.json",
+    "scope": "Admin Activity and the price CSV separate past due, unpaid, paused and trialing workspaces. Counts reconcile with active and canceled outcomes. Their combined opening price stays separate from cancellations, active changes and payments.",
+    "nextAction": "Check the admin-closing receipt for exact CI. Review retention PR #88 against current main. Check Billing invoice history and access boundaries."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14010,7 +13982,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused Video Studio checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused Admin Activity checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15308,68 +15280,40 @@
     }
   },
   "currentLocal": {
-    "taskId": "VIDEO-STUDIO-87",
+    "taskId": "ADMIN-CLOSING",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 31,
-    "httpPassed": 2,
-    "browserPassed": 11,
+    "unitPassed": 44,
+    "httpPassed": 1,
+    "browserPassed": 39,
     "flows": [
       {
-        "spec": "video-studio-completion",
+        "spec": "platform-operations",
         "http": 1,
-        "browser": 2
-      },
-      {
-        "spec": "video-studio-review-fixes",
-        "http": 1,
-        "browser": 3
-      },
-      {
-        "spec": "media",
-        "http": 0,
-        "browser": 1
-      },
-      {
-        "spec": "caption-editor-tools",
-        "http": 0,
-        "browser": 2
-      },
-      {
-        "spec": "render-review-navigation",
-        "http": 0,
-        "browser": 2
-      },
-      {
-        "spec": "render-text-warnings",
-        "http": 0,
-        "browser": 1
+        "browser": 39
       }
     ],
     "httpSpecs": [
-      "video-studio-completion.test.ts",
-      "asset-reuse-history.test.ts"
+      "platform-admin.test.ts"
     ],
     "unit": [
-      "video-studio-completion.test.ts",
-      "caption-editor-tools.test.ts",
-      "render-review-navigation.test.ts",
-      "media.test.ts",
-      "render-text-warnings.test.ts"
+      "platform-activity-ui.test.ts",
+      "platform-admin.test.ts",
+      "platform-billing-ui.test.ts"
     ],
-    "environment": "Disposable PGlite, Redis 5 and Windows Arial/Segoe UI for Latin render checks after missing Linux font paths. Linux CI owns full script coverage.",
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing history.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/video-studio-87-evidence.json"
+    "evidence": "docs/qa/admin-closing-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "VIDEO-STUDIO-87",
+    "taskId": "ADMIN-CLOSING",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/video-studio-87-evidence.json",
-    "scope": "PR #87 adds interactive scenes, draft preview, bounded undo and redo, revision comparison, guided checks, reviewed transcript fixtures, scoped AI rewrites and audio controls. A pointer drag changed a 2-second draft to 3.14 before release. Resize previews now stay outside persistence until commit. Escape drops the preview and one undo restores a committed resize.",
-    "nextAction": "Check the video-studio-87 receipt for exact CI. Review Admin revenue history and Billing gaps. Keep Antigravity retention work separate. Live transcription, real footage, physical devices and extended CJK variation rendering remain open."
+    "evidence": "docs/qa/admin-closing-evidence.json",
+    "scope": "Admin Activity and the price CSV separate past due, unpaid, paused and trialing workspaces. Counts reconcile with active and canceled outcomes. Their combined opening price stays separate from cancellations, active changes and payments.",
+    "nextAction": "Check the admin-closing receipt for exact CI. Review retention PR #88 against current main. Check Billing invoice history and access boundaries."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

@@ -530,6 +530,10 @@ The two totals cover exactly the same active workspaces with valid prices in the
 
 ### Export price CSV
 
+The opening price report groups workspaces active at the start by their last known status at the end of the selected UTC dates. The row total includes active, canceled, past due, unpaid, paused and trialing workspaces. Unknown closing states remain outside this report. See the cancellation report for unknown counts.
+
+The price CSV keeps the first 21 columns in order and appends past_due_at_close, unpaid_at_close, paused_at_close, trialing_at_close and other_status_opening_minor. The last column sums opening monthly list prices for those four groups in the row currency. For example, a workspace that opened at 2500 USD minor units and ended paused contributes 2500 to that column and zero to cancellations. These amounts describe opening prices only. They do not measure overdue payments or lost revenue.
+
 Under Activity → Cancellations, apply the dates and show opening prices. Export price CSV downloads one row per opening currency for that UTC range. Blank currency and amount cells indicate unavailable evidence. A recorded zero stays zero. Gross price increases and decreases are separate positive magnitudes in minor units. Subtract decreases from increases for the net change. The download rechecks platform access and requires the same displayed values. Refresh if the report changed. The daily cancellation CSV remains separate.
 
 ### Export monthly CSV
