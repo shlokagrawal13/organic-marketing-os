@@ -35,6 +35,13 @@ import {
 } from "../../../packages/core/ai";
 import { evaluateYoutubeLiveReadiness } from "../../../packages/core/youtube-live-readiness";
 import { WebhooksController, WebhooksService } from "./webhooks";
+import {
+  buildRetentionCandidateWhere,
+  getRetentionReviewHistory,
+  getRetentionReviewStatus,
+  queryArchivedAssetCandidates,
+  streamRetentionReviewReport,
+} from "./retention-review";
 
 const legalHoldEnableSchema = z.object({
   reason: z.string().min(3).max(500),
@@ -662,6 +669,32 @@ export class OperationsController {
     return this.pruneRecords(req, dryRunQuery === "true");
   }
 
+  // Read-only retention review status, bounded history and verified NDJSON report.
+  @Get("retention-review/status")
+  async retentionReviewStatus(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return getRetentionReviewStatus(this.db, req.organizationId, query);
+  }
+
+  @Get("retention-review/history")
+  async retentionReviewHistory(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return getRetentionReviewHistory(this.db, req.organizationId, query);
+  }
+
+  @Get("retention-review/report")
+  async retentionReviewReport(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+    @Res() res: Response,
+  ) {
+    return streamRetentionReviewReport(this.db, req.organizationId, query, res);
+  }
+
   // Distinct route prevents older servers from treating preview requests as writes.
   @Post("retention-review")
   async reviewRetention(@Req() req: AuthedRequest, @Body() body: unknown) {
@@ -707,41 +740,12 @@ export class OperationsController {
         );
       }
       const now = new Date();
-
-      // 1. Expired Invitations (expiresAt < now)
-      const expiredInvitationsWhere: Prisma.InvitationWhereInput = {
-        organizationId: org,
-        expiresAt: { lt: now },
-      };
-
-      // 2. Invalidated or Canceled Publication Intents without active child schedules or attempts
-      const invalidatedIntentsWhere: Prisma.PublicationIntentWhereInput = {
-        organizationId: org,
-        status: { in: ["INVALIDATED", "CANCELED"] },
-        schedule: null,
-        attempt: null,
-      };
-
-      // 3. Canceled Publication Schedules without active attempt references
-      const canceledSchedulesWhere: Prisma.PublicationScheduleWhereInput = {
-        organizationId: org,
-        status: "CANCELED",
-        attemptId: null,
-      };
-
-      // 4. Failed/Canceled render rows with no private output to retain.
-      // A DB row may reference MP4/JPEG/SRT objects; deleting that row here
-      // would orphan private bytes. Output cleanup needs a separate object-store
-      // reconciliation job, so this bounded prune only removes scratch failures.
-      const renderCutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-      const staleRendersWhere: Prisma.RenderJobWhereInput = {
-        organizationId: org,
-        status: { in: ["FAILED", "CANCELED"] },
-        createdAt: { lt: renderCutoff },
-        outputKey: null,
-        thumbnailKey: null,
-        captionsKey: null,
-      };
+      const {
+        expiredInvitationsWhere,
+        invalidatedIntentsWhere,
+        canceledSchedulesWhere,
+        staleRendersWhere,
+      } = buildRetentionCandidateWhere(org, now);
 
       // Pin reviewed IDs before any deletion can make a dependent row eligible.
       // Bound the dashboard batch while preserving the legacy aggregate contract.
@@ -1182,40 +1186,9 @@ export class OperationsController {
       };
       // Drafts, saved revisions and generation requests store asset IDs in JSON.
       // Exclude them before limiting the batch so protected rows cannot hide others.
-      const rows = await tx.$queryRaw<
-        Array<{
-          id: string;
-          name: string;
-          bytes: number;
-          mimeType: string;
-          archivedAt: Date;
-        }>
-      >`
-        WITH scene_sets AS (
-          SELECT scenes FROM "ContentItem" WHERE "organizationId"=${organizationId}
-          UNION ALL
-          SELECT v.snapshot->'scenes' FROM "ContentVersion" v
-            JOIN "ContentItem" c ON c.id=v."contentId" WHERE c."organizationId"=${organizationId}
-          UNION ALL
-          SELECT snapshot->'scenes' FROM "RenderJob" WHERE "organizationId"=${organizationId}
-        ), referenced AS (
-          SELECT scene->>'visualAssetId' AS id FROM scene_sets, jsonb_path_query(scenes,'$[*]') scene
-          UNION ALL
-          SELECT scene->>'audioAssetId' FROM scene_sets, jsonb_path_query(scenes,'$[*]') scene
-          UNION ALL
-          SELECT options->>'musicAssetId' FROM "RenderJob" WHERE "organizationId"=${organizationId}
-          UNION ALL
-          SELECT source #>> '{}' FROM "MediaGeneration" g,
-            jsonb_path_query(g.request,'$.sourceAssetIds[*]') source WHERE g."organizationId"=${organizationId}
-        )
-        SELECT a.id,a.name,a.bytes,a."mimeType",a."archivedAt"
-        FROM "Asset" a
-        WHERE a."organizationId"=${organizationId} AND a."archivedAt" IS NOT NULL
-          AND NOT EXISTS (SELECT 1 FROM referenced r WHERE r.id=a.id)
-          AND NOT EXISTS (SELECT 1 FROM "RenderInput" i WHERE i."assetId"=a.id)
-          AND NOT EXISTS (SELECT 1 FROM "MediaGeneration" m WHERE m."organizationId"=${organizationId} AND m."assetId"=a.id)
-        ORDER BY a."archivedAt",a.id LIMIT 101 FOR UPDATE OF a
-      `;
+      const rows = await queryArchivedAssetCandidates(tx, organizationId, {
+        forUpdate: true,
+      });
       const candidates = rows.slice(0, 100);
       const estimatedBytes = candidates.reduce(
         (total, row) => total + row.bytes,

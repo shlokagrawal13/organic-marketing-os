@@ -37,6 +37,7 @@ import {
   triggerVerifiedBlobDownload,
   verifyAuditExportResponse,
 } from "./ndjson-export-verifier";
+import { RetentionReviewPanel } from "./retention-review-panel";
 import styles from "./operations-governance.module.css";
 
 interface ScopedState<T> {
@@ -163,6 +164,7 @@ export function OperationsGovernancePanel({
   const [auditExportError, setAuditExportError] = useState("");
   const [exportingAudit, setExportingAudit] = useState(false);
   const [auditBanner, setAuditBanner] = useState("");
+  const [reviewRefreshKey, setReviewRefreshKey] = useState(0);
 
   const currentAuditScopeKey = buildAuditScopeKey({
     base,
@@ -415,6 +417,7 @@ export function OperationsGovernancePanel({
       setHoldBanner(
         "Legal hold enabled. Retention pruning and orphaned-asset deletion are now frozen.",
       );
+      setReviewRefreshKey((k) => k + 1);
       void loadAuditLogs();
     } catch (err) {
       if (requestScopeKey !== govScopeRef.current) return;
@@ -465,6 +468,7 @@ export function OperationsGovernancePanel({
       setHoldBanner(
         "Legal hold released. Retention pruning and asset reconciliation are unlocked.",
       );
+      setReviewRefreshKey((k) => k + 1);
       void loadAuditLogs();
     } catch (err) {
       if (requestScopeKey !== govScopeRef.current) return;
@@ -553,6 +557,7 @@ export function OperationsGovernancePanel({
       setRetentionResult({ scopeKey: requestScopeKey, data: executed });
       setRetentionPreview(null);
       setConfirmRetentionPrune(false);
+      setReviewRefreshKey((k) => k + 1);
       await onMutated?.();
       void loadAuditLogs();
     } catch (err) {
@@ -631,6 +636,7 @@ export function OperationsGovernancePanel({
       setReconcileResult({ scopeKey: requestScopeKey, data: executed });
       setReconcilePreview(null);
       setConfirmAssetReconcile(false);
+      setReviewRefreshKey((k) => k + 1);
       await onMutated?.();
       void loadAuditLogs();
     } catch (err) {
@@ -1333,6 +1339,12 @@ export function OperationsGovernancePanel({
           )}
         </section>
       </div>
+
+      <RetentionReviewPanel
+        base={base}
+        onDenied={onDenied}
+        refreshKey={reviewRefreshKey}
+      />
 
       <section
         className={`panel ${styles.panelWrap}`}
