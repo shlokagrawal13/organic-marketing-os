@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "review-86-20261227",
-  "savedAtUtc": "2026-12-27T00:28:44.736Z",
+  "checkpointRevision": "calendar-validation-20261227",
+  "savedAtUtc": "2026-12-27T00:59:49.373Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "REVIEW-86",
+  "activeTaskId": "CALENDAR-VALIDATION",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "REVIEW-86",
-  "nextAction": "Check the review-86 receipt for exact CI. Review outstanding Admin and Billing gaps and large-workspace calendar filtering. Preserve Antigravity Video Studio ownership.",
+  "nextTaskId": "CALENDAR-VALIDATION",
+  "nextAction": "Check the calendar-validation receipt for exact CI. Review Admin and Billing reporting gaps. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,32 +91,21 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/analytics-review-queue.ts",
-    "apps/web/app/analytics-review-queue-helpers.ts",
-    "apps/web/app/analytics-review-queue.module.css",
-    "apps/web/app/analytics-review-queue.tsx",
-    "apps/web/app/platform-activity.tsx",
+    "apps/api/src/claim-reviews.ts",
+    "apps/api/src/content-calendar.ts",
     "docs/ACTIVE_HANDOFF.md",
-    "docs/ANALYTICS.md",
     "docs/CHANGELOG.md",
+    "docs/CONTENT_CALENDAR.md",
     "docs/HANDOFF.md",
-    "docs/PLATFORM_ADMIN.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/analytics-review-aging.json",
-    "docs/qa/review-86-evidence.json",
+    "docs/qa/calendar-validation-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/analytics-review-queue.ts",
-    "packages/core/platform-report-csv.ts",
-    "tests/analytics-review-aging.test.ts",
-    "tests/integration/analytics-review-queue.test.ts",
-    "tests/platform-activity-ui.test.ts",
-    "tests/ui/analytics-review-queue.spec.ts",
-    "tests/ui/platform-operations.spec.ts"
+    "tests/content-calendar-scale.test.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6841,8 +6830,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "53d656e5c271a5f5cfdbd2114451ef6c6a2bb29d",
-    "status": "ASSETS_85_VERIFIED_REVIEW_86_AWAITING_EXACT_CI",
+    "commit": "6fa5225391ce0e788675175a307146ee167a9674",
+    "status": "REVIEW_86_VERIFIED_CALENDAR_VALIDATION_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6857,9 +6846,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for REVIEW-86. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for CALENDAR-VALIDATION. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "53d656e5c271a5f5cfdbd2114451ef6c6a2bb29d",
+    "lastLocalCheckpointCommit": "6fa5225391ce0e788675175a307146ee167a9674",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7166,7 +7155,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for REVIEW-86. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for CALENDAR-VALIDATION. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7884,56 +7873,56 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "53d656e5c271a5f5cfdbd2114451ef6c6a2bb29d",
+    "latestApplicationSourceCommit": "6fa5225391ce0e788675175a307146ee167a9674",
     "localBranch": "main",
     "publication": {
-      "taskId": "ASSETS-85",
-      "commit": "53d656e5c271a5f5cfdbd2114451ef6c6a2bb29d",
-      "tree": "755a9786909b8a2184318c88752157a77d9097fc",
-      "runId": 52003063563,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52003063563",
+      "taskId": "REVIEW-86",
+      "commit": "6fa5225391ce0e788675175a307146ee167a9674",
+      "tree": "91f0e9b1eed2152706b3fde8464b2e87c6037279",
+      "runId": 52031630058,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52031630058",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 848,
+        "unit": 852,
         "http": 145,
-        "browser": 333,
+        "browser": 335,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/assets-85-final-ci-receipt.json",
-      "sourcePackageSha256": "c6eba6a67d8f73b56d249d83e64115106b4f9204b2cff0011af9d84027044fdb"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/review-86-final-ci-receipt.json",
+      "sourcePackageSha256": "2d958e2e46dce9f4adc1215a29e094b88741f6ab1e1996fe81d8dca97f5e8c94"
     },
     "latestPublication": {
-      "taskId": "ASSETS-85",
-      "commit": "53d656e5c271a5f5cfdbd2114451ef6c6a2bb29d",
-      "tree": "755a9786909b8a2184318c88752157a77d9097fc",
-      "runId": 52003063563,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52003063563",
+      "taskId": "REVIEW-86",
+      "commit": "6fa5225391ce0e788675175a307146ee167a9674",
+      "tree": "91f0e9b1eed2152706b3fde8464b2e87c6037279",
+      "runId": 52031630058,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52031630058",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 848,
+        "unit": 852,
         "http": 145,
-        "browser": 333,
+        "browser": 335,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/assets-85-final-ci-receipt.json",
-      "sourcePackageSha256": "c6eba6a67d8f73b56d249d83e64115106b4f9204b2cff0011af9d84027044fdb"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/review-86-final-ci-receipt.json",
+      "sourcePackageSha256": "2d958e2e46dce9f4adc1215a29e094b88741f6ab1e1996fe81d8dca97f5e8c94"
     },
     "currentUploadGate": {
-      "taskId": "REVIEW-86",
+      "taskId": "CALENDAR-VALIDATION",
       "status": "awaiting_exact_ci",
-      "baseCommit": "53d656e5c271a5f5cfdbd2114451ef6c6a2bb29d",
+      "baseCommit": "6fa5225391ce0e788675175a307146ee167a9674",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7942,41 +7931,30 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/analytics-review-queue.ts",
-        "apps/web/app/analytics-review-queue-helpers.ts",
-        "apps/web/app/analytics-review-queue.module.css",
-        "apps/web/app/analytics-review-queue.tsx",
-        "apps/web/app/platform-activity.tsx",
+        "apps/api/src/claim-reviews.ts",
+        "apps/api/src/content-calendar.ts",
         "docs/ACTIVE_HANDOFF.md",
-        "docs/ANALYTICS.md",
         "docs/CHANGELOG.md",
+        "docs/CONTENT_CALENDAR.md",
         "docs/HANDOFF.md",
-        "docs/PLATFORM_ADMIN.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/analytics-review-aging.json",
-        "docs/qa/review-86-evidence.json",
+        "docs/qa/calendar-validation-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/analytics-review-queue.ts",
-        "packages/core/platform-report-csv.ts",
-        "tests/analytics-review-aging.test.ts",
-        "tests/integration/analytics-review-queue.test.ts",
-        "tests/platform-activity-ui.test.ts",
-        "tests/ui/analytics-review-queue.spec.ts",
-        "tests/ui/platform-operations.spec.ts"
+        "tests/content-calendar-scale.test.ts"
       ],
-      "evidence": "docs/qa/review-86-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-review-86-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/review-86-final-ci-receipt.json"
+      "evidence": "docs/qa/calendar-validation-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-validation-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-validation-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "REVIEW-86",
+      "taskId": "CALENDAR-VALIDATION",
       "status": "awaiting_exact_ci",
-      "baseCommit": "53d656e5c271a5f5cfdbd2114451ef6c6a2bb29d",
+      "baseCommit": "6fa5225391ce0e788675175a307146ee167a9674",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7985,46 +7963,42 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/analytics-review-queue.ts",
-        "apps/web/app/analytics-review-queue-helpers.ts",
-        "apps/web/app/analytics-review-queue.module.css",
-        "apps/web/app/analytics-review-queue.tsx",
-        "apps/web/app/platform-activity.tsx",
+        "apps/api/src/claim-reviews.ts",
+        "apps/api/src/content-calendar.ts",
         "docs/ACTIVE_HANDOFF.md",
-        "docs/ANALYTICS.md",
         "docs/CHANGELOG.md",
+        "docs/CONTENT_CALENDAR.md",
         "docs/HANDOFF.md",
-        "docs/PLATFORM_ADMIN.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/analytics-review-aging.json",
-        "docs/qa/review-86-evidence.json",
+        "docs/qa/calendar-validation-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/analytics-review-queue.ts",
-        "packages/core/platform-report-csv.ts",
-        "tests/analytics-review-aging.test.ts",
-        "tests/integration/analytics-review-queue.test.ts",
-        "tests/platform-activity-ui.test.ts",
-        "tests/ui/analytics-review-queue.spec.ts",
-        "tests/ui/platform-operations.spec.ts"
+        "tests/content-calendar-scale.test.ts"
       ],
-      "evidence": "docs/qa/review-86-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-review-86-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/review-86-final-ci-receipt.json"
+      "evidence": "docs/qa/calendar-validation-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-validation-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-validation-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "REVIEW-86",
+      "id": "CALENDAR-VALIDATION",
       "state": "awaiting_exact_ci",
+      "title": "Validate each calendar draft once",
+      "nextAction": "Check the calendar-validation receipt for exact CI. Review Admin and Billing reporting gaps. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
+      "currentEvidence": "docs/qa/calendar-validation-evidence.json"
+    },
+    {
+      "id": "REVIEW-86",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Track review waiting time and export monthly payments",
-      "nextAction": "Check the review-86 receipt for exact CI. Review outstanding Admin and Billing gaps and large-workspace calendar filtering. Preserve Antigravity Video Studio ownership.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/review-86-evidence.json"
     },
     {
@@ -9603,6 +9577,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-27 CALENDAR-VALIDATION. Calendar scans reuse a validated draft for structural and claim checks. Malformed records stay blocked. All seven benchmark cases passed at both sizes. The 10k blocked filter median went from 10797 to 5758 ms on local PostgreSQL with five samples per build.",
     "2026-12-27 REVIEW-86. Integrated PR #86 at 63dc884. Review Queue groups requests by UTC calendar age for the current revision and supports oldest-first sorting and refresh. Admin monthly CSV verifies the applied end date, currency and every displayed row before download.",
     "2026-12-27 ASSETS-85. Integrated PR #85 at b4d8fc9. Asset reuse can scan older pages with one read-only snapshot per page, strict row checks and bounded results. Admin exports price comparisons separately after a fresh access and data check. Unavailable prices remain blank.",
     "2026-12-26 PRICE-TOTALS. Admin Cancellations shows opening and closing totals for the same set of active workspaces with comparable prices. Totals must reconcile with increases and decreases. A zero baseline suppresses percentage change. No comparable pairs means both totals are unavailable.",
@@ -9943,10 +9918,39 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/review-86-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/calendar-validation-evidence.json",
   "latestStatus": {
-    "taskId": "REVIEW-86",
+    "taskId": "CALENDAR-VALIDATION",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/claim-reviews.ts",
+      "apps/api/src/content-calendar.ts",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/CONTENT_CALENDAR.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/calendar-validation-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/content-calendar-scale.test.ts"
+    ],
+    "nextAction": "Check the calendar-validation receipt for exact CI. Review Admin and Billing reporting gaps. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
+  },
+  "previousLatestStatus": {
+    "taskId": "REVIEW-86",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9982,72 +9986,29 @@
       "tests/ui/analytics-review-queue.spec.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Check the review-86 receipt for exact CI. Review outstanding Admin and Billing gaps and large-workspace calendar filtering. Preserve Antigravity Video Studio ownership."
-  },
-  "previousLatestStatus": {
-    "taskId": "ASSETS-85",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/asset-intelligence.ts",
-      "apps/api/src/asset-reuse.ts",
-      "apps/web/app/asset-intelligence-panel-helpers.ts",
-      "apps/web/app/asset-intelligence-panel.tsx",
-      "apps/web/app/asset-intelligence.module.css",
-      "apps/web/app/asset-reuse-helpers.ts",
-      "apps/web/app/platform-activity.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/ASSETS.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/asset-reuse-history.json",
-      "docs/qa/assets-85-evidence.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/asset-intelligence.ts",
-      "packages/core/asset-reuse.ts",
-      "packages/core/platform-report-csv.ts",
-      "tests/asset-reuse-history.test.ts",
-      "tests/integration/asset-reuse-history.test.ts",
-      "tests/platform-activity-ui.test.ts",
-      "tests/ui/asset-reuse-history.spec.ts",
-      "tests/ui/platform-operations.spec.ts"
-    ],
-    "nextAction": "Closed by #740",
-    "commit": "53d656e5c271a5f5cfdbd2114451ef6c6a2bb29d",
-    "tree": "755a9786909b8a2184318c88752157a77d9097fc",
-    "runId": 52003063563,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52003063563",
+    "nextAction": "Closed by #743",
+    "commit": "6fa5225391ce0e788675175a307146ee167a9674",
+    "tree": "91f0e9b1eed2152706b3fde8464b2e87c6037279",
+    "runId": 52031630058,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52031630058",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 848,
+      "unit": 852,
       "http": 145,
-      "browser": 333,
+      "browser": 335,
       "recovery": 5,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/assets-85-final-ci-receipt.json",
-    "sourcePackageSha256": "c6eba6a67d8f73b56d249d83e64115106b4f9204b2cff0011af9d84027044fdb"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/review-86-final-ci-receipt.json",
+    "sourcePackageSha256": "2d958e2e46dce9f4adc1215a29e094b88741f6ab1e1996fe81d8dca97f5e8c94"
   },
   "activeTask": {
-    "id": "REVIEW-86",
-    "title": "Track review waiting time and export monthly payments",
+    "id": "CALENDAR-VALIDATION",
+    "title": "Validate each calendar draft once",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10061,9 +10022,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "REVIEW-86",
+    "taskId": "CALENDAR-VALIDATION",
     "status": "awaiting_exact_ci",
-    "baseCommit": "53d656e5c271a5f5cfdbd2114451ef6c6a2bb29d",
+    "baseCommit": "6fa5225391ce0e788675175a307146ee167a9674",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10072,36 +10033,25 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/analytics-review-queue.ts",
-      "apps/web/app/analytics-review-queue-helpers.ts",
-      "apps/web/app/analytics-review-queue.module.css",
-      "apps/web/app/analytics-review-queue.tsx",
-      "apps/web/app/platform-activity.tsx",
+      "apps/api/src/claim-reviews.ts",
+      "apps/api/src/content-calendar.ts",
       "docs/ACTIVE_HANDOFF.md",
-      "docs/ANALYTICS.md",
       "docs/CHANGELOG.md",
+      "docs/CONTENT_CALENDAR.md",
       "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/analytics-review-aging.json",
-      "docs/qa/review-86-evidence.json",
+      "docs/qa/calendar-validation-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/analytics-review-queue.ts",
-      "packages/core/platform-report-csv.ts",
-      "tests/analytics-review-aging.test.ts",
-      "tests/integration/analytics-review-queue.test.ts",
-      "tests/platform-activity-ui.test.ts",
-      "tests/ui/analytics-review-queue.spec.ts",
-      "tests/ui/platform-operations.spec.ts"
+      "tests/content-calendar-scale.test.ts"
     ],
-    "evidence": "docs/qa/review-86-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-review-86-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/review-86-final-ci-receipt.json"
+    "evidence": "docs/qa/calendar-validation-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-validation-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-validation-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10733,9 +10683,9 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "REVIEW-86",
+    "taskId": "CALENDAR-VALIDATION",
     "status": "awaiting_exact_ci",
-    "baseCommit": "53d656e5c271a5f5cfdbd2114451ef6c6a2bb29d",
+    "baseCommit": "6fa5225391ce0e788675175a307146ee167a9674",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10744,109 +10694,92 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/analytics-review-queue.ts",
-      "apps/web/app/analytics-review-queue-helpers.ts",
-      "apps/web/app/analytics-review-queue.module.css",
-      "apps/web/app/analytics-review-queue.tsx",
-      "apps/web/app/platform-activity.tsx",
+      "apps/api/src/claim-reviews.ts",
+      "apps/api/src/content-calendar.ts",
       "docs/ACTIVE_HANDOFF.md",
-      "docs/ANALYTICS.md",
       "docs/CHANGELOG.md",
+      "docs/CONTENT_CALENDAR.md",
       "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/analytics-review-aging.json",
-      "docs/qa/review-86-evidence.json",
+      "docs/qa/calendar-validation-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/analytics-review-queue.ts",
-      "packages/core/platform-report-csv.ts",
-      "tests/analytics-review-aging.test.ts",
-      "tests/integration/analytics-review-queue.test.ts",
-      "tests/platform-activity-ui.test.ts",
-      "tests/ui/analytics-review-queue.spec.ts",
-      "tests/ui/platform-operations.spec.ts"
+      "tests/content-calendar-scale.test.ts"
     ],
-    "evidence": "docs/qa/review-86-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-review-86-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/review-86-final-ci-receipt.json",
-    "title": "Track review waiting time and export monthly payments",
-    "scope": "Integrated PR #86 at 63dc884. Review Queue groups requests by UTC calendar age for the current revision and supports oldest-first sorting and refresh. Admin monthly CSV verifies the applied end date, currency and every displayed row before download.",
+    "evidence": "docs/qa/calendar-validation-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-validation-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-validation-final-ci-receipt.json",
+    "title": "Validate each calendar draft once",
+    "scope": "Calendar scans reuse a validated draft for structural and claim checks. Malformed records stay blocked. All seven benchmark cases passed at both sizes. The 10k blocked filter median went from 10797 to 5758 ms on local PostgreSQL with five samples per build.",
     "recordedLocalDate": "2026-12-27",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 62,
-      "httpPassed": 5,
-      "browserPassed": 54,
+      "unitPassed": 29,
+      "httpPassed": 4,
+      "browserPassed": 20,
       "flows": [
         {
-          "spec": "platform-operations",
-          "http": 1,
-          "browser": 39
-        },
-        {
-          "spec": "analytics-review-queue",
-          "http": 1,
-          "browser": 4
-        },
-        {
-          "spec": "analytics",
+          "spec": "content-calendar",
           "http": 2,
-          "browser": 9
+          "browser": 19
         },
         {
-          "spec": "analytics-content-outcomes",
-          "http": 1,
-          "browser": 2
+          "spec": "claim-policy",
+          "http": 2,
+          "browser": 1
         }
       ],
       "httpSpecs": [
-        "platform-admin.test.ts",
-        "analytics-review-queue.test.ts",
-        "analytics.test.ts",
-        "analytics-content-outcomes.test.ts"
+        "content-calendar.test.ts",
+        "claim-policy.test.ts"
       ],
       "unit": [
-        "analytics-review-aging.test.ts",
-        "analytics-review-queue.test.ts",
-        "analytics.test.ts",
-        "analytics-ui.test.ts",
-        "platform-admin.test.ts",
-        "platform-activity-ui.test.ts"
+        "claim-policy.test.ts",
+        "content-calendar.test.ts",
+        "content-calendar-scale.test.ts",
+        "content-calendar-ui.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
-      "fullAuditVulnerabilities": 0
+      "fullAuditVulnerabilities": 0,
+      "calendarBenchmark": {
+        "evidence": "docs/qa/calendar-validation-evidence.json",
+        "profiles": [
+          "1k",
+          "10k"
+        ],
+        "casesPassedPerProfile": 7
+      }
     },
-    "nextAction": "Check the review-86 receipt for exact CI. Review outstanding Admin and Billing gaps and large-workspace calendar filtering. Preserve Antigravity Video Studio ownership.",
+    "nextAction": "Check the calendar-validation receipt for exact CI. Review Admin and Billing reporting gaps. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
     "prior": [
       {
-        "taskId": "ASSETS-85",
-        "commit": "53d656e5c271a5f5cfdbd2114451ef6c6a2bb29d",
-        "tree": "755a9786909b8a2184318c88752157a77d9097fc",
-        "runId": 52003063563,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52003063563",
+        "taskId": "REVIEW-86",
+        "commit": "6fa5225391ce0e788675175a307146ee167a9674",
+        "tree": "91f0e9b1eed2152706b3fde8464b2e87c6037279",
+        "runId": 52031630058,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52031630058",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 848,
+          "unit": 852,
           "http": 145,
-          "browser": 333,
+          "browser": 335,
           "recovery": 5,
           "migrations": 29,
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/assets-85-final-ci-receipt.json",
-        "sourcePackageSha256": "c6eba6a67d8f73b56d249d83e64115106b4f9204b2cff0011af9d84027044fdb"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/review-86-final-ci-receipt.json",
+        "sourcePackageSha256": "2d958e2e46dce9f4adc1215a29e094b88741f6ab1e1996fe81d8dca97f5e8c94"
       }
     ]
   },
@@ -24280,32 +24213,21 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/analytics-review-queue.ts",
-    "apps/web/app/analytics-review-queue-helpers.ts",
-    "apps/web/app/analytics-review-queue.module.css",
-    "apps/web/app/analytics-review-queue.tsx",
-    "apps/web/app/platform-activity.tsx",
+    "apps/api/src/claim-reviews.ts",
+    "apps/api/src/content-calendar.ts",
     "docs/ACTIVE_HANDOFF.md",
-    "docs/ANALYTICS.md",
     "docs/CHANGELOG.md",
+    "docs/CONTENT_CALENDAR.md",
     "docs/HANDOFF.md",
-    "docs/PLATFORM_ADMIN.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/analytics-review-aging.json",
-    "docs/qa/review-86-evidence.json",
+    "docs/qa/calendar-validation-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/analytics-review-queue.ts",
-    "packages/core/platform-report-csv.ts",
-    "tests/analytics-review-aging.test.ts",
-    "tests/integration/analytics-review-queue.test.ts",
-    "tests/platform-activity-ui.test.ts",
-    "tests/ui/analytics-review-queue.spec.ts",
-    "tests/ui/platform-operations.spec.ts"
+    "tests/content-calendar-scale.test.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -29178,56 +29100,50 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "REVIEW-86",
+    "taskId": "CALENDAR-VALIDATION",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 62,
-      "httpPassed": 5,
-      "browserPassed": 54,
+      "unitPassed": 29,
+      "httpPassed": 4,
+      "browserPassed": 20,
       "flows": [
         {
-          "spec": "platform-operations",
-          "http": 1,
-          "browser": 39
-        },
-        {
-          "spec": "analytics-review-queue",
-          "http": 1,
-          "browser": 4
-        },
-        {
-          "spec": "analytics",
+          "spec": "content-calendar",
           "http": 2,
-          "browser": 9
+          "browser": 19
         },
         {
-          "spec": "analytics-content-outcomes",
-          "http": 1,
-          "browser": 2
+          "spec": "claim-policy",
+          "http": 2,
+          "browser": 1
         }
       ],
       "httpSpecs": [
-        "platform-admin.test.ts",
-        "analytics-review-queue.test.ts",
-        "analytics.test.ts",
-        "analytics-content-outcomes.test.ts"
+        "content-calendar.test.ts",
+        "claim-policy.test.ts"
       ],
       "unit": [
-        "analytics-review-aging.test.ts",
-        "analytics-review-queue.test.ts",
-        "analytics.test.ts",
-        "analytics-ui.test.ts",
-        "platform-admin.test.ts",
-        "platform-activity-ui.test.ts"
+        "claim-policy.test.ts",
+        "content-calendar.test.ts",
+        "content-calendar-scale.test.ts",
+        "content-calendar-ui.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
-      "fullAuditVulnerabilities": 0
+      "fullAuditVulnerabilities": 0,
+      "calendarBenchmark": {
+        "evidence": "docs/qa/calendar-validation-evidence.json",
+        "profiles": [
+          "1k",
+          "10k"
+        ],
+        "casesPassedPerProfile": 7
+      }
     },
-    "evidence": "docs/qa/review-86-evidence.json"
+    "evidence": "docs/qa/calendar-validation-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

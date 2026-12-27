@@ -5,7 +5,6 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
-import { draftSchema } from "../../../packages/core/ai";
 import { checkContent } from "../../../packages/core/content";
 import {
   CONTENT_CALENDAR_STATUSES,
@@ -20,7 +19,7 @@ import {
   type ContentCalendarStatus,
   type ContentCalendarQuery,
 } from "../../../packages/core/content-calendar";
-import { claimPolicyForContent, isCurrentClaimEvidence } from "./claim-reviews";
+import { readCalendarDraft, isCurrentClaimEvidence } from "./claim-reviews";
 import { Db, idSchema, parse } from "./common";
 
 const ACTIVE_SCHEDULE_STATUSES = new Set(["SCHEDULED", "CLAIMED"]);
@@ -304,11 +303,12 @@ async function projectCalendarRows(
 ) {
   if (!rows.length) return [];
   const prepared = rows.map((row) => {
-    const draft = draftSchema.strip().safeParse(row);
+    const parsed = readCalendarDraft(row);
     return {
       row,
-      structuralChecksPassed: draft.success && checkContent(draft.data).passed,
-      policy: draft.success ? claimPolicyForContent(row) : null,
+      structuralChecksPassed:
+        parsed !== null && checkContent(parsed.draft).passed,
+      policy: parsed?.policy ?? null,
     };
   });
   const pairs = prepared

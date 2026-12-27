@@ -26,10 +26,35 @@ import {
   summarizeTimings,
 } from "../scripts/content-calendar-benchmark-helpers.mjs";
 import { findForbiddenContentCalendarFields } from "../packages/core/content-calendar";
-import { claimPolicyForContent } from "../apps/api/src/claim-reviews";
+import {
+  claimPolicyForContent,
+  readCalendarDraft,
+} from "../apps/api/src/claim-reviews";
 import { queryWorkspaceContentCalendar } from "../apps/api/src/content-calendar";
 
 describe("CONTENT-01S..U Calendar benchmark guards, independent oracle, and query-count regressions", () => {
+  test("calendar validates stored drafts without changing claim fingerprints or retaining storage fields", () => {
+    const { records } = buildCalendarDataset({
+      profileKey: "99",
+      computeClaimPolicy: claimPolicyForContent,
+    });
+    const row = {
+      ...records.contentRows[0],
+      hook: "Grow leads by 35% in 3 months",
+      internalNote: "private",
+    };
+    const before = structuredClone(row);
+    const parsed = readCalendarDraft(row);
+    assert.ok(parsed);
+    assert.ok(parsed.policy.claims.length > 0);
+    assert.deepEqual(parsed.policy, claimPolicyForContent(row));
+    assert.equal("internalNote" in parsed.draft, false);
+    assert.equal("organizationId" in parsed.draft, false);
+    assert.deepEqual(row, before);
+    assert.equal(readCalendarDraft({ ...row, scenes: "invalid" }), null);
+    assert.throws(() => claimPolicyForContent({ ...row, scenes: "invalid" }));
+  });
+
   test("refuses supplied database URLs, PG* env vars, populated dirs, unsafe/occupied ports, and unsafe cleanup paths", async () => {
     assert.throws(
       () =>

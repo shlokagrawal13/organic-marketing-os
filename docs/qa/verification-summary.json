@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "REVIEW-86",
+    "taskId": "CALENDAR-VALIDATION",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/review-86-evidence.json",
-    "scope": "Integrated PR #86 at 63dc884. Review Queue groups requests by UTC calendar age for the current revision and supports oldest-first sorting and refresh. Admin monthly CSV verifies the applied end date, currency and every displayed row before download.",
-    "nextAction": "Check the review-86 receipt for exact CI. Review outstanding Admin and Billing gaps and large-workspace calendar filtering. Preserve Antigravity Video Studio ownership."
+    "evidence": "docs/qa/calendar-validation-evidence.json",
+    "scope": "Calendar scans reuse a validated draft for structural and claim checks. Malformed records stay blocked. All seven benchmark cases passed at both sizes. The 10k blocked filter median went from 10797 to 5758 ms on local PostgreSQL with five samples per build.",
+    "nextAction": "Check the calendar-validation receipt for exact CI. Review Admin and Billing reporting gaps. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,53 +841,47 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "REVIEW-86",
+    "taskId": "CALENDAR-VALIDATION",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 62,
-    "httpPassed": 5,
-    "browserPassed": 54,
+    "unitPassed": 29,
+    "httpPassed": 4,
+    "browserPassed": 20,
     "flows": [
       {
-        "spec": "platform-operations",
-        "http": 1,
-        "browser": 39
-      },
-      {
-        "spec": "analytics-review-queue",
-        "http": 1,
-        "browser": 4
-      },
-      {
-        "spec": "analytics",
+        "spec": "content-calendar",
         "http": 2,
-        "browser": 9
+        "browser": 19
       },
       {
-        "spec": "analytics-content-outcomes",
-        "http": 1,
-        "browser": 2
+        "spec": "claim-policy",
+        "http": 2,
+        "browser": 1
       }
     ],
     "httpSpecs": [
-      "platform-admin.test.ts",
-      "analytics-review-queue.test.ts",
-      "analytics.test.ts",
-      "analytics-content-outcomes.test.ts"
+      "content-calendar.test.ts",
+      "claim-policy.test.ts"
     ],
     "unit": [
-      "analytics-review-aging.test.ts",
-      "analytics-review-queue.test.ts",
-      "analytics.test.ts",
-      "analytics-ui.test.ts",
-      "platform-admin.test.ts",
-      "platform-activity-ui.test.ts"
+      "claim-policy.test.ts",
+      "content-calendar.test.ts",
+      "content-calendar-scale.test.ts",
+      "content-calendar-ui.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/review-86-evidence.json"
+    "calendarBenchmark": {
+      "evidence": "docs/qa/calendar-validation-evidence.json",
+      "profiles": [
+        "1k",
+        "10k"
+      ],
+      "casesPassedPerProfile": 7
+    },
+    "evidence": "docs/qa/calendar-validation-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7636,13 +7630,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/review-86-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/calendar-validation-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "REVIEW-86",
+    "taskId": "CALENDAR-VALIDATION",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/review-86-evidence.json",
-    "scope": "Integrated PR #86 at 63dc884. Review Queue groups requests by UTC calendar age for the current revision and supports oldest-first sorting and refresh. Admin monthly CSV verifies the applied end date, currency and every displayed row before download.",
-    "nextAction": "Check the review-86 receipt for exact CI. Review outstanding Admin and Billing gaps and large-workspace calendar filtering. Preserve Antigravity Video Studio ownership."
+    "evidence": "docs/qa/calendar-validation-evidence.json",
+    "scope": "Calendar scans reuse a validated draft for structural and claim checks. Malformed records stay blocked. All seven benchmark cases passed at both sizes. The 10k blocked filter median went from 10797 to 5758 ms on local PostgreSQL with five samples per build.",
+    "nextAction": "Check the calendar-validation receipt for exact CI. Review Admin and Billing reporting gaps. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13341,13 +13335,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "REVIEW-86",
+  "taskId": "CALENDAR-VALIDATION",
   "currentWork": {
-    "taskId": "REVIEW-86",
+    "taskId": "CALENDAR-VALIDATION",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/review-86-evidence.json",
-    "scope": "Integrated PR #86 at 63dc884. Review Queue groups requests by UTC calendar age for the current revision and supports oldest-first sorting and refresh. Admin monthly CSV verifies the applied end date, currency and every displayed row before download.",
-    "nextAction": "Check the review-86 receipt for exact CI. Review outstanding Admin and Billing gaps and large-workspace calendar filtering. Preserve Antigravity Video Studio ownership."
+    "evidence": "docs/qa/calendar-validation-evidence.json",
+    "scope": "Calendar scans reuse a validated draft for structural and claim checks. Malformed records stay blocked. All seven benchmark cases passed at both sizes. The 10k blocked filter median went from 10797 to 5758 ms on local PostgreSQL with five samples per build.",
+    "nextAction": "Check the calendar-validation receipt for exact CI. Review Admin and Billing reporting gaps. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14002,7 +13996,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused queue and monthly export checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused calendar and claim checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15300,60 +15294,54 @@
     }
   },
   "currentLocal": {
-    "taskId": "REVIEW-86",
+    "taskId": "CALENDAR-VALIDATION",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 62,
-    "httpPassed": 5,
-    "browserPassed": 54,
+    "unitPassed": 29,
+    "httpPassed": 4,
+    "browserPassed": 20,
     "flows": [
       {
-        "spec": "platform-operations",
-        "http": 1,
-        "browser": 39
-      },
-      {
-        "spec": "analytics-review-queue",
-        "http": 1,
-        "browser": 4
-      },
-      {
-        "spec": "analytics",
+        "spec": "content-calendar",
         "http": 2,
-        "browser": 9
+        "browser": 19
       },
       {
-        "spec": "analytics-content-outcomes",
-        "http": 1,
-        "browser": 2
+        "spec": "claim-policy",
+        "http": 2,
+        "browser": 1
       }
     ],
     "httpSpecs": [
-      "platform-admin.test.ts",
-      "analytics-review-queue.test.ts",
-      "analytics.test.ts",
-      "analytics-content-outcomes.test.ts"
+      "content-calendar.test.ts",
+      "claim-policy.test.ts"
     ],
     "unit": [
-      "analytics-review-aging.test.ts",
-      "analytics-review-queue.test.ts",
-      "analytics.test.ts",
-      "analytics-ui.test.ts",
-      "platform-admin.test.ts",
-      "platform-activity-ui.test.ts"
+      "claim-policy.test.ts",
+      "content-calendar.test.ts",
+      "content-calendar-scale.test.ts",
+      "content-calendar-ui.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/review-86-evidence.json"
+    "calendarBenchmark": {
+      "evidence": "docs/qa/calendar-validation-evidence.json",
+      "profiles": [
+        "1k",
+        "10k"
+      ],
+      "casesPassedPerProfile": 7
+    },
+    "evidence": "docs/qa/calendar-validation-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "REVIEW-86",
+    "taskId": "CALENDAR-VALIDATION",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/review-86-evidence.json",
-    "scope": "Integrated PR #86 at 63dc884. Review Queue groups requests by UTC calendar age for the current revision and supports oldest-first sorting and refresh. Admin monthly CSV verifies the applied end date, currency and every displayed row before download.",
-    "nextAction": "Check the review-86 receipt for exact CI. Review outstanding Admin and Billing gaps and large-workspace calendar filtering. Preserve Antigravity Video Studio ownership."
+    "evidence": "docs/qa/calendar-validation-evidence.json",
+    "scope": "Calendar scans reuse a validated draft for structural and claim checks. Malformed records stay blocked. All seven benchmark cases passed at both sizes. The 10k blocked filter median went from 10797 to 5758 ms on local PostgreSQL with five samples per build.",
+    "nextAction": "Check the calendar-validation receipt for exact CI. Review Admin and Billing reporting gaps. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",
