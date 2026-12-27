@@ -1,3 +1,9 @@
+## BILLING-INVOICE-SCOPE - 2026-12-28
+
+Workspace invoice history checks workspace IDs, continuation markers and duplicate rows before display. Unsupported links are suppressed on list and detail reads. The browser checks destinations again before showing a link. Stored invoices and credits are unchanged.
+
+Production builds, 17 focused tests, 3 HTTP tests, 15 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/billing-invoice-scope-evidence.json. ADMIN-CLOSING at c542259 passed all 41 steps of #761 with a paired receipt. Check the billing-invoice-scope receipt. Review credit ledger page scope and reservation integrity. Integrate PR #88 only after the separate follow-up handoff. Live providers, devices, deployment and full acceptance remain open.
+
 ## ADMIN-CLOSING - 2026-12-28
 
 Admin Activity and the price CSV separate past due, unpaid, paused and trialing workspaces. Counts reconcile with active and canceled outcomes. Their combined opening price stays separate from cancellations, active changes and payments.
@@ -1595,7 +1601,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-CLOSING | awaiting_exact_ci | Admin | Subscription closing statuses | Check exact CI | docs/qa/admin-closing-evidence.json |
+| BILLING-INVOICE-SCOPE | awaiting_exact_ci | Billing | Workspace invoice history | Check exact CI | docs/qa/billing-invoice-scope-evidence.json |
+| ADMIN-CLOSING | completed_published_exact_ci_verified_package_receipt_paired | Admin | Subscription closing statuses | Closed by #761 | docs/qa/admin-closing-evidence.json |
 | VIDEO-STUDIO-87 | completed_published_exact_ci_verified_package_receipt_paired | Editor | Video Studio integration | Closed by #758 | docs/qa/video-studio-87-evidence.json |
 | MEDIA-INCIDENT | completed_published_exact_ci_verified_package_receipt_paired | Notifications | Uncertain media outcomes | Closed by #757 | docs/qa/media-incident-evidence.json |
 | RENDER-INCIDENT | completed_published_exact_ci_verified_package_receipt_paired | Notifications | Interrupted render alerts | Closed by #754 | docs/qa/render-incident-evidence.json |

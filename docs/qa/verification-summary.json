@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "ADMIN-CLOSING",
+    "taskId": "BILLING-INVOICE-SCOPE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-closing-evidence.json",
-    "scope": "Admin Activity and the price CSV separate past due, unpaid, paused and trialing workspaces. Counts reconcile with active and canceled outcomes. Their combined opening price stays separate from cancellations, active changes and payments.",
-    "nextAction": "Check the admin-closing receipt for exact CI. Review retention PR #88 against current main. Check Billing invoice history and access boundaries."
+    "evidence": "docs/qa/billing-invoice-scope-evidence.json",
+    "scope": "Workspace invoice history checks workspace IDs, continuation markers and duplicate rows before display. Unsupported links are suppressed on list and detail reads. The browser checks destinations again before showing a link. Stored invoices and credits are unchanged.",
+    "nextAction": "Check the billing-invoice-scope receipt. Review credit ledger page scope and reservation integrity. Integrate PR #88 only after the separate follow-up handoff."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,25 +841,31 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "ADMIN-CLOSING",
+    "taskId": "BILLING-INVOICE-SCOPE",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 44,
-    "httpPassed": 1,
-    "browserPassed": 39,
+    "unitPassed": 17,
+    "httpPassed": 3,
+    "browserPassed": 15,
     "flows": [
       {
-        "spec": "platform-operations",
+        "spec": "credits",
+        "http": 2,
+        "browser": 15
+      },
+      {
+        "spec": "billing.test.ts",
         "http": 1,
-        "browser": 39
+        "browser": 0
       }
     ],
     "httpSpecs": [
-      "platform-admin.test.ts"
+      "billing-history.test.ts",
+      "billing.test.ts"
     ],
     "unit": [
-      "platform-activity-ui.test.ts",
-      "platform-admin.test.ts",
+      "invoice-history.test.ts",
+      "platform-credits.test.ts",
       "platform-billing-ui.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing history.",
@@ -867,7 +873,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/admin-closing-evidence.json"
+    "evidence": "docs/qa/billing-invoice-scope-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7616,13 +7622,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/admin-closing-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/billing-invoice-scope-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "ADMIN-CLOSING",
+    "taskId": "BILLING-INVOICE-SCOPE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-closing-evidence.json",
-    "scope": "Admin Activity and the price CSV separate past due, unpaid, paused and trialing workspaces. Counts reconcile with active and canceled outcomes. Their combined opening price stays separate from cancellations, active changes and payments.",
-    "nextAction": "Check the admin-closing receipt for exact CI. Review retention PR #88 against current main. Check Billing invoice history and access boundaries."
+    "evidence": "docs/qa/billing-invoice-scope-evidence.json",
+    "scope": "Workspace invoice history checks workspace IDs, continuation markers and duplicate rows before display. Unsupported links are suppressed on list and detail reads. The browser checks destinations again before showing a link. Stored invoices and credits are unchanged.",
+    "nextAction": "Check the billing-invoice-scope receipt. Review credit ledger page scope and reservation integrity. Integrate PR #88 only after the separate follow-up handoff."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13321,13 +13327,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "ADMIN-CLOSING",
+  "taskId": "BILLING-INVOICE-SCOPE",
   "currentWork": {
-    "taskId": "ADMIN-CLOSING",
+    "taskId": "BILLING-INVOICE-SCOPE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-closing-evidence.json",
-    "scope": "Admin Activity and the price CSV separate past due, unpaid, paused and trialing workspaces. Counts reconcile with active and canceled outcomes. Their combined opening price stays separate from cancellations, active changes and payments.",
-    "nextAction": "Check the admin-closing receipt for exact CI. Review retention PR #88 against current main. Check Billing invoice history and access boundaries."
+    "evidence": "docs/qa/billing-invoice-scope-evidence.json",
+    "scope": "Workspace invoice history checks workspace IDs, continuation markers and duplicate rows before display. Unsupported links are suppressed on list and detail reads. The browser checks destinations again before showing a link. Stored invoices and credits are unchanged.",
+    "nextAction": "Check the billing-invoice-scope receipt. Review credit ledger page scope and reservation integrity. Integrate PR #88 only after the separate follow-up handoff."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13982,7 +13988,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused Admin Activity checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused workspace billing checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15280,25 +15286,31 @@
     }
   },
   "currentLocal": {
-    "taskId": "ADMIN-CLOSING",
+    "taskId": "BILLING-INVOICE-SCOPE",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 44,
-    "httpPassed": 1,
-    "browserPassed": 39,
+    "unitPassed": 17,
+    "httpPassed": 3,
+    "browserPassed": 15,
     "flows": [
       {
-        "spec": "platform-operations",
+        "spec": "credits",
+        "http": 2,
+        "browser": 15
+      },
+      {
+        "spec": "billing.test.ts",
         "http": 1,
-        "browser": 39
+        "browser": 0
       }
     ],
     "httpSpecs": [
-      "platform-admin.test.ts"
+      "billing-history.test.ts",
+      "billing.test.ts"
     ],
     "unit": [
-      "platform-activity-ui.test.ts",
-      "platform-admin.test.ts",
+      "invoice-history.test.ts",
+      "platform-credits.test.ts",
       "platform-billing-ui.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing history.",
@@ -15306,14 +15318,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/admin-closing-evidence.json"
+    "evidence": "docs/qa/billing-invoice-scope-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "ADMIN-CLOSING",
+    "taskId": "BILLING-INVOICE-SCOPE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-closing-evidence.json",
-    "scope": "Admin Activity and the price CSV separate past due, unpaid, paused and trialing workspaces. Counts reconcile with active and canceled outcomes. Their combined opening price stays separate from cancellations, active changes and payments.",
-    "nextAction": "Check the admin-closing receipt for exact CI. Review retention PR #88 against current main. Check Billing invoice history and access boundaries."
+    "evidence": "docs/qa/billing-invoice-scope-evidence.json",
+    "scope": "Workspace invoice history checks workspace IDs, continuation markers and duplicate rows before display. Unsupported links are suppressed on list and detail reads. The browser checks destinations again before showing a link. Stored invoices and credits are unchanged.",
+    "nextAction": "Check the billing-invoice-scope receipt. Review credit ledger page scope and reservation integrity. Integrate PR #88 only after the separate follow-up handoff."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

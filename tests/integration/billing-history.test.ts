@@ -52,14 +52,45 @@ test("invoice cursor keeps tied periods complete and denies foreign anchors", as
   });
   await db.billingEvent.createMany({ data: events });
   await db.billingInvoice.createMany({ data: rows });
+  await db.billingInvoice.update({
+    where: { id: rows[52].id },
+    data: {
+      hostedInvoiceUrl: "https://invoice.stripe.com.example.test/hidden",
+      invoicePdfUrl: "https://invoice.stripe.com/i/synthetic/pdf",
+    },
+  });
   const first = await owner.call(path);
   assert.equal(first.status, 200);
+  assert.equal(first.body.organizationId, org.id);
+  assert.equal(first.body.cursor, null);
+  assert.ok(
+    first.body.items.every(
+      (item: { organizationId: string }) => item.organizationId === org.id,
+    ),
+  );
   assert.equal(first.body.items.length, 50);
   assert.equal(first.body.nextBefore, periodEnd.toISOString());
   assert.equal(first.body.nextCursor, first.body.items[49].id);
   const last = await analyst.call(path + "?cursor=" + first.body.nextCursor);
   assert.equal(last.status, 200);
   assert.equal(last.body.nextCursor, null);
+  assert.equal(last.body.cursor, first.body.nextCursor);
+  const detail = await owner.call(path + "/" + rows[52].id);
+  assert.equal(detail.status, 200);
+  for (const item of [last.body.items.at(-1), detail.body]) {
+    assert.equal(item.hostedInvoiceUrl, null);
+    assert.equal(
+      item.invoicePdfUrl,
+      "https://invoice.stripe.com/i/synthetic/pdf",
+    );
+  }
+  assert.equal((await owner.call(path + "/" + rows[53].id)).status, 404);
+  assert.equal((await outsider.call(path + "/" + rows[52].id)).status, 404);
+  assert.equal(
+    (await db.billingInvoice.findUniqueOrThrow({ where: { id: rows[52].id } }))
+      .hostedInvoiceUrl,
+    "https://invoice.stripe.com.example.test/hidden",
+  );
   const ids = (items: { id: string }[]) => items.map((r) => r.id);
   assert.deepEqual(ids([...first.body.items, ...last.body.items]), [
     ...ids(rows.slice(0, 51)).sort().reverse(),

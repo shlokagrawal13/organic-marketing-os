@@ -189,7 +189,8 @@ for (const kind of ["invoices", "entries"] as const) {
       data: { name: "Billing history", timezone: "UTC" },
     });
     expect(created.status()).toBe(201);
-    const root = `**/workspaces/${(await created.json()).id}`;
+    const organizationId = (await created.json()).id;
+    const root = `**/workspaces/${organizationId}`;
     const invoice = kind === "invoices";
     const firstId = randomUUID(),
       olderId = randomUUID();
@@ -199,6 +200,16 @@ for (const kind of ["invoices", "entries"] as const) {
         ? {
             id,
             status: label,
+            organizationId,
+            createdAt: date,
+            provider: "stripe",
+            externalInvoiceId: null,
+            amountDue: null,
+            amountPaid: null,
+            currency: null,
+            hostedInvoiceUrl:
+              "https://invoice.stripe.com.example.test/untrusted",
+            invoicePdfUrl: "https://invoice.stripe.com/i/test/pdf",
             periodEnd: date,
             periodStart: date,
             creditsGranted: 1,
@@ -219,15 +230,34 @@ for (const kind of ["invoices", "entries"] as const) {
         if (!url.search)
           return route.fulfill({
             json: {
+              organizationId,
+              cursor: null,
               items: [row(firstId, "Recent record")],
               nextCursor: invoice ? firstId : null,
               nextBefore: invoice ? date : 51,
             },
           });
         urls.push(url.search);
-        if (urls.length === 2)
+        if (invoice && urls.length === 2)
           return route.fulfill({
             json: {
+              organizationId,
+              cursor: firstId,
+              items: [
+                {
+                  ...row(olderId, "FOREIGN_INVOICE"),
+                  organizationId: randomUUID(),
+                },
+              ],
+              nextCursor: null,
+              nextBefore: null,
+            },
+          });
+        if (urls.length === (invoice ? 3 : 2))
+          return route.fulfill({
+            json: {
+              organizationId,
+              cursor: firstId,
               items: [row(olderId, "Older record")],
               nextCursor: invoice ? olderId : null,
               nextBefore: invoice ? date : 1,
@@ -251,6 +281,19 @@ for (const kind of ["invoices", "entries"] as const) {
       page.getByText("Could not load older " + kind, { exact: false }),
     ).toBeVisible();
     await expect(page.getByText("Recent record")).toBeVisible();
+    if (invoice) {
+      await more.click();
+      await expect(
+        page.getByText(/Could not load older invoices/),
+      ).toBeVisible();
+      await expect(page.getByText("FOREIGN_INVOICE")).toHaveCount(0);
+      await expect(
+        page.getByRole("link", { name: "Open invoice" }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("link", { name: "Open PDF" }),
+      ).toHaveAttribute("href", "https://invoice.stripe.com/i/test/pdf");
+    }
     await expect(page.getByText("sensitive upstream failure")).toHaveCount(0);
     await more.focus();
     await page.keyboard.press("Enter");
@@ -266,6 +309,7 @@ for (const kind of ["invoices", "entries"] as const) {
     expect(urls).toEqual([
       first,
       first,
+      ...(invoice ? [first] : []),
       invoice ? "?cursor=" + olderId : "?before=1",
     ]);
   });

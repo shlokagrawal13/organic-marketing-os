@@ -1,3 +1,4 @@
+import { withSafeInvoiceLinks } from "../../../packages/core/invoice-history";
 import {
   Body,
   Controller,
@@ -297,6 +298,7 @@ class BillingController {
       select: {
         id: true,
         provider: true,
+        organizationId: true,
         externalInvoiceId: true,
         status: true,
         currency: true,
@@ -311,7 +313,9 @@ class BillingController {
       },
     });
     return {
-      items: rows.slice(0, 50),
+      organizationId: req.organizationId,
+      cursor: cursor ?? null,
+      items: rows.slice(0, 50).map(withSafeInvoiceLinks),
       nextBefore: rows.length > 50 ? rows[49].periodEnd : null,
       nextCursor: rows.length > 50 ? rows[49].id : null,
     };
@@ -353,7 +357,7 @@ class BillingController {
       },
     });
     if (!invoice) throw new NotFoundException("Billing invoice not found.");
-    return invoice;
+    return withSafeInvoiceLinks(invoice);
   }
   @Post("checkout")
   @Roles("OWNER", "ADMIN")

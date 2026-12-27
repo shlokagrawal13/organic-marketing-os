@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "admin-closing-20261228",
-  "savedAtUtc": "2026-12-27T22:20:57.431Z",
+  "checkpointRevision": "billing-invoice-scope-20261228",
+  "savedAtUtc": "2026-12-27T23:37:10.051Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "ADMIN-CLOSING",
+  "activeTaskId": "BILLING-INVOICE-SCOPE",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "ADMIN-CLOSING",
-  "nextAction": "Check the admin-closing receipt for exact CI. Review retention PR #88 against current main. Check Billing invoice history and access boundaries.",
+  "nextTaskId": "BILLING-INVOICE-SCOPE",
+  "nextAction": "Check the billing-invoice-scope receipt. Review credit ledger page scope and reservation integrity. Integrate PR #88 only after the separate follow-up handoff.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,25 +91,24 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/platform-admin.ts",
-    "apps/web/app/platform-activity.tsx",
+    "apps/api/src/credits.ts",
+    "apps/web/app/credits-workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
+    "docs/BILLING.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
-    "docs/PLATFORM_ADMIN.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin-closing-evidence.json",
+    "docs/qa/billing-invoice-scope-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-activity.ts",
-    "packages/core/platform-report-csv.ts",
-    "tests/integration/platform-admin.test.ts",
-    "tests/platform-activity-ui.test.ts",
-    "tests/ui/platform-operations.spec.ts"
+    "packages/core/invoice-history.ts",
+    "tests/integration/billing-history.test.ts",
+    "tests/invoice-history.test.ts",
+    "tests/ui/credits.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6834,8 +6833,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "a1c7feb0eedce52e8e1de801481210b2b820f8f8",
-    "status": "VIDEO_STUDIO_87_VERIFIED_ADMIN_CLOSING_AWAITING_EXACT_CI",
+    "commit": "c5422597edb7601b6a6db72419fdb1ecc8178618",
+    "status": "ADMIN_CLOSING_VERIFIED_BILLING_INVOICE_SCOPE_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6850,9 +6849,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for ADMIN-CLOSING. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for BILLING-INVOICE-SCOPE. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "a1c7feb0eedce52e8e1de801481210b2b820f8f8",
+    "lastLocalCheckpointCommit": "c5422597edb7601b6a6db72419fdb1ecc8178618",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7159,7 +7158,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-CLOSING. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for BILLING-INVOICE-SCOPE. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7877,14 +7876,14 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "a1c7feb0eedce52e8e1de801481210b2b820f8f8",
+    "latestApplicationSourceCommit": "c5422597edb7601b6a6db72419fdb1ecc8178618",
     "localBranch": "main",
     "publication": {
-      "taskId": "VIDEO-STUDIO-87",
-      "commit": "a1c7feb0eedce52e8e1de801481210b2b820f8f8",
-      "tree": "4fb8668da048810e4e9ef88b417ac4ec893cc4c2",
-      "runId": 52175484348,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52175484348",
+      "taskId": "ADMIN-CLOSING",
+      "commit": "c5422597edb7601b6a6db72419fdb1ecc8178618",
+      "tree": "a35f9cf27ab78818f686e99e8f680d83919d7d86",
+      "runId": 52180464998,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52180464998",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7898,15 +7897,15 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/video-studio-87-final-ci-receipt.json",
-      "sourcePackageSha256": "13e4784be621ffe316dc390350203dfa49e0400338b860304c8429a9aec041ff"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-closing-final-ci-receipt.json",
+      "sourcePackageSha256": "7a397dc41269b8f12bee589ffcc89f3db1ca49ce6bc162a0f9a7d61dd3619cc8"
     },
     "latestPublication": {
-      "taskId": "VIDEO-STUDIO-87",
-      "commit": "a1c7feb0eedce52e8e1de801481210b2b820f8f8",
-      "tree": "4fb8668da048810e4e9ef88b417ac4ec893cc4c2",
-      "runId": 52175484348,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52175484348",
+      "taskId": "ADMIN-CLOSING",
+      "commit": "c5422597edb7601b6a6db72419fdb1ecc8178618",
+      "tree": "a35f9cf27ab78818f686e99e8f680d83919d7d86",
+      "runId": 52180464998,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52180464998",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7920,13 +7919,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/video-studio-87-final-ci-receipt.json",
-      "sourcePackageSha256": "13e4784be621ffe316dc390350203dfa49e0400338b860304c8429a9aec041ff"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-closing-final-ci-receipt.json",
+      "sourcePackageSha256": "7a397dc41269b8f12bee589ffcc89f3db1ca49ce6bc162a0f9a7d61dd3619cc8"
     },
     "currentUploadGate": {
-      "taskId": "ADMIN-CLOSING",
+      "taskId": "BILLING-INVOICE-SCOPE",
       "status": "awaiting_exact_ci",
-      "baseCommit": "a1c7feb0eedce52e8e1de801481210b2b820f8f8",
+      "baseCommit": "c5422597edb7601b6a6db72419fdb1ecc8178618",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7935,34 +7934,33 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/platform-admin.ts",
-        "apps/web/app/platform-activity.tsx",
+        "apps/api/src/credits.ts",
+        "apps/web/app/credits-workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
+        "docs/BILLING.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
-        "docs/PLATFORM_ADMIN.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin-closing-evidence.json",
+        "docs/qa/billing-invoice-scope-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/platform-activity.ts",
-        "packages/core/platform-report-csv.ts",
-        "tests/integration/platform-admin.test.ts",
-        "tests/platform-activity-ui.test.ts",
-        "tests/ui/platform-operations.spec.ts"
+        "packages/core/invoice-history.ts",
+        "tests/integration/billing-history.test.ts",
+        "tests/invoice-history.test.ts",
+        "tests/ui/credits.spec.ts"
       ],
-      "evidence": "docs/qa/admin-closing-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-closing-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-closing-final-ci-receipt.json"
+      "evidence": "docs/qa/billing-invoice-scope-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-invoice-scope-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-invoice-scope-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "ADMIN-CLOSING",
+      "taskId": "BILLING-INVOICE-SCOPE",
       "status": "awaiting_exact_ci",
-      "baseCommit": "a1c7feb0eedce52e8e1de801481210b2b820f8f8",
+      "baseCommit": "c5422597edb7601b6a6db72419fdb1ecc8178618",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7971,39 +7969,45 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/platform-admin.ts",
-        "apps/web/app/platform-activity.tsx",
+        "apps/api/src/credits.ts",
+        "apps/web/app/credits-workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
+        "docs/BILLING.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
-        "docs/PLATFORM_ADMIN.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin-closing-evidence.json",
+        "docs/qa/billing-invoice-scope-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/platform-activity.ts",
-        "packages/core/platform-report-csv.ts",
-        "tests/integration/platform-admin.test.ts",
-        "tests/platform-activity-ui.test.ts",
-        "tests/ui/platform-operations.spec.ts"
+        "packages/core/invoice-history.ts",
+        "tests/integration/billing-history.test.ts",
+        "tests/invoice-history.test.ts",
+        "tests/ui/credits.spec.ts"
       ],
-      "evidence": "docs/qa/admin-closing-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-closing-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-closing-final-ci-receipt.json"
+      "evidence": "docs/qa/billing-invoice-scope-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-invoice-scope-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-invoice-scope-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "ADMIN-CLOSING",
+      "id": "BILLING-INVOICE-SCOPE",
       "state": "awaiting_exact_ci",
+      "title": "Validate invoice history scope and provider links",
+      "nextAction": "Check the billing-invoice-scope receipt. Review credit ledger page scope and reservation integrity. Integrate PR #88 only after the separate follow-up handoff.",
+      "currentEvidence": "docs/qa/billing-invoice-scope-evidence.json"
+    },
+    {
+      "id": "ADMIN-CLOSING",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Reconcile subscription closing statuses and opening prices",
-      "nextAction": "Check the admin-closing receipt for exact CI. Review retention PR #88 against current main. Check Billing invoice history and access boundaries.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/admin-closing-evidence.json"
     },
     {
@@ -9667,6 +9671,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-28 BILLING-INVOICE-SCOPE. Workspace invoice history checks workspace IDs, continuation markers and duplicate rows before display. Unsupported links are suppressed on list and detail reads. The browser checks destinations again before showing a link. Stored invoices and credits are unchanged.",
     "2026-12-28 ADMIN-CLOSING. Admin Activity and the price CSV separate past due, unpaid, paused and trialing workspaces. Counts reconcile with active and canceled outcomes. Their combined opening price stays separate from cancellations, active changes and payments.",
     "2026-12-28 VIDEO-STUDIO-87. PR #87 adds interactive scenes, draft preview, bounded undo and redo, revision comparison, guided checks, reviewed transcript fixtures, scoped AI rewrites and audio controls. A pointer drag changed a 2-second draft to 3.14 before release. Resize previews now stay outside persistence until commit. Escape drops the preview and one undo restores a committed resize.",
     "2026-12-28 MEDIA-INCIDENT. Interrupted submission, retained output and uncertain provider completion each create one AI review notification for the requester in the same transaction. The initial regression found zero of three notices. The panel warns about possible charges without calling the outcome a failure. Opening the library never resubmits the request.",
@@ -10019,10 +10024,42 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/admin-closing-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/billing-invoice-scope-evidence.json",
   "latestStatus": {
-    "taskId": "ADMIN-CLOSING",
+    "taskId": "BILLING-INVOICE-SCOPE",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/credits.ts",
+      "apps/web/app/credits-workspace.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/BILLING.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/billing-invoice-scope-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/invoice-history.ts",
+      "tests/integration/billing-history.test.ts",
+      "tests/invoice-history.test.ts",
+      "tests/ui/credits.spec.ts"
+    ],
+    "nextAction": "Check the billing-invoice-scope receipt. Review credit ledger page scope and reservation integrity. Integrate PR #88 only after the separate follow-up handoff."
+  },
+  "previousLatestStatus": {
+    "taskId": "ADMIN-CLOSING",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10051,70 +10088,11 @@
       "tests/platform-activity-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Check the admin-closing receipt for exact CI. Review retention PR #88 against current main. Check Billing invoice history and access boundaries."
-  },
-  "previousLatestStatus": {
-    "taskId": "VIDEO-STUDIO-87",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/web/app/asr-transcript-panel.module.css",
-      "apps/web/app/asr-transcript-panel.tsx",
-      "apps/web/app/caption-editor.tsx",
-      "apps/web/app/content-workspace.tsx",
-      "apps/web/app/draft-preview-player.module.css",
-      "apps/web/app/draft-preview-player.tsx",
-      "apps/web/app/editor-history-bar.tsx",
-      "apps/web/app/editor-history.module.css",
-      "apps/web/app/media-workspace.tsx",
-      "apps/web/app/revision-history-panel.module.css",
-      "apps/web/app/revision-history-panel.tsx",
-      "apps/web/app/scene-ai-panel.module.css",
-      "apps/web/app/scene-ai-panel.tsx",
-      "apps/web/app/scene-asset-picker.module.css",
-      "apps/web/app/scene-asset-picker.tsx",
-      "apps/web/app/scene-timeline.module.css",
-      "apps/web/app/scene-timeline.tsx",
-      "apps/web/app/video-editor-checks-panel.module.css",
-      "apps/web/app/video-editor-checks-panel.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/VIDEO_PIPELINE.md",
-      "docs/qa/verification-summary.json",
-      "docs/qa/video-studio-87-evidence.json",
-      "docs/qa/video-studio-acceptance.md",
-      "docs/qa/video-studio-completion-evidence.json",
-      "packages/core/ai.ts",
-      "packages/core/asr.ts",
-      "packages/core/editor-history.ts",
-      "packages/core/media.ts",
-      "packages/core/render-cache.ts",
-      "packages/core/renderer.ts",
-      "packages/core/video-editor-checks.ts",
-      "packages/core/video-studio.ts",
-      "tests/integration/video-studio-completion.test.ts",
-      "tests/ui/video-studio-completion.spec.ts",
-      "tests/ui/video-studio-review-fixes.spec.ts",
-      "tests/video-studio-completion.test.ts"
-    ],
-    "nextAction": "Closed by #758",
-    "commit": "a1c7feb0eedce52e8e1de801481210b2b820f8f8",
-    "tree": "4fb8668da048810e4e9ef88b417ac4ec893cc4c2",
-    "runId": 52175484348,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52175484348",
+    "nextAction": "Closed by #761",
+    "commit": "c5422597edb7601b6a6db72419fdb1ecc8178618",
+    "tree": "a35f9cf27ab78818f686e99e8f680d83919d7d86",
+    "runId": 52180464998,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52180464998",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
@@ -10127,12 +10105,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/video-studio-87-final-ci-receipt.json",
-    "sourcePackageSha256": "13e4784be621ffe316dc390350203dfa49e0400338b860304c8429a9aec041ff"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-closing-final-ci-receipt.json",
+    "sourcePackageSha256": "7a397dc41269b8f12bee589ffcc89f3db1ca49ce6bc162a0f9a7d61dd3619cc8"
   },
   "activeTask": {
-    "id": "ADMIN-CLOSING",
-    "title": "Reconcile subscription closing statuses and opening prices",
+    "id": "BILLING-INVOICE-SCOPE",
+    "title": "Validate invoice history scope and provider links",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10146,9 +10124,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "ADMIN-CLOSING",
+    "taskId": "BILLING-INVOICE-SCOPE",
     "status": "awaiting_exact_ci",
-    "baseCommit": "a1c7feb0eedce52e8e1de801481210b2b820f8f8",
+    "baseCommit": "c5422597edb7601b6a6db72419fdb1ecc8178618",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10157,29 +10135,28 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-admin.ts",
-      "apps/web/app/platform-activity.tsx",
+      "apps/api/src/credits.ts",
+      "apps/web/app/credits-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
+      "docs/BILLING.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-closing-evidence.json",
+      "docs/qa/billing-invoice-scope-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-activity.ts",
-      "packages/core/platform-report-csv.ts",
-      "tests/integration/platform-admin.test.ts",
-      "tests/platform-activity-ui.test.ts",
-      "tests/ui/platform-operations.spec.ts"
+      "packages/core/invoice-history.ts",
+      "tests/integration/billing-history.test.ts",
+      "tests/invoice-history.test.ts",
+      "tests/ui/credits.spec.ts"
     ],
-    "evidence": "docs/qa/admin-closing-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-closing-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-closing-final-ci-receipt.json"
+    "evidence": "docs/qa/billing-invoice-scope-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-invoice-scope-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-invoice-scope-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10811,9 +10788,9 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "ADMIN-CLOSING",
+    "taskId": "BILLING-INVOICE-SCOPE",
     "status": "awaiting_exact_ci",
-    "baseCommit": "a1c7feb0eedce52e8e1de801481210b2b820f8f8",
+    "baseCommit": "c5422597edb7601b6a6db72419fdb1ecc8178618",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10822,51 +10799,56 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-admin.ts",
-      "apps/web/app/platform-activity.tsx",
+      "apps/api/src/credits.ts",
+      "apps/web/app/credits-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
+      "docs/BILLING.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-closing-evidence.json",
+      "docs/qa/billing-invoice-scope-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-activity.ts",
-      "packages/core/platform-report-csv.ts",
-      "tests/integration/platform-admin.test.ts",
-      "tests/platform-activity-ui.test.ts",
-      "tests/ui/platform-operations.spec.ts"
+      "packages/core/invoice-history.ts",
+      "tests/integration/billing-history.test.ts",
+      "tests/invoice-history.test.ts",
+      "tests/ui/credits.spec.ts"
     ],
-    "evidence": "docs/qa/admin-closing-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-closing-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-closing-final-ci-receipt.json",
-    "title": "Reconcile subscription closing statuses and opening prices",
-    "scope": "Admin Activity and the price CSV separate past due, unpaid, paused and trialing workspaces. Counts reconcile with active and canceled outcomes. Their combined opening price stays separate from cancellations, active changes and payments.",
+    "evidence": "docs/qa/billing-invoice-scope-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-invoice-scope-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-invoice-scope-final-ci-receipt.json",
+    "title": "Validate invoice history scope and provider links",
+    "scope": "Workspace invoice history checks workspace IDs, continuation markers and duplicate rows before display. Unsupported links are suppressed on list and detail reads. The browser checks destinations again before showing a link. Stored invoices and credits are unchanged.",
     "recordedLocalDate": "2026-12-28",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 44,
-      "httpPassed": 1,
-      "browserPassed": 39,
+      "unitPassed": 17,
+      "httpPassed": 3,
+      "browserPassed": 15,
       "flows": [
         {
-          "spec": "platform-operations",
+          "spec": "credits",
+          "http": 2,
+          "browser": 15
+        },
+        {
+          "spec": "billing.test.ts",
           "http": 1,
-          "browser": 39
+          "browser": 0
         }
       ],
       "httpSpecs": [
-        "platform-admin.test.ts"
+        "billing-history.test.ts",
+        "billing.test.ts"
       ],
       "unit": [
-        "platform-activity-ui.test.ts",
-        "platform-admin.test.ts",
+        "invoice-history.test.ts",
+        "platform-credits.test.ts",
         "platform-billing-ui.test.ts"
       ],
       "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing history.",
@@ -10875,14 +10857,14 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the admin-closing receipt for exact CI. Review retention PR #88 against current main. Check Billing invoice history and access boundaries.",
+    "nextAction": "Check the billing-invoice-scope receipt. Review credit ledger page scope and reservation integrity. Integrate PR #88 only after the separate follow-up handoff.",
     "prior": [
       {
-        "taskId": "VIDEO-STUDIO-87",
-        "commit": "a1c7feb0eedce52e8e1de801481210b2b820f8f8",
-        "tree": "4fb8668da048810e4e9ef88b417ac4ec893cc4c2",
-        "runId": 52175484348,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52175484348",
+        "taskId": "ADMIN-CLOSING",
+        "commit": "c5422597edb7601b6a6db72419fdb1ecc8178618",
+        "tree": "a35f9cf27ab78818f686e99e8f680d83919d7d86",
+        "runId": 52180464998,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52180464998",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
@@ -10896,8 +10878,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/video-studio-87-final-ci-receipt.json",
-        "sourcePackageSha256": "13e4784be621ffe316dc390350203dfa49e0400338b860304c8429a9aec041ff"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-closing-final-ci-receipt.json",
+        "sourcePackageSha256": "7a397dc41269b8f12bee589ffcc89f3db1ca49ce6bc162a0f9a7d61dd3619cc8"
       }
     ]
   },
@@ -24331,25 +24313,24 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/platform-admin.ts",
-    "apps/web/app/platform-activity.tsx",
+    "apps/api/src/credits.ts",
+    "apps/web/app/credits-workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
+    "docs/BILLING.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
-    "docs/PLATFORM_ADMIN.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin-closing-evidence.json",
+    "docs/qa/billing-invoice-scope-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-activity.ts",
-    "packages/core/platform-report-csv.ts",
-    "tests/integration/platform-admin.test.ts",
-    "tests/platform-activity-ui.test.ts",
-    "tests/ui/platform-operations.spec.ts"
+    "packages/core/invoice-history.ts",
+    "tests/integration/billing-history.test.ts",
+    "tests/invoice-history.test.ts",
+    "tests/ui/credits.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -29222,27 +29203,33 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "ADMIN-CLOSING",
+    "taskId": "BILLING-INVOICE-SCOPE",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 44,
-      "httpPassed": 1,
-      "browserPassed": 39,
+      "unitPassed": 17,
+      "httpPassed": 3,
+      "browserPassed": 15,
       "flows": [
         {
-          "spec": "platform-operations",
+          "spec": "credits",
+          "http": 2,
+          "browser": 15
+        },
+        {
+          "spec": "billing.test.ts",
           "http": 1,
-          "browser": 39
+          "browser": 0
         }
       ],
       "httpSpecs": [
-        "platform-admin.test.ts"
+        "billing-history.test.ts",
+        "billing.test.ts"
       ],
       "unit": [
-        "platform-activity-ui.test.ts",
-        "platform-admin.test.ts",
+        "invoice-history.test.ts",
+        "platform-credits.test.ts",
         "platform-billing-ui.test.ts"
       ],
       "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing history.",
@@ -29251,7 +29238,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/admin-closing-evidence.json"
+    "evidence": "docs/qa/billing-invoice-scope-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

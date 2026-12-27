@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "taskId": "BILLING-INVOICE-SCOPE",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "c5422597edb7601b6a6db72419fdb1ecc8178618",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/credits.ts",
+    "apps/web/app/credits-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/BILLING.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/billing-invoice-scope-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/invoice-history.ts",
+    "tests/integration/billing-history.test.ts",
+    "tests/invoice-history.test.ts",
+    "tests/ui/credits.spec.ts"
+  ],
+  "evidence": "docs/qa/billing-invoice-scope-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-invoice-scope-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-invoice-scope-final-ci-receipt.json",
+  "title": "Validate invoice history scope and provider links",
+  "scope": "Workspace invoice history checks workspace IDs, continuation markers and duplicate rows before display. Unsupported links are suppressed on list and detail reads. The browser checks destinations again before showing a link. Stored invoices and credits are unchanged.",
+  "recordedLocalDate": "2026-12-28",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 17,
+    "httpPassed": 3,
+    "browserPassed": 15,
+    "flows": [
+      {
+        "spec": "credits",
+        "http": 2,
+        "browser": 15
+      },
+      {
+        "spec": "billing.test.ts",
+        "http": 1,
+        "browser": 0
+      }
+    ],
+    "httpSpecs": [
+      "billing-history.test.ts",
+      "billing.test.ts"
+    ],
+    "unit": [
+      "invoice-history.test.ts",
+      "platform-credits.test.ts",
+      "platform-billing-ui.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing history.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the billing-invoice-scope receipt. Review credit ledger page scope and reservation integrity. Integrate PR #88 only after the separate follow-up handoff.",
+  "prior": [
+    {
+      "taskId": "ADMIN-CLOSING",
+      "commit": "c5422597edb7601b6a6db72419fdb1ecc8178618",
+      "tree": "a35f9cf27ab78818f686e99e8f680d83919d7d86",
+      "runId": 52180464998,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52180464998",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 866,
+        "http": 148,
+        "browser": 341,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-closing-final-ci-receipt.json",
+      "sourcePackageSha256": "7a397dc41269b8f12bee589ffcc89f3db1ca49ce6bc162a0f9a7d61dd3619cc8"
+    }
+  ]
+}

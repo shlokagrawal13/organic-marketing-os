@@ -100,3 +100,9 @@ After an uncertain reservation review, the same submission can be retried. Chang
 ## Mixed refresh failures
 
 A billing 503 previously masked a later credit history 403 and left both balances and the adjustment draft visible in an isolated browser reproduction. The parallel reads now reject access loss immediately and report temporary errors only after sibling reads finish. A successful retry starts with an empty adjustment draft.
+
+## Workspace invoice history
+
+Invoice list responses include the authorized organizationId on the page and each item. The cursor echoes the requested invoice ID or null on the first page. nextCursor and nextBefore describe the last returned row when more records exist. The client rejects wrong scopes, inconsistent continuation markers, invalid rows and repeated IDs before updating the table. An invalid continuation leaves previously verified rows available for a read-only retry. Access denial clears billing data.
+
+Workspace list and detail reads suppress unsupported invoice destinations. The web client checks again before rendering links and sends no referrer. The current allowlist covers HTTPS on invoice.stripe.com, pay.stripe.com and files.stripe.com without credentials or custom ports. Other hosts require review before adding support. A missing hosted link can fall back to a validated PDF, then to the provider reference. These display checks do not modify provider events, stored invoices or credits.

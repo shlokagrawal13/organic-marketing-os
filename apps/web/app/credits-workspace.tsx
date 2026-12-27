@@ -1,6 +1,10 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
+import {
+  readInvoicePage,
+  type InvoiceRow,
+} from "../../../packages/core/invoice-history";
 import { api } from "./api-client";
 import AiCostBaselinePanel from "./ai-cost-baseline-panel";
 
@@ -24,7 +28,7 @@ export default function CreditsWorkspace({
     [billing, setBilling] = useState<any>(null),
     [entries, setEntries] = useState<any[]>([]),
     [next, setNext] = useState<number | null>(null),
-    [invoices, setInvoices] = useState<any[]>([]),
+    [invoices, setInvoices] = useState<InvoiceRow[]>([]),
     [invoiceCursor, setInvoiceCursor] = useState<string | null>(null),
     [costRefresh, setCostRefresh] = useState(0);
   const [admin, setAdmin] = useState(false),
@@ -100,13 +104,14 @@ export default function CreditsWorkspace({
             ].map((path) => api(path)),
           );
         if (request !== generation.current) return;
+        const verified = readInvoicePage(invoiceHistory, organizationId);
         setReservationFilter("");
         setData(summary);
         setBilling(billingSummary);
         setEntries(history.items);
         setNext(history.nextBefore);
-        setInvoices(invoiceHistory.items);
-        setInvoiceCursor(invoiceHistory.nextCursor ?? null);
+        setInvoices(verified.items);
+        setInvoiceCursor(verified.nextCursor);
         setSubmittedReviews({});
         setAdmin(access.allowed);
         if (access.allowed) setHistoryRefreshed(true);
@@ -124,7 +129,7 @@ export default function CreditsWorkspace({
         if (request === generation.current) setBusy(false);
       }
     },
-    [base],
+    [base, organizationId],
   );
   useEffect(() => {
     void load();
@@ -246,8 +251,14 @@ export default function CreditsWorkspace({
       const page = await api(base + path + encodeURIComponent(cursor));
       if (request !== generation.current) return;
       if (kind === "invoices") {
-        setInvoices((old) => [...old, ...page.items]);
-        setInvoiceCursor(page.nextCursor ?? null);
+        const verified = readInvoicePage(
+          page,
+          organizationId,
+          invoiceCursor,
+          invoices,
+        );
+        setInvoices((old) => [...old, ...verified.items]);
+        setInvoiceCursor(verified.nextCursor);
       } else {
         setEntries((old) => [...old, ...page.items]);
         setNext(page.nextBefore);
@@ -266,7 +277,7 @@ export default function CreditsWorkspace({
       if (request === generation.current) setBusy(false);
     }
   }
-  function money(invoice: any) {
+  function money(invoice: InvoiceRow) {
     if (!invoice.currency || invoice.amountPaid == null)
       return "Provider total";
     return new Intl.NumberFormat(undefined, {
@@ -462,11 +473,16 @@ export default function CreditsWorkspace({
                           <td>{money(invoice)}</td>
                           <td>
                             {invoice.hostedInvoiceUrl ? (
-                              <a href={invoice.hostedInvoiceUrl}>
+                              <a
+                                rel="noreferrer"
+                                href={invoice.hostedInvoiceUrl}
+                              >
                                 Open invoice
                               </a>
                             ) : invoice.invoicePdfUrl ? (
-                              <a href={invoice.invoicePdfUrl}>Open PDF</a>
+                              <a rel="noreferrer" href={invoice.invoicePdfUrl}>
+                                Open PDF
+                              </a>
                             ) : (
                               <span className="small-copy">
                                 {invoice.provider}:{invoice.externalInvoiceId}
