@@ -33,7 +33,13 @@ type Notification = {
 };
 
 type NotificationCategory =
-  "RENDER" | "PUBLISH" | "AI" | "BILLING" | "APPROVAL" | "CONTENT";
+  | "RENDER"
+  | "PUBLISH"
+  | "AI"
+  | "BILLING"
+  | "APPROVAL"
+  | "CONTENT"
+  | "ANALYTICS";
 
 type NotificationCategoryFilter = "ALL" | NotificationCategory;
 
@@ -78,6 +84,11 @@ const NOTIFICATION_CATEGORIES = [
     label: "Content updates",
     description: "Content revisions ready for review.",
   },
+  {
+    value: "ANALYTICS",
+    label: "Analytics updates",
+    description: "Accepted Growth experiment recommendations.",
+  },
 ] as const;
 
 const EMPTY_UNREAD_BY_CATEGORY: Record<NotificationCategory, number> = {
@@ -87,6 +98,7 @@ const EMPTY_UNREAD_BY_CATEGORY: Record<NotificationCategory, number> = {
   BILLING: 0,
   APPROVAL: 0,
   CONTENT: 0,
+  ANALYTICS: 0,
 };
 
 const SAFE_NOTIFICATION_ERRORS: ReadonlySet<string> = new Set([

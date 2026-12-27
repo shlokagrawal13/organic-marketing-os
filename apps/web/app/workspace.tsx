@@ -875,6 +875,10 @@ export default function Workspace({
       go("assets");
       return;
     }
+    if (target.kind === "growth") {
+      go("growth");
+      return;
+    }
     if (target.kind === "billing") {
       if (admin) go("credits");
       else {

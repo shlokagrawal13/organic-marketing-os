@@ -69,3 +69,7 @@ An active 401, 403 or 404 from the experiment, options, observation, comparison 
    - `apps/web/app/growth-recommendation-evidence.tsx` renders on demand inside `growth-recommendations.tsx` with focus restoration on close, synchronous submit locks, cross-experiment draft clearing, and late-response cancellation.
 
 - **Verification Receipt**: See `docs/qa/growth-evidence-review.json`.
+
+## Accepted recommendation notifications
+
+A transition to ACCEPTED records a notification for the recommendation author in the same transaction as the review and audit entry. The notification opens the current workspace's Growth view and follows existing notification permissions. Review remains a human decision. No Brand Brain or publishing change is triggered. See [Notifications](NOTIFICATIONS.md).

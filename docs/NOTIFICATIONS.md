@@ -1,4 +1,14 @@
-# In-App Notifications (NOTIFY-01A through NOTIFY-01P)
+# In-App Notifications
+
+## Accepted Growth recommendations
+
+When a reviewer accepts a recommendation linked to experiment observations, the review transaction creates one Analytics notification for its author. Owners and administrators retain their existing workspace-wide visibility. A rejected write or stale revision creates no notification. The key includes the recommendation ID and accepted revision, so later decisions do not replace earlier records.
+
+The alert includes a fixed message, an internal reference and the accepted revision. It excludes experiment copy, metrics, decision notes and proposed changes. Select Analytics updates in the notification center to filter or mute this category. The link opens Growth & experiments in the current workspace. It does not automatically apply a recommendation or imply a statistically proven result.
+
+Notification links must match the literal workspace path and supported route. Absolute URLs, query strings, fragments and encoded path segments are rejected before navigation.
+
+## Previous notification work
 
 > NOTIFY-01P adds durable actor-scoped failure alerts for strategy/content/scene AI jobs and exact tenant-safe links that reopen older jobs. Exact source commit 7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498 passed [run 46410378156](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46410378156) across all three jobs and 41 required steps; the worker recovery assertion, 74 browser tests, 26 migrations and zero audits passed. The official handoff check passed for 744 files; final docs closure CI and package/receipt are pending. Artifact ZIP bytes/reports remain uninspected because artifact/log routes returned proxy/auth 401/403. See [design](NOTIFICATION_TEXT_AI_FAILURES.md) and [evidence](qa/notify01p-evidence.json).
 
@@ -33,7 +43,7 @@ NOTIFY-01 introduces a durable, tenant-bound in-app notification engine driven b
 - **Notification Feed Filtering & Pagination (NOTIFY-01J)**: The notification center exposes an All/category selector and bounded 20-item pages using the existing tenant-bound list API; Load more appends pages while the unread badge stays summary-based.
 - **Keyboard Focus Containment (NOTIFY-01L)**: The open notification dialog wraps Tab and Shift+Tab within usable controls and contains overscroll in the dialog and feed; no data or transport contract changes.
 
-It provides idempotent creation, tenant-isolated and role-authorized list and single retrieval APIs, category filtering (`?category=RENDER|PUBLISH|AI|BILLING|APPROVAL|CONTENT`), bounded pagination, and single/batch read/unread actions.
+It provides idempotent creation, tenant-isolated and role-authorized list and single retrieval APIs, category filtering (`?category=RENDER|PUBLISH|AI|BILLING|APPROVAL|CONTENT|ANALYTICS`), bounded pagination, and single/batch read/unread actions.
 
 In accordance with bounded scope:
 
