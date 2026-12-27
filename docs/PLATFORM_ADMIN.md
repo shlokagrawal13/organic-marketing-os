@@ -1,5 +1,7 @@
 # Platform administration
 
+Workspace Alerts, Operations and AI status use the same worker heartbeat rules as Platform Operations. Timestamps must be positive epoch milliseconds written as decimal digits. A heartbeat expires at 30 seconds. Clock skew up to 60 seconds ahead is tolerated. Invalid timestamps cannot suppress a backlog warning.
+
 Read this alongside [`docs/PRODUCT_OPERATIONS_GUIDE.md`](PRODUCT_OPERATIONS_GUIDE.md) and [`docs/BILLING.md`](BILLING.md).
 
 ## Reading queue depth and storage coverage

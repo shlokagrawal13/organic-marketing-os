@@ -17,7 +17,7 @@ import { roundUsd } from "../../../packages/core/analytics";
 import { creditsLowThreshold } from "../../../packages/core/credits";
 import {
   STALE_JOB_HEARTBEAT_MS,
-  WORKER_HEARTBEAT_TTL_MS,
+  isWorkerHeartbeatFresh,
 } from "../../../packages/core/platform-operations";
 import {
   alertsQuerySchema,
@@ -295,8 +295,7 @@ export class AlertsService {
       return (
         entry?.status === "fulfilled" &&
         typeof entry.value === "string" &&
-        Number.isFinite(Number(entry.value)) &&
-        now.getTime() - Number(entry.value) < WORKER_HEARTBEAT_TTL_MS
+        isWorkerHeartbeatFresh(entry.value, now.getTime()).alive
       );
     };
 

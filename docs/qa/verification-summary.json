@@ -1,6 +1,6 @@
 {
   "release": "0.9.2",
-  "verifiedDate": "2026-12-27",
+  "verifiedDate": "2026-12-28",
   "builds": [
     "Prisma Client generation",
     "NestJS API production build",
@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "GROWTH-NOTIFICATION",
+    "taskId": "WORKER-HEALTH",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/growth-notification-evidence.json",
-    "scope": "Growth recommendation acceptance records an Analytics alert for the author inside the review transaction. The panel supports filtering and muting. Canonical workspace links open Growth without exposing the recommendation text. Existing admin visibility applies. The Calendar browser test now waits for both held routes before releasing them.",
-    "nextAction": "Check the growth-notification receipt for exact CI. Review incident notification requirements and current task ownership. Preserve Antigravity Video Studio ownership."
+    "evidence": "docs/qa/worker-health-evidence.json",
+    "scope": "Workspace Alerts, Operations and AI status use the platform heartbeat validator. Malformed timestamps and clock leads over 60 seconds cannot hide a backlog or mark workers active. Operations evaluates all workers at one instant.",
+    "nextAction": "Check the worker-health receipt for exact CI. Review incident notifications and remaining media health consumers after checking ownership. Preserve Antigravity Video Studio ownership."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,58 +841,45 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "GROWTH-NOTIFICATION",
+    "taskId": "WORKER-HEALTH",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 51,
-    "httpPassed": 19,
-    "browserPassed": 37,
+    "unitPassed": 29,
+    "httpPassed": 4,
+    "browserPassed": 42,
     "flows": [
       {
-        "spec": "growth",
-        "http": 1,
-        "browser": 5
-      },
-      {
-        "spec": "notifications",
-        "http": 12,
-        "browser": 7
-      },
-      {
-        "spec": "notification-unread-view",
-        "http": 1,
+        "spec": "alerts",
+        "http": 2,
         "browser": 2
       },
       {
-        "spec": "growth-evidence-review",
-        "http": 3,
-        "browser": 4
+        "spec": "operations",
+        "http": 1,
+        "browser": 1
       },
       {
-        "spec": "content-calendar-1",
-        "http": 2,
-        "browser": 19
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 39
       }
     ],
     "httpSpecs": [
-      "growth.test.ts",
-      "notifications.test.ts",
-      "notification-unread-view.test.ts",
-      "growth-evidence-review.test.ts",
-      "content-calendar.test.ts"
+      "alerts.test.ts",
+      "hardening.test.ts",
+      "platform-operations.test.ts"
     ],
     "unit": [
-      "notification-links.test.ts",
-      "notifications.test.ts",
-      "growth.test.ts",
-      "growth-ui.test.ts",
-      "growth-evidence-review.test.ts"
+      "worker-heartbeat.test.ts",
+      "alerts.test.ts",
+      "platform-operations.test.ts",
+      "ai.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/growth-notification-evidence.json"
+    "evidence": "docs/qa/worker-health-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7641,13 +7628,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/growth-notification-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/worker-health-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "GROWTH-NOTIFICATION",
+    "taskId": "WORKER-HEALTH",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/growth-notification-evidence.json",
-    "scope": "Growth recommendation acceptance records an Analytics alert for the author inside the review transaction. The panel supports filtering and muting. Canonical workspace links open Growth without exposing the recommendation text. Existing admin visibility applies. The Calendar browser test now waits for both held routes before releasing them.",
-    "nextAction": "Check the growth-notification receipt for exact CI. Review incident notification requirements and current task ownership. Preserve Antigravity Video Studio ownership."
+    "evidence": "docs/qa/worker-health-evidence.json",
+    "scope": "Workspace Alerts, Operations and AI status use the platform heartbeat validator. Malformed timestamps and clock leads over 60 seconds cannot hide a backlog or mark workers active. Operations evaluates all workers at one instant.",
+    "nextAction": "Check the worker-health receipt for exact CI. Review incident notifications and remaining media health consumers after checking ownership. Preserve Antigravity Video Studio ownership."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13346,13 +13333,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "GROWTH-NOTIFICATION",
+  "taskId": "WORKER-HEALTH",
   "currentWork": {
-    "taskId": "GROWTH-NOTIFICATION",
+    "taskId": "WORKER-HEALTH",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/growth-notification-evidence.json",
-    "scope": "Growth recommendation acceptance records an Analytics alert for the author inside the review transaction. The panel supports filtering and muting. Canonical workspace links open Growth without exposing the recommendation text. Existing admin visibility applies. The Calendar browser test now waits for both held routes before releasing them.",
-    "nextAction": "Check the growth-notification receipt for exact CI. Review incident notification requirements and current task ownership. Preserve Antigravity Video Studio ownership."
+    "evidence": "docs/qa/worker-health-evidence.json",
+    "scope": "Workspace Alerts, Operations and AI status use the platform heartbeat validator. Malformed timestamps and clock leads over 60 seconds cannot hide a backlog or mark workers active. Operations evaluates all workers at one instant.",
+    "nextAction": "Check the worker-health receipt for exact CI. Review incident notifications and remaining media health consumers after checking ownership. Preserve Antigravity Video Studio ownership."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14007,7 +13994,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused Growth and notification checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused worker health checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15305,65 +15292,52 @@
     }
   },
   "currentLocal": {
-    "taskId": "GROWTH-NOTIFICATION",
+    "taskId": "WORKER-HEALTH",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 51,
-    "httpPassed": 19,
-    "browserPassed": 37,
+    "unitPassed": 29,
+    "httpPassed": 4,
+    "browserPassed": 42,
     "flows": [
       {
-        "spec": "growth",
-        "http": 1,
-        "browser": 5
-      },
-      {
-        "spec": "notifications",
-        "http": 12,
-        "browser": 7
-      },
-      {
-        "spec": "notification-unread-view",
-        "http": 1,
+        "spec": "alerts",
+        "http": 2,
         "browser": 2
       },
       {
-        "spec": "growth-evidence-review",
-        "http": 3,
-        "browser": 4
+        "spec": "operations",
+        "http": 1,
+        "browser": 1
       },
       {
-        "spec": "content-calendar-1",
-        "http": 2,
-        "browser": 19
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 39
       }
     ],
     "httpSpecs": [
-      "growth.test.ts",
-      "notifications.test.ts",
-      "notification-unread-view.test.ts",
-      "growth-evidence-review.test.ts",
-      "content-calendar.test.ts"
+      "alerts.test.ts",
+      "hardening.test.ts",
+      "platform-operations.test.ts"
     ],
     "unit": [
-      "notification-links.test.ts",
-      "notifications.test.ts",
-      "growth.test.ts",
-      "growth-ui.test.ts",
-      "growth-evidence-review.test.ts"
+      "worker-heartbeat.test.ts",
+      "alerts.test.ts",
+      "platform-operations.test.ts",
+      "ai.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/growth-notification-evidence.json"
+    "evidence": "docs/qa/worker-health-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "GROWTH-NOTIFICATION",
+    "taskId": "WORKER-HEALTH",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/growth-notification-evidence.json",
-    "scope": "Growth recommendation acceptance records an Analytics alert for the author inside the review transaction. The panel supports filtering and muting. Canonical workspace links open Growth without exposing the recommendation text. Existing admin visibility applies. The Calendar browser test now waits for both held routes before releasing them.",
-    "nextAction": "Check the growth-notification receipt for exact CI. Review incident notification requirements and current task ownership. Preserve Antigravity Video Studio ownership."
+    "evidence": "docs/qa/worker-health-evidence.json",
+    "scope": "Workspace Alerts, Operations and AI status use the platform heartbeat validator. Malformed timestamps and clock leads over 60 seconds cannot hide a backlog or mark workers active. Operations evaluates all workers at one instant.",
+    "nextAction": "Check the worker-health receipt for exact CI. Review incident notifications and remaining media health consumers after checking ownership. Preserve Antigravity Video Studio ownership."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

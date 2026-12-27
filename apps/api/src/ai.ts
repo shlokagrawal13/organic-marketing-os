@@ -1,3 +1,4 @@
+import { isWorkerHeartbeatFresh } from "../../../packages/core/platform-operations";
 import { textJobLimits } from "../../../packages/core/text-job-limits";
 import {
   Body,
@@ -29,8 +30,14 @@ import {
 import { providersFromEnv, sceneSchema } from "../../../packages/core/ai";
 import { stableJson } from "../../../packages/core/requests";
 import { randomUUID } from "node:crypto";
-import { researchSelectionSchema, researchSelectionWhere } from "../../../packages/core/research-selection";
-import { captureResearchSnapshot, strategyResearchPanelSchema } from "../../../packages/core/research-context";
+import {
+  researchSelectionSchema,
+  researchSelectionWhere,
+} from "../../../packages/core/research-selection";
+import {
+  captureResearchSnapshot,
+  strategyResearchPanelSchema,
+} from "../../../packages/core/research-context";
 import { ResearchContextChangedError } from "../../../packages/core/research-context";
 import { reviewStrategyReferences } from "../../../packages/core/strategy-references";
 import { checkStrategyResearchBoundary } from "./research-context";
@@ -84,8 +91,10 @@ export class AIController {
           allowedPlans,
         }),
       ),
-      workerActive: !!heartbeat && Date.now() - Number(heartbeat) < 30000,
-      limits: { dailyJobs: textJobLimits(process.env.AI_DAILY_JOB_LIMIT).dailyJobs },
+      workerActive: isWorkerHeartbeatFresh(heartbeat).alive,
+      limits: {
+        dailyJobs: textJobLimits(process.env.AI_DAILY_JOB_LIMIT).dailyJobs,
+      },
       credits: {
         ...policy,
         available: account?.available || 0,
@@ -193,11 +202,16 @@ export class AIController {
         "A scene rewrite requires a valid scene; other tasks do not accept a scene.",
       );
     if (data.task !== "strategy" && data.researchSelection !== undefined)
-      throw new BadRequestException("Research selection is only available for strategy requests.");
-    const selection = data.researchSelection ?? researchSelectionSchema.parse({});
+      throw new BadRequestException(
+        "Research selection is only available for strategy requests.",
+      );
+    const selection =
+      data.researchSelection ?? researchSelectionSchema.parse({});
     const input = {
       prompt: data.prompt,
-      ...(data.researchSelection !== undefined ? { researchSelection: selection } : {}),
+      ...(data.researchSelection !== undefined
+        ? { researchSelection: selection }
+        : {}),
       ...(data.scene ? { scene: data.scene } : {}),
     };
     const replay = (job: any) => {
@@ -225,11 +239,19 @@ export class AIController {
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Organization" WHERE id = ${req.organizationId} FOR UPDATE`;
       await tx.$queryRaw`SELECT "userId" FROM "Membership" WHERE "organizationId"=${req.organizationId} AND "userId"=${req.userId} FOR UPDATE`;
-      const member = await tx.membership.findUnique({ where: { userId_organizationId: {
-        userId: req.userId, organizationId: req.organizationId,
-      } } });
+      const member = await tx.membership.findUnique({
+        where: {
+          userId_organizationId: {
+            userId: req.userId,
+            organizationId: req.organizationId,
+          },
+        },
+      });
       if (!member) throw new NotFoundException("Workspace not found.");
-      if (!writerRoles.includes(member.role)) throw new ForbiddenException("Your current role does not allow generation.");
+      if (!writerRoles.includes(member.role))
+        throw new ForbiddenException(
+          "Your current role does not allow generation.",
+        );
       const duplicate = await tx.aIJob.findUnique({
         where: {
           organizationId_requestKey: {
@@ -300,9 +322,22 @@ export class AIController {
           "Five jobs are already pending. Wait for them to finish.",
         );
       const jobId = randomUUID();
-      const researchSnapshot = data.task === "strategy" ? captureResearchSnapshot(req.organizationId,
-        await tx.researchRecord.findMany({ where: { organizationId: req.organizationId, ...researchSelectionWhere(selection) },
-          orderBy: [{ updatedAt: "desc" }, { id: "desc" }], take: 101 }), new Date(), selection) : undefined;
+      const researchSnapshot =
+        data.task === "strategy"
+          ? captureResearchSnapshot(
+              req.organizationId,
+              await tx.researchRecord.findMany({
+                where: {
+                  organizationId: req.organizationId,
+                  ...researchSelectionWhere(selection),
+                },
+                orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+                take: 101,
+              }),
+              new Date(),
+              selection,
+            )
+          : undefined;
       const reservation =
         policy.mode === "credits"
           ? await reserveCredits(
@@ -383,11 +418,19 @@ export class AIController {
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Organization" WHERE id = ${req.organizationId} FOR UPDATE`;
       await tx.$queryRaw`SELECT "userId" FROM "Membership" WHERE "organizationId"=${req.organizationId} AND "userId"=${req.userId} FOR UPDATE`;
-      const member = await tx.membership.findUnique({ where: { userId_organizationId: {
-        userId: req.userId, organizationId: req.organizationId,
-      } } });
+      const member = await tx.membership.findUnique({
+        where: {
+          userId_organizationId: {
+            userId: req.userId,
+            organizationId: req.organizationId,
+          },
+        },
+      });
       if (!member) throw new NotFoundException("Workspace not found.");
-      if (!approverRoles.includes(member.role)) throw new ForbiddenException("Your current role does not allow agent review.");
+      if (!approverRoles.includes(member.role))
+        throw new ForbiddenException(
+          "Your current role does not allow agent review.",
+        );
       const job = await tx.aIJob.findFirst({
         where: { id, organizationId: req.organizationId },
         include: { agentRun: true },
@@ -404,14 +447,33 @@ export class AIController {
       let approvedCitationReview;
       if (approved && job.task === "strategy") {
         const research = (job.agentRun.frozenContext as any)?.brand?.research;
-        approvedCitationReview = reviewStrategyReferences((job.output || {}) as any, research, req.organizationId);
-        if (!approvedCitationReview.passed) throw new ConflictException("Strategy source references are missing, expired or invalid. Generate a corrected strategy before approval.");
-        const citedIds = new Set(approvedCitationReview.recommendations.flatMap(item => item.references.map(ref => ref.sourceId)));
+        approvedCitationReview = reviewStrategyReferences(
+          (job.output || {}) as any,
+          research,
+          req.organizationId,
+        );
+        if (!approvedCitationReview.passed)
+          throw new ConflictException(
+            "Strategy source references are missing, expired or invalid. Generate a corrected strategy before approval.",
+          );
+        const citedIds = new Set(
+          approvedCitationReview.recommendations.flatMap((item) =>
+            item.references.map((ref) => ref.sourceId),
+          ),
+        );
         if (citedIds.size) {
-          try { await checkStrategyResearchBoundary(tx, req.organizationId, { ...research,
-            evidence: research.evidence.filter((item: any) => citedIds.has(item.id)) }); }
-          catch (error) {
-            if (error instanceof ResearchContextChangedError) throw new ConflictException("Cited research changed or lost acceptance. Review the research and generate a new strategy before approval.");
+          try {
+            await checkStrategyResearchBoundary(tx, req.organizationId, {
+              ...research,
+              evidence: research.evidence.filter((item: any) =>
+                citedIds.has(item.id),
+              ),
+            });
+          } catch (error) {
+            if (error instanceof ResearchContextChangedError)
+              throw new ConflictException(
+                "Cited research changed or lost acceptance. Review the research and generate a new strategy before approval.",
+              );
             throw error;
           }
         }
@@ -423,8 +485,15 @@ export class AIController {
           reviewedBy: req.userId,
           reviewNote: data.note || null,
           reviewedAt: new Date(),
-          ...(approvedCitationReview ? { finalReview: { ...finalReview, citationReview: approvedCitationReview,
-            sourceApprovalRevalidatedAt: new Date().toISOString() } } : {}),
+          ...(approvedCitationReview
+            ? {
+                finalReview: {
+                  ...finalReview,
+                  citationReview: approvedCitationReview,
+                  sourceApprovalRevalidatedAt: new Date().toISOString(),
+                },
+              }
+            : {}),
         },
       });
       await tx.aIAgentStep.update({
@@ -437,7 +506,9 @@ export class AIController {
             decision: data.decision,
             note: data.note || null,
             reviewerId: req.userId,
-            ...(approvedCitationReview ? { citationReview: approvedCitationReview } : {}),
+            ...(approvedCitationReview
+              ? { citationReview: approvedCitationReview }
+              : {}),
           },
           startedAt: new Date(),
           completedAt: new Date(),

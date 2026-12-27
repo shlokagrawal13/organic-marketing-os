@@ -1,5 +1,7 @@
 # Workspace Operational Alerts (`ALERTS-01A` – `ALERTS-01B`)
 
+Workspace Alerts, Operations and AI status use the same worker heartbeat rules as Platform Operations. Timestamps must be positive epoch milliseconds written as decimal digits. A heartbeat expires at 30 seconds. Clock skew up to 60 seconds ahead is tolerated. Invalid timestamps cannot suppress a backlog warning.
+
 Implements Master Specification **Section 122 (`ALERTS`)** inside `NotificationsModule` (`apps/api/src/notifications.ts`, `apps/api/src/alerts.ts`) and `NotificationsPanel` (`apps/web/app/notifications-panel.tsx`, `apps/web/app/workspace-alerts.tsx`).
 
 ## Eight Canonical Operational Signals

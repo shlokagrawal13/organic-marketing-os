@@ -1,3 +1,9 @@
+## WORKER-HEALTH - 2026-12-28
+
+Workspace Alerts, Operations and AI status use the platform heartbeat validator. Malformed timestamps and clock leads over 60 seconds cannot hide a backlog or mark workers active. Operations evaluates all workers at one instant.
+
+Production builds, 29 focused tests, 4 HTTP tests, 42 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/worker-health-evidence.json. GROWTH-NOTIFICATION at d99d9de passed all 41 steps of #752 with a paired receipt. Check the worker-health receipt for exact CI. Review incident notifications and remaining media health consumers after checking ownership. Preserve Antigravity Video Studio ownership. Live providers, devices, deployment and full acceptance remain open.
+
 ## GROWTH-NOTIFICATION - 2026-12-27
 
 Growth recommendation acceptance records an Analytics alert for the author inside the review transaction. The panel supports filtering and muting. Canonical workspace links open Growth without exposing the recommendation text. Existing admin visibility applies. The Calendar browser test now waits for both held routes before releasing them.
@@ -1565,7 +1571,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| GROWTH-NOTIFICATION | awaiting_exact_ci | Notifications | Accepted Growth recommendations | Check exact CI | docs/qa/growth-notification-evidence.json |
+| WORKER-HEALTH | awaiting_exact_ci | Operations | Worker heartbeat safety | Check exact CI | docs/qa/worker-health-evidence.json |
+| GROWTH-NOTIFICATION | completed_published_exact_ci_verified_package_receipt_paired | Notifications | Accepted Growth recommendations | Closed by #752 | docs/qa/growth-notification-evidence.json |
 | CALENDAR-SEEK | completed_published_exact_ci_verified_package_receipt_paired | Calendar | Bound filtered scan memory | Closed by #751 | docs/qa/calendar-seek-evidence.json |
 | STORAGE-CSV | completed_published_exact_ci_verified_package_receipt_paired | Admin | Verified storage CSV | Closed by #750 | docs/qa/storage-csv-evidence.json |
 | PROVIDER-OUTCOMES | completed_published_exact_ci_verified_package_receipt_paired | Admin | Chart provider outcomes | Closed by #749 | docs/qa/provider-outcomes-evidence.json |
