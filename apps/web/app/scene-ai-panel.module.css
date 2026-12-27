@@ -1,0 +1,41 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+  padding: 0.7rem;
+  border: 1px solid var(--border, #d4d8dd);
+  border-radius: 8px;
+  background: var(--surface-subtle, rgba(127, 127, 127, 0.05));
+}
+
+.confirmBox {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.6rem;
+  border: 1px solid #d97706;
+  border-radius: 6px;
+  font-size: 0.84rem;
+}
+
+.diffTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.diffTable th,
+.diffTable td {
+  text-align: left;
+  padding: 0.3rem 0.4rem;
+  border-bottom: 1px solid var(--border, #e5e7eb);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}

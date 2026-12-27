@@ -1,0 +1,149 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-width: 0;
+  margin-bottom: 1rem;
+  padding: 0.85rem;
+  border: 1px solid var(--border, #d4d8dd);
+  border-radius: 10px;
+  background: var(--surface-subtle, rgba(127, 127, 127, 0.05));
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.badge {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid #d97706;
+  color: inherit;
+}
+
+.stageWrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  max-width: 280px;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px solid var(--border, #444);
+  background: #183c2b;
+  color: #fff;
+}
+
+.stageLandscape {
+  max-width: 520px;
+}
+
+.stageSquare {
+  max-width: 340px;
+}
+
+.mediaLayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: center center;
+}
+
+.mediaEl {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.safeGuide {
+  position: absolute;
+  pointer-events: none;
+  border: 1.5px dashed rgba(199, 240, 107, 0.9);
+  box-sizing: border-box;
+  z-index: 3;
+}
+
+.safeGuideCaption {
+  border-color: rgba(145, 212, 255, 0.95);
+}
+
+.overlayText {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.overlayChip {
+  max-width: 100%;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.85);
+  color: #fff;
+  text-align: center;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.assetError {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  text-align: center;
+  font-size: 0.78rem;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  z-index: 2;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+}
+
+.timeReadout {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.scrubber {
+  flex: 1 1 140px;
+  min-width: 100px;
+}
+
+@media (forced-colors: active) {
+  .stage {
+    border: 2px solid ButtonText;
+  }
+  .badge {
+    border: 1px solid Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mediaLayer {
+    transform: none !important;
+  }
+}
