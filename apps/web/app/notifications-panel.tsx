@@ -420,10 +420,19 @@ export default function NotificationsPanel({
     setStreamState(disabled ? "fallback" : "connecting");
     streamAttemptRef.current = 0;
     void load(controller.signal, { category: "ALL", unreadOnly: false });
-    const timer = window.setInterval(() => {
-      if (!loadingMoreRef.current && !accessDeniedRef.current) void load();
-    }, 60000);
     let disposed = false;
+    // A live update can supersede the acknowledgement read. Reconcile the
+    // loaded window from the beginning, within the API's 100-row limit.
+    const refreshWindow = () => {
+      if (disposed || loadingMoreRef.current || accessDeniedRef.current) return;
+      void load(undefined, {
+        take: Math.min(
+          100,
+          Math.max(NOTIFICATION_PAGE_SIZE, itemsRef.current.length),
+        ),
+      });
+    };
+    const timer = window.setInterval(refreshWindow, 60000);
     const clearRetry = () => {
       if (streamRetryRef.current !== null) {
         window.clearTimeout(streamRetryRef.current);
@@ -459,12 +468,7 @@ export default function NotificationsPanel({
       source.addEventListener("notification", (event) => {
         try {
           JSON.parse((event as MessageEvent).data);
-          if (!loadingMoreRef.current && !accessDeniedRef.current) {
-            void load(undefined, {
-              category: categoryFilterRef.current,
-              unreadOnly: unreadOnlyRef.current,
-            });
-          }
+          if (streamRef.current === source) refreshWindow();
         } catch {
           setStreamState("fallback");
         }

@@ -1,5 +1,13 @@
 # In-App Notifications
 
+## Interrupted render jobs
+
+When recovery marks a running render failed after a stale heartbeat, the same transaction records the audit and one Render failed notification. It links to the affected render and uses fixed guidance. It omits content titles, worker diagnostics and run tokens. The requester and workspace administrators retain their existing access. Render mute settings apply.
+
+A fresh heartbeat, lost claim or rolled-back recovery produces no notification. Checking workspace health does not send messages. This handles confirmed interruptions and does not announce platform-wide outages.
+
+Automatic stream and timer refreshes reread the current filter from the beginning, retaining up to 100 loaded rows. Use Load more to reach older entries beyond that limit.
+
 ## Accepted Growth recommendations
 
 When a reviewer accepts a recommendation linked to experiment observations, the review transaction creates one Analytics notification for its author. Owners and administrators retain their existing workspace-wide visibility. A rejected write or stale revision creates no notification. The key includes the recommendation ID and accepted revision, so later decisions do not replace earlier records.

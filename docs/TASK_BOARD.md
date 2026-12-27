@@ -1,3 +1,9 @@
+## RENDER-INCIDENT - 2026-12-28
+
+A stale render claim that changes a running job to failed writes one actor-scoped notification in the audit transaction. A fixed message and workspace render link exclude private errors and titles. The new regression found zero events before the fix and now checks rollback, duplicate recovery, peer and outsider isolation. A separate browser failure showed 20 of 40 after acknowledgement. Stream and timer refresh now request the loaded window up to 100 rows.
+
+Production builds, 39 focused tests, 15 HTTP tests, 9 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/render-incident-evidence.json. WORKER-HEALTH at 8957fba passed all 41 steps of #753 with a paired receipt. Check the render-incident receipt for exact CI. Review interrupted media generation and uncertain provider outcomes before extending notifications. Check PR 87 ownership. Preserve Antigravity Video Studio ownership. Live providers, devices, deployment and full acceptance remain open.
+
 ## WORKER-HEALTH - 2026-12-28
 
 Workspace Alerts, Operations and AI status use the platform heartbeat validator. Malformed timestamps and clock leads over 60 seconds cannot hide a backlog or mark workers active. Operations evaluates all workers at one instant.
@@ -1571,7 +1577,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| WORKER-HEALTH | awaiting_exact_ci | Operations | Worker heartbeat safety | Check exact CI | docs/qa/worker-health-evidence.json |
+| RENDER-INCIDENT | awaiting_exact_ci | Notifications | Interrupted render alerts | Check exact CI | docs/qa/render-incident-evidence.json |
+| WORKER-HEALTH | completed_published_exact_ci_verified_package_receipt_paired | Operations | Worker heartbeat safety | Closed by #753 | docs/qa/worker-health-evidence.json |
 | GROWTH-NOTIFICATION | completed_published_exact_ci_verified_package_receipt_paired | Notifications | Accepted Growth recommendations | Closed by #752 | docs/qa/growth-notification-evidence.json |
 | CALENDAR-SEEK | completed_published_exact_ci_verified_package_receipt_paired | Calendar | Bound filtered scan memory | Closed by #751 | docs/qa/calendar-seek-evidence.json |
 | STORAGE-CSV | completed_published_exact_ci_verified_package_receipt_paired | Admin | Verified storage CSV | Closed by #750 | docs/qa/storage-csv-evidence.json |
