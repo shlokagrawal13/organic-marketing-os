@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "taskId": "PROVIDER-OUTCOMES",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "246d0ed1a724306aac979b52e0fd69dd8664d98d",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/platform-activity.tsx",
+    "apps/web/app/platform-operations.module.css",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/provider-outcomes-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-providers.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/provider-outcomes-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-provider-outcomes-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/provider-outcomes-final-ci-receipt.json",
+  "title": "Chart provider failures and resolved outcomes by workload",
+  "scope": "Provider charts separate text attempts from media jobs. Failure and resolution rates use counts across providers. Unknown outcomes, cancellations and pending jobs remain outside the failure denominator. No live availability inference is made.",
+  "recordedLocalDate": "2026-12-27",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 34,
+    "httpPassed": 1,
+    "browserPassed": 39,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 39
+      }
+    ],
+    "httpSpecs": [
+      "platform-admin.test.ts"
+    ],
+    "unit": [
+      "platform-admin.test.ts",
+      "platform-activity-ui.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the provider-outcomes receipt for exact CI. Review recorded storage usage and queue health against master section 55. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
+  "prior": [
+    {
+      "taskId": "WEBHOOK-OUTCOMES",
+      "commit": "246d0ed1a724306aac979b52e0fd69dd8664d98d",
+      "tree": "04e6970a10aa7514d54773de3043256226fc8671",
+      "runId": 52042116091,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52042116091",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 854,
+        "http": 145,
+        "browser": 335,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/webhook-outcomes-final-ci-receipt.json",
+      "sourcePackageSha256": "660af65f0e28ea9fd02f8961d0bebcc89fcb5e86e640bf6e2ef4b3eddec93be5"
+    }
+  ]
+}

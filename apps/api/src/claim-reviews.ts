@@ -62,8 +62,8 @@ export const claimReviewInput = z
 
 export type ClaimResolution = z.infer<typeof claimResolutionSchema>;
 
-const draftFromContent = (content: unknown) =>
-  draftSchema.strip().parse(content);
+const storedDraftSchema = draftSchema.strip();
+const draftFromContent = (content: unknown) => storedDraftSchema.parse(content);
 
 function validateResolutionSet(
   claims: ClaimSignal[],
@@ -96,8 +96,17 @@ function validateResolutionSet(
   return resolutions;
 }
 
-export const claimPolicyForContent = (content: unknown) => ({
-  ...evaluateClaimPolicy(draftFromContent(content)),
+export const claimPolicyForContent = (content: unknown) =>
+  claimPolicyForDraft(draftFromContent(content));
+
+// Calendar scans need the validated draft for both structural and claim checks.
+export function readCalendarDraft(content: unknown) {
+  const result = storedDraftSchema.safeParse(content);
+  if (!result.success) return null;
+  return { draft: result.data, policy: claimPolicyForDraft(result.data) };
+}
+const claimPolicyForDraft = (draft: z.infer<typeof draftSchema>) => ({
+  ...evaluateClaimPolicy(draft),
   evidencePolicy: {
     version: claimEvidencePolicyVersion,
     maximumAgeDays: claimEvidenceMaximumAgeDays,

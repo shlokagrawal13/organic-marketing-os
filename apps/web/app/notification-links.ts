@@ -5,6 +5,7 @@ export type NotificationLinkTarget =
   | { kind: "review"; id: string }
   | { kind: "publications" }
   | { kind: "media" }
+  | { kind: "growth" }
   | { kind: "billing" };
 
 /** Resolve a persisted link into a same-workspace UI target. */
@@ -12,23 +13,15 @@ export function resolveNotificationLink(
   base: string,
   link: string | null | undefined,
 ): NotificationLinkTarget | null {
-  if (!link) return null;
+  // Match the persisted relative path literally before any URL normalization.
   const normalizedBase = base.replace(/\/+$/, "");
-  let target: URL;
-  try {
-    target = new URL(link, "https://organic-notification.invalid");
-  } catch {
-    return null;
-  }
-  if (target.origin !== "https://organic-notification.invalid") return null;
-
-  const prefix = `${normalizedBase}/`;
-  if (!target.pathname.startsWith(prefix)) return null;
-  const segments = target.pathname.slice(prefix.length).split("/");
-  if (
-    segments.some((segment) => !segment || segment === "." || segment === "..")
-  )
-    return null;
+  if (!/^\/workspaces\/[A-Za-z0-9_-]+$/.test(normalizedBase)) return null;
+  const prefix = normalizedBase + "/";
+  if (typeof link !== "string" || !link.startsWith(prefix)) return null;
+  const segments = link.slice(prefix.length).split("/");
+  if (segments.some((part) => !/^[A-Za-z0-9_-]+$/.test(part))) return null;
+  if (segments.length === 1 && segments[0] === "growth")
+    return { kind: "growth" };
 
   if (segments.length === 2 && segments[0] === "content")
     return { kind: "content", id: segments[1] };

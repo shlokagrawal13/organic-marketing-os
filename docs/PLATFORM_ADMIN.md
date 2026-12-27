@@ -1,5 +1,7 @@
 # Platform administration
 
+Workspace Alerts, Operations and AI status use the same worker heartbeat rules as Platform Operations. Timestamps must be positive epoch milliseconds written as decimal digits. A heartbeat expires at 30 seconds. Clock skew up to 60 seconds ahead is tolerated. Invalid timestamps cannot suppress a backlog warning.
+
 Read this alongside [`docs/PRODUCT_OPERATIONS_GUIDE.md`](PRODUCT_OPERATIONS_GUIDE.md) and [`docs/BILLING.md`](BILLING.md).
 
 ## Reading queue depth and storage coverage
@@ -529,3 +531,31 @@ The two totals cover exactly the same active workspaces with valid prices in the
 ### Export price CSV
 
 Under Activity → Cancellations, apply the dates and show opening prices. Export price CSV downloads one row per opening currency for that UTC range. Blank currency and amount cells indicate unavailable evidence. A recorded zero stays zero. Gross price increases and decreases are separate positive magnitudes in minor units. Subtract decreases from increases for the net change. The download rechecks platform access and requires the same displayed values. Refresh if the report changed. The daily cancellation CSV remains separate.
+
+### Export monthly CSV
+
+Open monthly history in Payments and select Export monthly CSV. The file lists up to twelve UTC months, newest first. Each row includes the applied report end date, currency, paid invoice count, amount in minor units, and counts excluded for other currencies and incomplete data. The last month may be partial. Editing dates or currency closes history and cancels pending verification. If the data changes, refresh before exporting. The daily export remains separate.
+
+## Recorded payment trends
+
+Open Activity, select Payments and show monthly history. The bars compare amounts within the applied currency against the largest amount shown, including a partial month. The text compares the two most recent complete UTC calendar months by invoice count and amount in minor units. A month ending today is still open until the next UTC day. If fewer than two complete months are available, the comparison is unavailable.
+
+The start date of the daily report does not limit this history. Other currencies and incomplete records stay in separate columns. These invoice movements do not establish recurring revenue, refunds or net revenue. The monthly CSV retains its original columns and includes partial rows through the applied end date.
+
+## Filter webhook processing history
+
+In Billing, open the organization's webhook history or the unassigned history. Select Failed, Applied or Ignored to limit the list across all dates. Changing the outcome returns to the first page and closes any open timeline. Open an event to review all its recorded attempts, including retries with other outcomes. A failed attempt can belong to an event that subsequently succeeded.
+
+The optional outcome filter on GET /api/platform/billing/webhook-attempts accepts FAILED, APPLIED or IGNORED. The API applies it to both the cursor and rows within the existing organization and event scope. Filtered pages echo the outcome even when empty. Unfiltered pages retain the existing response shape.
+
+## Provider outcomes by workload
+
+Open Activity and select Providers. Failure rate uses failed attempts or jobs divided by successful and failed records together. Resolution rate divides those successful and failed records by the entire workload. Both bars run from zero to 100 percent and include counts in text. No resolved records means the failure rate is unavailable.
+
+Text attempts include retries across routing slots. Media jobs use their current state. Each workload sums counts before computing rates so a small provider group cannot distort the result. Unknown outcomes, cancellations and jobs in progress stay visible outside the failure denominator. The chart uses the existing validated date range response without a live provider request.
+
+## Export a storage snapshot
+
+In Storage, choose Export storage CSV. A new read checks platform access and compares every category with the visible report. If counts or sizes changed, refresh the report and review it before exporting again.
+
+The CSV lists all seven categories, total references, measured references, missing sizes and known bytes. An empty category has zero bytes. A nonempty category with no measured references has a blank byte count. Sizes for partially measured categories sum only the known values. Import known_bytes as text for exact large integers. Shared objects can appear under multiple references. The file contains no object paths or individual workspace records.

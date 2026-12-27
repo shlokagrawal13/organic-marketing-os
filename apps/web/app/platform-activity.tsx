@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { api } from "./api-client";
+import { useRef, useState } from "react";
+import { VerifiedExport } from "./platform-verified-export";
 import {
+  monthlyPaymentsCsv,
   openingPriceCsv,
   dailyActivityCsv,
   paymentCsv,
@@ -17,7 +18,7 @@ import {
   formatActivityRate,
   paymentCurrencies,
   parsePaymentActivity,
-  parseMonthlyPayments,
+  monthlyPaymentTrend,
   parseOpeningPrices,
   comparePaymentPeriods,
   paymentSummary,
@@ -35,6 +36,7 @@ import {
   parseProviders,
   compareProviderCosts,
   compareProviderFailures,
+  providerOutcomeTotals,
   providerFailureSummary,
   providerLabels,
   isMedia,
@@ -182,87 +184,6 @@ function chart(
     ),
   };
 }
-function VerifiedExport({
-  label = "Export CSV",
-  path,
-  filename,
-  displayed,
-  serialize,
-  onDenied,
-}: {
-  path: string;
-  filename: string;
-  label?: string;
-  displayed: string;
-  serialize: (raw: unknown) => string;
-  onDenied: () => void;
-}) {
-  const request = useRef<AbortController | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  // PlatformRead remounts this child on a filter change or refresh.
-  useLayoutEffect(
-    () => () => {
-      request.current?.abort();
-    },
-    [],
-  );
-  async function download() {
-    if (request.current) return;
-    const controller = new AbortController();
-    request.current = controller;
-    setBusy(true);
-    setError("");
-    try {
-      const raw = await api(
-        path,
-        "GET",
-        undefined,
-        AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
-      );
-      if (controller.signal.aborted) return;
-      if (serialize(raw) !== displayed) {
-        setError("Report changed. Refresh before exporting.");
-        return;
-      }
-      const url = URL.createObjectURL(
-        new Blob([displayed], { type: "text/csv;charset=utf-8" }),
-      );
-      try {
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = filename;
-        link.click();
-      } finally {
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
-    } catch (e) {
-      if (controller.signal.aborted) return;
-      if ([401, 403].includes((e as { status?: number }).status ?? 0)) {
-        onDenied();
-        return;
-      }
-      setError("Could not verify this report. Try again.");
-    } finally {
-      request.current = null;
-      if (!controller.signal.aborted) setBusy(false);
-    }
-  }
-  return (
-    <>
-      <button
-        type="button"
-        className="button"
-        aria-disabled={busy}
-        onClick={download}
-      >
-        {busy ? "Verifying report…" : label}
-      </button>
-      {error && <p role="alert">{error}</p>}
-    </>
-  );
-}
-
 function OpeningPrices({
   range,
   onDenied,
@@ -402,6 +323,75 @@ function OpeningPrices({
     </section>
   );
 }
+function ProviderOutcomes({
+  groups,
+}: {
+  groups: ReturnType<typeof parseProviders>;
+}) {
+  const rows = providerOutcomeTotals(groups);
+  if (!rows.length) return null;
+  return (
+    <>
+      <table className={styles.activity + " " + styles.outcomes}>
+        <caption>Provider outcomes by workload</caption>
+        <thead>
+          <tr>
+            <th scope="col">Workload</th>
+            <th scope="col">Failure rate</th>
+            <th scope="col">Resolution rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.label}>
+              <th scope="row">{row.label}</th>
+              {(
+                [
+                  [row.failed, row.resolved, row.failureRate],
+                  [row.resolved, row.total, row.coverage],
+                ] as const
+              ).map(([count, total, rate], index) => (
+                <td key={index}>
+                  {rate === null ? (
+                    "Unavailable"
+                  ) : (
+                    <>
+                      {count.toLocaleString("en-US")} of{" "}
+                      {total.toLocaleString("en-US")} (
+                      {formatActivityRate(rate)})
+                      <span
+                        aria-hidden="true"
+                        style={{ width: rate * 100 + "%" }}
+                      />
+                    </>
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        Bars use a scale of 0 to 100%. Resolved means succeeded or failed. These
+        records do not measure live availability.
+      </p>
+      {rows.map((row) => (
+        <p key={row.label}>
+          {row.label} outside the failure rate —{" "}
+          {row.unknown.toLocaleString("en-US")} unknown
+          {row.media && (
+            <>
+              , {row.inProgress.toLocaleString("en-US")} in progress,{" "}
+              {row.canceled.toLocaleString("en-US")} canceled
+            </>
+          )}
+          .
+        </p>
+      ))}
+    </>
+  );
+}
+
 function MonthlyHistory({
   end,
   currency,
@@ -413,6 +403,9 @@ function MonthlyHistory({
 }) {
   const [open, setOpen] = useState(false);
   const query = { end, currency };
+  const path =
+    "/platform/overview/monthly-payments?" + new URLSearchParams(query);
+  const serialize = (raw: unknown) => monthlyPaymentsCsv(raw, query);
   return (
     <section aria-label="Monthly payment history">
       <button
@@ -425,19 +418,59 @@ function MonthlyHistory({
       </button>
       {open && (
         <PlatformRead
-          path={
-            "/platform/overview/monthly-payments?" + new URLSearchParams(query)
-          }
+          path={path}
           onDenied={onDenied}
-          parse={(raw) => parseMonthlyPayments(raw, query)}
+          parse={(raw) => ({
+            ...monthlyPaymentTrend(raw, query),
+            displayed: serialize(raw),
+          })}
         >
-          {(months) => (
+          {({ months, displayed, peak, partial, comparison }) => (
             <>
+              <VerifiedExport
+                label="Export monthly CSV"
+                path={path}
+                filename={"monthly-payments-" + currency + "-" + end + ".csv"}
+                displayed={displayed}
+                serialize={serialize}
+                onDenied={onDenied}
+              />
               <p>
                 Up to 12 calendar months through the applied end date,
                 independent of the daily start date. Amounts use invoice
                 recording dates and exclude other currencies and incomplete
                 invoices. This history does not measure net revenue.
+                {partial && (
+                  <strong>
+                    {" "}
+                    {end.slice(0, 7)} is partial and excluded from the
+                    comparison.
+                  </strong>
+                )}
+              </p>
+              <p>
+                {comparison ? (
+                  <>
+                    Change for {comparison.current} compared with{" "}
+                    {comparison.previous}:{" "}
+                    {comparison.amount.toLocaleString("en-US", {
+                      signDisplay: "exceptZero",
+                    })}{" "}
+                    {currency} minor units and{" "}
+                    {comparison.invoices.toLocaleString("en-US", {
+                      signDisplay: "exceptZero",
+                    })}{" "}
+                    {Math.abs(comparison.invoices) === 1
+                      ? "invoice"
+                      : "invoices"}
+                    .
+                  </>
+                ) : (
+                  "Two complete UTC months are needed to compare payments."
+                )}{" "}
+                {peak
+                  ? "Bars show amounts relative to the largest displayed amount."
+                  : "No positive amounts recorded in this currency."}
               </p>
               <div
                 style={{ overflowX: "auto" }}
@@ -471,7 +504,15 @@ function MonthlyHistory({
                             row.other,
                             row.incomplete,
                           ].map((value, i) => (
-                            <td key={i}>{value.toLocaleString("en-US")}</td>
+                            <td key={i}>
+                              {value.toLocaleString("en-US")}
+                              {i === 1 && peak > 0 && (
+                                <span
+                                  aria-hidden="true"
+                                  style={{ width: (100 * value) / peak + "%" }}
+                                />
+                              )}
+                            </td>
                           ))}
                         </tr>
                       ))}
@@ -1164,6 +1205,7 @@ export function PlatformActivity({
                     No provider activity recorded for these dates.
                   </p>
                 )}
+                <ProviderOutcomes groups={result.providers} />
                 <div className={styles.providerGroups}>
                   {result.providers.map((row) => {
                     const media = isMedia(row.provider);

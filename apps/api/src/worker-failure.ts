@@ -1,9 +1,10 @@
 import type { Prisma } from "@prisma/client";
+import { createRenderNotification } from "./notification-events";
 
 type Job = { id: string; organizationId: string; actorId: string };
 type Claim = { runToken: string } | { runToken: string | null; cutoff: Date };
 
-// The caller owns the transaction, including notifications and credit settlement.
+// The caller owns the transaction, including any credit settlement.
 // Only the worker that wins the RUNNING -> FAILED transition may emit evidence.
 export async function failWorkerJob(
   tx: Prisma.TransactionClient,
@@ -49,6 +50,18 @@ export async function failWorkerJob(
         detail: { source: stale ? "stale_heartbeat" : "worker" },
       },
     });
+    // An expired render has no live processor to send the terminal event.
+    // Keep the existing event key and never forward raw diagnostic text.
+    if (stale && kind === "render") {
+      await createRenderNotification(tx, {
+        organizationId: job.organizationId,
+        renderId: job.id,
+        actorId: job.actorId,
+        status: "FAILED",
+        error:
+          "The render worker was interrupted. Review the render before retrying.",
+      });
+    }
   }
   return changed;
 }

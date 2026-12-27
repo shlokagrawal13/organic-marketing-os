@@ -33,7 +33,13 @@ type Notification = {
 };
 
 type NotificationCategory =
-  "RENDER" | "PUBLISH" | "AI" | "BILLING" | "APPROVAL" | "CONTENT";
+  | "RENDER"
+  | "PUBLISH"
+  | "AI"
+  | "BILLING"
+  | "APPROVAL"
+  | "CONTENT"
+  | "ANALYTICS";
 
 type NotificationCategoryFilter = "ALL" | NotificationCategory;
 
@@ -78,6 +84,11 @@ const NOTIFICATION_CATEGORIES = [
     label: "Content updates",
     description: "Content revisions ready for review.",
   },
+  {
+    value: "ANALYTICS",
+    label: "Analytics updates",
+    description: "Accepted Growth experiment recommendations.",
+  },
 ] as const;
 
 const EMPTY_UNREAD_BY_CATEGORY: Record<NotificationCategory, number> = {
@@ -87,6 +98,7 @@ const EMPTY_UNREAD_BY_CATEGORY: Record<NotificationCategory, number> = {
   BILLING: 0,
   APPROVAL: 0,
   CONTENT: 0,
+  ANALYTICS: 0,
 };
 
 const SAFE_NOTIFICATION_ERRORS: ReadonlySet<string> = new Set([
@@ -408,10 +420,19 @@ export default function NotificationsPanel({
     setStreamState(disabled ? "fallback" : "connecting");
     streamAttemptRef.current = 0;
     void load(controller.signal, { category: "ALL", unreadOnly: false });
-    const timer = window.setInterval(() => {
-      if (!loadingMoreRef.current && !accessDeniedRef.current) void load();
-    }, 60000);
     let disposed = false;
+    // A live update can supersede the acknowledgement read. Reconcile the
+    // loaded window from the beginning, within the API's 100-row limit.
+    const refreshWindow = () => {
+      if (disposed || loadingMoreRef.current || accessDeniedRef.current) return;
+      void load(undefined, {
+        take: Math.min(
+          100,
+          Math.max(NOTIFICATION_PAGE_SIZE, itemsRef.current.length),
+        ),
+      });
+    };
+    const timer = window.setInterval(refreshWindow, 60000);
     const clearRetry = () => {
       if (streamRetryRef.current !== null) {
         window.clearTimeout(streamRetryRef.current);
@@ -447,12 +468,7 @@ export default function NotificationsPanel({
       source.addEventListener("notification", (event) => {
         try {
           JSON.parse((event as MessageEvent).data);
-          if (!loadingMoreRef.current && !accessDeniedRef.current) {
-            void load(undefined, {
-              category: categoryFilterRef.current,
-              unreadOnly: unreadOnlyRef.current,
-            });
-          }
+          if (streamRef.current === source) refreshWindow();
         } catch {
           setStreamState("fallback");
         }

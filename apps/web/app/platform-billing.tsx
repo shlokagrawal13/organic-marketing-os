@@ -6,6 +6,7 @@ import {
   readPaymentFailures,
   readWebhookFailures,
   readWebhookAttempts,
+  webhookOutcome,
   type BillingView,
 } from "../../../packages/core/platform-billing";
 import {
@@ -465,11 +466,15 @@ function WebhookAttempts({
   onDenied: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [outcome, setOutcome] = useState<
+    (typeof webhookOutcome.options)[number] | ""
+  >("");
   const title = organizationId
     ? "Webhook history for this organization"
     : "Unassigned webhook history";
   const query = new URLSearchParams({ take: "10" });
   if (organizationId) query.set("organizationId", organizationId);
+  if (outcome) query.set("outcome", outcome);
   return (
     <section aria-label={title} className={"panel " + styles.box}>
       <button
@@ -487,12 +492,39 @@ function WebhookAttempts({
             Earlier history may be incomplete. Attempts follow the event’s
             current organization. Processing does not confirm payment.
           </p>
+          <label>
+            Processing outcome
+            <select
+              value={outcome}
+              onChange={(event) =>
+                setOutcome(
+                  event.target.value
+                    ? webhookOutcome.parse(event.target.value)
+                    : "",
+                )
+              }
+            >
+              <option value="">All outcomes</option>
+              {webhookOutcome.options.map((value) => (
+                <option key={value} value={value}>
+                  {label(value)}
+                </option>
+              ))}
+            </select>
+          </label>
           <PlatformPages
+            key={outcome}
             path={"/platform/billing/webhook-attempts?" + query}
             onDenied={onDenied}
             parse={(raw, cursors) =>
               checkedBillingPage(
-                readWebhookAttempts(organizationId, raw),
+                readWebhookAttempts(
+                  organizationId,
+                  raw,
+                  undefined,
+                  undefined,
+                  outcome || undefined,
+                ),
                 cursors,
               )
             }

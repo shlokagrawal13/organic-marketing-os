@@ -1,4 +1,5 @@
 import {
+  parseMonthlyPayments,
   parseOpeningPrices,
   parseActivity,
   parseCancellationActivity,
@@ -278,5 +279,35 @@ export function openingPriceCsv(raw: unknown, range: ActivityRange) {
         m.comparableClosingMinor ?? "",
       ],
     ),
+  ]);
+}
+
+export function monthlyPaymentsCsv(
+  raw: unknown,
+  query: { end: string; currency: string },
+) {
+  const months = parseMonthlyPayments(raw, query);
+  return csv([
+    [
+      "month_utc",
+      "report_through_utc",
+      "currency",
+      "paid_invoices",
+      "amount_minor_units",
+      "excluded_other_currency",
+      "excluded_incomplete",
+    ],
+    ...months
+      .slice()
+      .reverse()
+      .map((m) => [
+        m.day.slice(0, 7),
+        query.end,
+        query.currency,
+        m.invoices,
+        m.amount,
+        m.other,
+        m.incomplete,
+      ]),
   ]);
 }

@@ -390,6 +390,18 @@ test("notification deep links open the current workspace view", async ({
   await db.notification.create({
     data: {
       organizationId: org.id,
+      userId: user.id,
+      category: "ANALYTICS",
+      type: "GROWTH_RECOMMENDATION_ACCEPTED",
+      title: "Growth recommendation accepted",
+      body: "Open Growth to review the experiment.",
+      eventKey: randomUUID(),
+      link: "/workspaces/" + org.id + "/growth",
+    },
+  });
+  await db.notification.create({
+    data: {
+      organizationId: org.id,
       type: "CONTENT_READY",
       category: "CONTENT",
       title: "Open the media library",
@@ -415,6 +427,18 @@ test("notification deep links open the current workspace view", async ({
   await expect(
     page.getByRole("heading", { name: "Asset library" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: /Notifications/ }).click();
+  await page.getByLabel("Show", { exact: true }).selectOption("ANALYTICS");
+  await expect(
+    page.getByRole("button", { name: /Open the media library/ }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: /Growth recommendation accepted/ })
+    .press("Enter");
+  await expect(page.locator(".growth-workspace")).toHaveAttribute(
+    "aria-busy",
+    "false",
+  );
 });
 
 test("AI failure notification opens its exact job outside recent history", async ({
@@ -436,7 +460,8 @@ test("AI failure notification opens its exact job outside recent history", async
       task: "scene",
       input: { prompt: "Recover this exact older scene-generation request" },
       status: "FAILED",
-      error: "Generation or usage recording failed. Review provider usage before retrying.",
+      error:
+        "Generation or usage recording failed. Review provider usage before retrying.",
       runToken: "private-run-token",
       brandContext: { privateMarker: "must not appear in the API response" },
       createdAt: new Date(Date.now() - 60 * 60 * 1000),
@@ -480,9 +505,7 @@ test("AI failure notification opens its exact job outside recent history", async
 
   await page.goto("/");
   await page.getByRole("button", { name: /Notifications/ }).click();
-  await page
-    .getByRole("button", { name: /Scene generation failed/ })
-    .click();
+  await page.getByRole("button", { name: /Scene generation failed/ }).click();
   await expect(
     page.getByRole("heading", { name: "Create with AI" }),
   ).toBeVisible();

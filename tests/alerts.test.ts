@@ -458,6 +458,10 @@ describe("ALERTS-01A/B Core & PostgreSQL Workspace Alerts", () => {
         ],
       });
 
+      // Malformed and far-future timestamps must not mask a real render backlog.
+      cacheState.set("render:heartbeat", String(Date.now() + 3600000));
+      cacheState.set("worker:heartbeat", "1e100");
+      cacheState.set("media-generation:heartbeat", String(Date.now()));
       const ownerAlerts = await service.getAlerts(orgAlpha.id, "OWNER", {});
       assert.equal(ownerAlerts.alerts.length, ALERT_SIGNAL_IDS.length);
       const byId = Object.fromEntries(ownerAlerts.alerts.map((a) => [a.id, a]));
@@ -470,6 +474,10 @@ describe("ALERTS-01A/B Core & PostgreSQL Workspace Alerts", () => {
       assert.equal(byId.ANALYTICS_SYNC_FAILED.state, "UNAVAILABLE");
       assert.equal(byId.UNUSUAL_API_SPEND.state, "ACTIVE");
       assert.equal(byId.SYSTEM_HEALTH_PROBLEM.state, "ACTIVE");
+      assert.equal(byId.SYSTEM_HEALTH_PROBLEM.details.renderWorkerAlive, false);
+      assert.equal(byId.SYSTEM_HEALTH_PROBLEM.details.textWorkerAlive, false);
+      assert.equal(byId.SYSTEM_HEALTH_PROBLEM.details.mediaWorkerAlive, true);
+      cacheState.clear();
       assert.equal(ownerAlerts.summary.activeCount, 7);
       assert.ok(!JSON.stringify(ownerAlerts).includes("enc-access-topsecret"));
 

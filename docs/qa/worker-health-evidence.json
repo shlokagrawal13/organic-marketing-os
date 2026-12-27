@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "taskId": "WORKER-HEALTH",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "d99d9dea6c40aa32e910e20cb0c07b5d6acd5532",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/ai.ts",
+    "apps/api/src/alerts.ts",
+    "apps/api/src/operations.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/ALERTS.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/verification-summary.json",
+    "docs/qa/worker-health-evidence.json",
+    "tests/alerts.test.ts",
+    "tests/worker-heartbeat.test.ts"
+  ],
+  "evidence": "docs/qa/worker-health-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-worker-health-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/worker-health-final-ci-receipt.json",
+  "title": "Validate worker heartbeat timestamps across alerts and workspace health",
+  "scope": "Workspace Alerts, Operations and AI status use the platform heartbeat validator. Malformed timestamps and clock leads over 60 seconds cannot hide a backlog or mark workers active. Operations evaluates all workers at one instant.",
+  "recordedLocalDate": "2026-12-28",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 29,
+    "httpPassed": 4,
+    "browserPassed": 42,
+    "flows": [
+      {
+        "spec": "alerts",
+        "http": 2,
+        "browser": 2
+      },
+      {
+        "spec": "operations",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 39
+      }
+    ],
+    "httpSpecs": [
+      "alerts.test.ts",
+      "hardening.test.ts",
+      "platform-operations.test.ts"
+    ],
+    "unit": [
+      "worker-heartbeat.test.ts",
+      "alerts.test.ts",
+      "platform-operations.test.ts",
+      "ai.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the worker-health receipt for exact CI. Review incident notifications and remaining media health consumers after checking ownership. Preserve Antigravity Video Studio ownership.",
+  "prior": [
+    {
+      "taskId": "GROWTH-NOTIFICATION",
+      "commit": "d99d9dea6c40aa32e910e20cb0c07b5d6acd5532",
+      "tree": "c40f614524afa1e0e0666e8ac84513b43885cb09",
+      "runId": 52057171178,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52057171178",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 857,
+        "http": 145,
+        "browser": 335,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/growth-notification-final-ci-receipt.json",
+      "sourcePackageSha256": "aae56089dc80dd8747ba8ce853a345b74d18dbb8bb920a24d54b40634fe1bffd"
+    }
+  ]
+}

@@ -1602,6 +1602,40 @@ suite(
       await expect(
         monthly.getByRole("row", { name: /2014-05/ }).getByRole("cell"),
       ).toHaveText(["20", "20,900", "1", "0"]);
+      await expect(history).toContainText("2014-05 is partial");
+      await expect(history).toContainText("2014-04 compared with 2014-03");
+      await expect(history).toContainText("0 USD minor units and 0 invoices");
+      await expect(
+        monthly
+          .getByRole("row", { name: /2014-05/ })
+          .locator("span[aria-hidden=true]"),
+      ).toHaveCSS("width", /^[1-9]\d*(?:\.\d+)?px$/);
+      const monthlyFile = await activityCsv(
+        page,
+        "monthly-payments-USD-2014-05-02.csv",
+        "Export monthly CSV",
+      );
+      expect(monthlyFile.split("\r\n")).toHaveLength(14);
+      expect(monthlyFile.split("\r\n")[1]).toBe(
+        "2014-05,2014-05-02,USD,20,20900,1,0",
+      );
+      const downloads: string[] = [];
+      page.on("download", (file) => downloads.push(file.suggestedFilename()));
+      await page.route(
+        "**/platform/overview/monthly-payments?*",
+        async (route) => {
+          const response = await route.fetch();
+          const json = await response.json();
+          json.months[0].other += 1;
+          await route.fulfill({ response, json });
+        },
+        { times: 1 },
+      );
+      await button(page, "Export monthly CSV").click();
+      await expect(history.getByRole("alert")).toHaveText(
+        "Report changed. Refresh before exporting.",
+      );
+      expect(downloads).toEqual([]);
       await page.getByLabel("From (UTC)").fill("2014-04-30");
       await expect(history).toHaveCount(0);
       await page.getByLabel("From (UTC)").fill("2014-05-01");
@@ -1944,6 +1978,44 @@ suite(
         .last(),
     ).toHaveText("Unknown");
     await expect(table).not.toContainText(key);
+    const csv = await activityCsv(
+      page,
+      "recorded-media-storage.csv",
+      "Export storage CSV",
+    );
+    expect(csv.split("\r\n")).toHaveLength(9);
+    expect(csv).toContain(
+      "cache," +
+        (initial[0] + BigInt(1)) +
+        "," +
+        (initial[0] + BigInt(1) - initial[1]) +
+        "," +
+        initial[1] +
+        "," +
+        (initial[2] + BigInt(123456789)) +
+        "\r\n",
+    );
+    expect(csv).not.toContain(key);
+    const unexpectedDownloads: string[] = [];
+    page.on("download", (file) =>
+      unexpectedDownloads.push(file.suggestedFilename()),
+    );
+    await page.route(
+      "**/api/platform/overview/storage",
+      async (route) => {
+        const response = await route.fetch();
+        const json = await response.json();
+        json.groups.staged.references++;
+        json.groups.staged.unknown++;
+        await route.fulfill({ response, json });
+      },
+      { times: 1 },
+    );
+    await button(page, "Export storage CSV").click();
+    await expect(
+      page.getByText("Report changed. Refresh before exporting."),
+    ).toBeVisible();
+    expect(unexpectedDownloads).toEqual([]);
     await page.getByText(/^Size coverage:/).click();
     await expect(
       page.getByRole("meter", { name: "Staged media size coverage" }),
@@ -1965,6 +2037,21 @@ suite(
     await expect(page.getByText(/Could not load platform data/)).toBeVisible();
     await expect(table).toHaveCount(0);
     await button(page, "Retry").click();
+    await expect(table).toBeVisible();
+    await page.route(
+      "**/api/platform/overview/storage",
+      (route) => route.fulfill({ status: 403, json: { message: key } }),
+      { times: 1 },
+    );
+    await button(page, "Export storage CSV").click();
+    await expect(table).toHaveCount(0);
+    await expect(
+      page.getByText(/Platform access is unavailable/),
+    ).toBeVisible();
+    expect(unexpectedDownloads).toEqual([]);
+    await page.reload();
+    await button(page, navName).click();
+    await button(page, "Storage").click();
     await expect(table).toBeVisible();
     await db.user.update({
       where: { id: platformId },
@@ -1993,6 +2080,16 @@ suite(
     await page.getByLabel("From (UTC)").fill("2011-02-01");
     await page.getByLabel("Through (UTC)").fill("2011-02-03");
     await button(page, "Apply dates").click();
+    const overview = page.getByRole("table", {
+      name: "Provider outcomes by workload",
+    });
+    await expect(
+      overview.getByRole("row", { name: /Text AI attempts/ }).getByRole("cell"),
+    ).toHaveText(["1 of 3 (33.33%)", "3 of 4 (75%)"]);
+    await expect(
+      overview.getByRole("row", { name: /Media jobs/ }).getByRole("cell"),
+    ).toHaveText(["1 of 2 (50%)", "2 of 6 (33.33%)"]);
+    await expect(overview.locator("span[aria-hidden=true]")).toHaveCount(4);
     const media = page.getByRole("region", { name: "Media jobs / OpenAI" });
     await expect(media).toContainText(
       "Failure rate: 50%. Success or failure recorded for 2 of 5.",
@@ -2363,6 +2460,17 @@ suite(
         .getByRole("button", { name: "View event timeline" })
         .click();
       await expect(history.getByRole("listitem")).toContainText("Failed");
+      const outcome = history.getByLabel("Processing outcome");
+      await outcome.selectOption("IGNORED");
+      await expect(history).toContainText("No recorded attempts in this view.");
+      await expect(history).not.toContainText(events[12].id);
+      await expect(history.getByRole("listitem")).toHaveCount(0);
+      await outcome.selectOption("FAILED");
+      await expect(history.getByRole("article")).toContainText(events[12].id);
+      await expect(history.getByRole("article")).toContainText("Failed");
+      await expect(history.getByRole("listitem")).toHaveCount(0);
+      await outcome.selectOption("");
+      await expect(history.getByRole("article")).toContainText(events[12].id);
       await toggle.click();
       await expect(region.getByRole("article")).toHaveCount(10);
       await expect(region).not.toContainText(secret);

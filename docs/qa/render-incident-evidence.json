@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "taskId": "RENDER-INCIDENT",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "8957fbae48429953bd1191a975591ee03eb3017f",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/worker-failure.ts",
+    "apps/web/app/notifications-panel.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/NOTIFICATIONS.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/render-incident-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/integration/worker-failure.test.ts",
+    "tests/ui/notification-unread-view.spec.ts"
+  ],
+  "evidence": "docs/qa/render-incident-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-render-incident-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/render-incident-final-ci-receipt.json",
+  "title": "Notify requesters when recovery fails an interrupted render",
+  "scope": "A stale render claim that changes a running job to failed writes one actor-scoped notification in the audit transaction. A fixed message and workspace render link exclude private errors and titles. The new regression found zero events before the fix and now checks rollback, duplicate recovery, peer and outsider isolation. A separate browser failure showed 20 of 40 after acknowledgement. Stream and timer refresh now request the loaded window up to 100 rows.",
+  "recordedLocalDate": "2026-12-28",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 39,
+    "httpPassed": 15,
+    "browserPassed": 9,
+    "flows": [
+      {
+        "spec": "notifications",
+        "http": 3,
+        "browser": 7
+      },
+      {
+        "spec": "notification-unread-view",
+        "http": 12,
+        "browser": 2
+      }
+    ],
+    "httpSpecs": [
+      "worker-failure.test.ts",
+      "notifications.test.ts"
+    ],
+    "unit": [
+      "render-worker-startup.test.ts",
+      "notifications.test.ts",
+      "notification-links.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the render-incident receipt for exact CI. Review interrupted media generation and uncertain provider outcomes before extending notifications. Check PR 87 ownership. Preserve Antigravity Video Studio ownership.",
+  "prior": [
+    {
+      "taskId": "WORKER-HEALTH",
+      "commit": "8957fbae48429953bd1191a975591ee03eb3017f",
+      "tree": "7b7bd9df9cc695042dd6ca37d9e76ae592a01976",
+      "runId": 52156243814,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52156243814",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 859,
+        "http": 145,
+        "browser": 335,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/worker-health-final-ci-receipt.json",
+      "sourcePackageSha256": "839fe9137af1f3479163618b709ede2129c7b430de60f1c7d555eecc7c53281d"
+    }
+  ]
+}

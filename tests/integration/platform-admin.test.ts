@@ -1129,6 +1129,32 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     const other = await db.billingAttempt.create({
       data: { eventId: failureEvents[0].id, outcome: "APPLIED" },
     });
+    assert.equal(
+      (await billingGet(path + "&outcome=APPLIED&cursor=" + second.id)).status,
+      400,
+    );
+    const filteredPath = path + "&outcome=FAILED";
+    assert.deepEqual((await billingGet(filteredPath + "&take=1")).json, {
+      ...page.json,
+      outcome: "FAILED",
+    });
+    assert.deepEqual(
+      (await billingGet(filteredPath + "&cursor=" + second.id)).json.items.map(
+        (a: { id: string }) => a.id,
+      ),
+      [first.id],
+    );
+    assert.deepEqual((await billingGet(path + "&outcome=IGNORED")).json, {
+      organizationId: orgPage3.id,
+      outcome: "IGNORED",
+      items: [],
+      nextCursor: null,
+    });
+    assert.equal(
+      (await billingGet(filteredPath + "&cursor=" + other.id)).status,
+      400,
+    );
+    assert.equal((await billingGet(path + "&outcome=INVALID")).status, 400);
     const timeline = path + "&eventId=" + assigned.id;
     assert.deepEqual((await billingGet(timeline + "&take=1")).json, page.json);
     assert.deepEqual(

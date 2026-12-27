@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "taskId": "REVIEW-86",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "53d656e5c271a5f5cfdbd2114451ef6c6a2bb29d",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/analytics-review-queue.ts",
+    "apps/web/app/analytics-review-queue-helpers.ts",
+    "apps/web/app/analytics-review-queue.module.css",
+    "apps/web/app/analytics-review-queue.tsx",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/ANALYTICS.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/analytics-review-aging.json",
+    "docs/qa/review-86-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/analytics-review-queue.ts",
+    "packages/core/platform-report-csv.ts",
+    "tests/analytics-review-aging.test.ts",
+    "tests/integration/analytics-review-queue.test.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/ui/analytics-review-queue.spec.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/review-86-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-review-86-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/review-86-final-ci-receipt.json",
+  "title": "Track review waiting time and export monthly payments",
+  "scope": "Integrated PR #86 at 63dc884. Review Queue groups requests by UTC calendar age for the current revision and supports oldest-first sorting and refresh. Admin monthly CSV verifies the applied end date, currency and every displayed row before download.",
+  "recordedLocalDate": "2026-12-27",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 62,
+    "httpPassed": 5,
+    "browserPassed": 54,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 39
+      },
+      {
+        "spec": "analytics-review-queue",
+        "http": 1,
+        "browser": 4
+      },
+      {
+        "spec": "analytics",
+        "http": 2,
+        "browser": 9
+      },
+      {
+        "spec": "analytics-content-outcomes",
+        "http": 1,
+        "browser": 2
+      }
+    ],
+    "httpSpecs": [
+      "platform-admin.test.ts",
+      "analytics-review-queue.test.ts",
+      "analytics.test.ts",
+      "analytics-content-outcomes.test.ts"
+    ],
+    "unit": [
+      "analytics-review-aging.test.ts",
+      "analytics-review-queue.test.ts",
+      "analytics.test.ts",
+      "analytics-ui.test.ts",
+      "platform-admin.test.ts",
+      "platform-activity-ui.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the review-86 receipt for exact CI. Review outstanding Admin and Billing gaps and large-workspace calendar filtering. Preserve Antigravity Video Studio ownership.",
+  "prior": [
+    {
+      "taskId": "ASSETS-85",
+      "commit": "53d656e5c271a5f5cfdbd2114451ef6c6a2bb29d",
+      "tree": "755a9786909b8a2184318c88752157a77d9097fc",
+      "runId": 52003063563,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52003063563",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 848,
+        "http": 145,
+        "browser": 333,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/assets-85-final-ci-receipt.json",
+      "sourcePackageSha256": "c6eba6a67d8f73b56d249d83e64115106b4f9204b2cff0011af9d84027044fdb"
+    }
+  ]
+}

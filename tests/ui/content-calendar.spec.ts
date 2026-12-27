@@ -570,9 +570,9 @@ test("CONTENT-01B pagination, aborted cursor recovery, delayed/failed filter cle
   await expect(loadMoreBtn).toBeEnabled();
 
   // Hold page-2 cursor fetch, then interrupt it via filter change whose response fails late
-  let releaseCursorRoute: (() => void) | null = null;
+  let releaseCursorRoute!: () => void;
   let stallCursor = true;
-  let releaseFilteredRoute: (() => void) | null = null;
+  let releaseFilteredRoute!: () => void;
   let failFiltered = true;
 
   await page.route("**/api/workspaces/*/content/calendar*", async (route) => {
@@ -592,15 +592,13 @@ test("CONTENT-01B pagination, aborted cursor recovery, delayed/failed filter cle
       await new Promise<void>((resolve) => {
         releaseFilteredRoute = resolve;
       });
-      try {
-        await route.fulfill({
-          status: 500,
-          contentType: "application/json",
-          body: JSON.stringify({
-            error: { message: "Simulated filtered calendar failure." },
-          }),
-        });
-      } catch {}
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: { message: "Simulated filtered calendar failure." },
+        }),
+      });
       return;
     }
     await route.continue();
@@ -611,15 +609,19 @@ test("CONTENT-01B pagination, aborted cursor recovery, delayed/failed filter cle
     page.getByRole("button", { name: "Loading more…" }),
   ).toBeDisabled();
 
+  // The UI can clear before Playwright has intercepted the corresponding request.
+  await expect.poll(() => typeof releaseCursorRoute).toBe("function");
+
   // Interrupt in-flight pagination with filter change -> stale grid/table clears immediately
   await page.getByLabel("Status").selectOption("APPROVED");
-  releaseCursorRoute?.();
+  releaseCursorRoute();
   await expect(
     page.getByRole("table", { name: "Calendar items readiness" }),
   ).toHaveCount(0);
 
   // Release delayed filter error -> error banner renders, stale data stays cleared
-  releaseFilteredRoute?.();
+  await expect.poll(() => typeof releaseFilteredRoute).toBe("function");
+  releaseFilteredRoute();
   await expect(
     page.getByText("Simulated filtered calendar failure."),
   ).toBeVisible();

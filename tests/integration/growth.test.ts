@@ -524,6 +524,9 @@ test("GROWTH-01A: growth HTTP API enforces tenant isolation, roles, lifecycle tr
     400,
   );
 
+  const alertsPath =
+    "/workspaces/" + orgAlpha.id + "/notifications?category=ANALYTICS";
+  assert.equal((await analyst.call(alertsPath)).body.total, 0);
   const approved = await owner.call(reviewPath, "POST", {
     expectedRevision: 1,
     decision: "ACCEPTED",
@@ -534,6 +537,34 @@ test("GROWTH-01A: growth HTTP API enforces tenant isolation, roles, lifecycle tr
   assert.equal(approved.body.status, "ACCEPTED");
   assert.equal(approved.body.brandChangeApproved, true);
   assert.equal(approved.body.revision, 2);
+  const alerts = await analyst.call(alertsPath);
+  assert.equal(alerts.status, 200);
+  assert.equal(alerts.body.total, 1);
+  const alert = alerts.body.items[0];
+  assert.equal(alert.userId, analyst.id);
+  assert.equal(alert.type, "GROWTH_RECOMMENDATION_ACCEPTED");
+  assert.equal(alert.entityId, proposed.body.id);
+  assert.equal(alert.link, "/workspaces/" + orgAlpha.id + "/growth");
+  assert.deepEqual(alert.data, { revision: 2 });
+  assert.doesNotMatch(
+    JSON.stringify(alert),
+    /Question hooks|40\/100|separate brand review|YouTube Shorts/i,
+  );
+  assert.equal((await creator.call(alertsPath)).body.total, 0);
+  assert.equal((await outsider.call(alertsPath)).status, 404);
+  assert.equal((await client.call(alertsPath)).status, 403);
+  assert.equal(
+    (
+      await owner.call(reviewPath, "POST", {
+        expectedRevision: 1,
+        decision: "ACCEPTED",
+        decisionNote: "Stale acceptance",
+        confirmBrandChange: true,
+      })
+    ).status,
+    409,
+  );
+  assert.equal((await analyst.call(alertsPath)).body.total, 1);
 
   // Reject missing overrideValue on OVERRIDDEN
   assert.equal(

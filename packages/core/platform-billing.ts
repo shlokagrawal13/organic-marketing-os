@@ -137,8 +137,10 @@ export const webhookKind = z.enum([
   "credits.expired",
   "other",
 ]);
+export const webhookOutcome = z.enum(["FAILED", "APPLIED", "IGNORED"]);
 export const webhookAttemptQuery = webhookFailureQuery
   .extend({
+    outcome: webhookOutcome.optional(),
     eventId: z.uuid().optional(),
     invoiceId: z.uuid().optional(),
   })
@@ -147,6 +149,7 @@ export const webhookAttemptQuery = webhookFailureQuery
   });
 
 export const webhookAttemptPage = z.strictObject({
+  outcome: webhookOutcome.optional(),
   invoiceId: z.uuid().optional(),
   organizationId: z.uuid().nullable(),
   items: z
@@ -156,7 +159,7 @@ export const webhookAttemptPage = z.strictObject({
         eventId: z.uuid(),
         kind: webhookKind,
         recordedAt: z.iso.datetime(),
-        outcome: z.enum(["FAILED", "APPLIED", "IGNORED"]),
+        outcome: webhookOutcome,
       }),
     )
     .max(50),
@@ -168,8 +171,14 @@ export function readWebhookAttempts(
   raw: unknown,
   eventId?: string,
   invoiceId?: string,
+  outcome?: z.infer<typeof webhookOutcome>,
 ) {
   const page = webhookAttemptPage.parse(raw);
+  if (
+    page.outcome !== outcome ||
+    (outcome && page.items.some((item) => item.outcome !== outcome))
+  )
+    throw new Error("Unexpected webhook outcome.");
   if (
     page.invoiceId !== invoiceId ||
     (invoiceId !== undefined &&

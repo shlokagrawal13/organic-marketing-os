@@ -1,5 +1,21 @@
 # Workspace Content Calendar & Approval-Readiness Summary (`CONTENT-01A`)
 
+## Filtered scan boundaries (2026-12-27)
+
+Each internal chunk after the first retains the full tenant, campaign, date and status constraints and adds a strict boundary on the previous final row. The next row must have an earlier update time or the same time and a smaller ID. PostgreSQL compares both values in the same descending order used by the query. ContentItem stores millisecond timestamps. The existing read-only Repeatable Read transaction keeps the order stable across the scan.
+
+The API keeps a single boundary instead of a set of all visited IDs. This limits additional tracking memory without changing the caller's page cursor, result version or exact totals. It still evaluates every candidate in batches of up to 100. Heap usage was not measured.
+
+The local blocked-filter median for 10,000 items was 4,061 ms versus 5,758 ms on the earlier draft-validation build. Data queries were 404 versus 403. These are separate disposable runs and show no reduction in query count. The 1,000-item case verified 904 matches across 37 pages. The 10,000-item case verified the first page, total of 9,025 matches and version. See docs/qa/calendar-seek-evidence.json for all seven cases and concurrency checks.
+
+## Calendar draft validation (2026-12-27)
+
+Calendar readiness and claim evaluation share a single parsed draft per scanned row. The parser strips storage fields. An invalid draft fails structural checks and supplies no claim policy. Direct claim review still throws on invalid input.
+
+On disposable PostgreSQL 15.19, the blocked filter median fell from 538 to 225 ms at 1,000 items and from 10,797 to 5,758 ms at 10,000 items. Each measurement used one warm-up and five serial samples with a pool of four connections. The smaller fixture verified all 904 matches across 37 pages. The larger verified the first 25 rows and exact summary of 9,025 matches. The three concurrent change scenarios passed on both builds.
+
+Run scripts/benchmark-content-calendar.mjs with each profile (1k and 10k) in an isolated build without database environment variables. See docs/qa/calendar-validation-evidence.json for all seven cases. The 10k blocked filter still issued 403 data queries in the measured run. Timings depend on machine load and fixture distribution.
+
 ## Scope
 
 `CONTENT-01A` introduces a bounded, read-only workspace content calendar summary and approval-readiness inspection endpoint inside the existing Content module without schema changes:

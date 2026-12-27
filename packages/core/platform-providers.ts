@@ -91,6 +91,39 @@ export function providerFailureSummary({
 }
 
 type Groups = ReturnType<typeof parseProviders>;
+// Sum counts first so a small routing slot cannot outweigh a larger one.
+export function providerOutcomeTotals(groups: Groups) {
+  return [false, true].flatMap((media) => {
+    const totals = {
+      total: 0,
+      resolved: 0,
+      failed: 0,
+      unknown: 0,
+      canceled: 0,
+      inProgress: 0,
+    };
+    for (const group of groups) {
+      if (isMedia(group.provider) !== media) continue;
+      totals.total += group.total;
+      totals.resolved += group.succeeded + group.failed;
+      totals.failed += group.failed;
+      totals.unknown += group.unknown;
+      totals.canceled += group.canceled;
+      totals.inProgress += group.inProgress;
+    }
+    if (!totals.total) return [];
+    return [
+      {
+        media,
+        label: media ? "Media jobs" : "Text AI attempts",
+        ...totals,
+        failureRate: totals.resolved ? totals.failed / totals.resolved : null,
+        coverage: totals.resolved / totals.total,
+      },
+    ];
+  });
+}
+
 export function compareProviderCosts(current: Groups, previous: Groups) {
   return (
     Object.keys(providerLabels) as (keyof typeof providerLabels)[]

@@ -1965,6 +1965,26 @@ export class GrowthService {
         },
       });
 
+      // Only a human acceptance signals an insight. Keep the recommendation
+      // text, evidence and decision note out of the notification feed.
+      if (next.status === "ACCEPTED" && current.status !== "ACCEPTED") {
+        await tx.notification.create({
+          data: {
+            organizationId: req.organizationId,
+            userId: next.createdBy,
+            type: "GROWTH_RECOMMENDATION_ACCEPTED",
+            category: "ANALYTICS",
+            title: "Growth recommendation accepted",
+            body: "An experiment recommendation was accepted. Open Growth & experiments to review the evidence.",
+            link: "/workspaces/" + req.organizationId + "/growth",
+            entityType: "GROWTH_RECOMMENDATION",
+            entityId: recId,
+            eventKey: "growth:" + recId + ":accepted:" + next.revision,
+            data: { revision: next.revision },
+          },
+        });
+      }
+
       return next;
     });
 

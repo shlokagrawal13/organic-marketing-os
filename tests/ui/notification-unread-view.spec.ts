@@ -49,6 +49,24 @@ test("UNREAD-VIEW: toggle off by default, paginates 41 unread items beyond read 
   const { org, user } = await seedSession(page, "Unread Browser QA");
   const baseMs = Date.parse("2026-12-10T12:00:00.000Z");
 
+  // Keep the real stream and allow a deterministic refresh after acknowledgement.
+  await page.addInitScript(() => {
+    const NativeSource = window.EventSource;
+    window.EventSource = class extends NativeSource {
+      constructor(url: string | URL, init?: EventSourceInit) {
+        super(url, init);
+        if (String(url).endsWith("/notifications/stream")) {
+          window.addEventListener("test-notification-refresh", () => {
+            if (this.readyState !== NativeSource.CLOSED)
+              this.dispatchEvent(
+                new MessageEvent("notification", { data: "{}" }),
+              );
+          });
+        }
+      }
+    };
+  });
+
   // 25 newer READ items push unread records beyond unfiltered page 1
   await db.notification.createMany({
     data: Array.from({ length: 25 }, (_, i) => ({
@@ -235,6 +253,23 @@ test("UNREAD-VIEW: toggle off by default, paginates 41 unread items beyond read 
     dialog.locator(".notification-row").first().locator("strong"),
   ).toHaveText(secondItemTitle ?? "");
   await expect(dialog.locator(".notification-content").first()).toBeFocused();
+
+  const refreshed = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return (
+      url.pathname === "/api/workspaces/" + org.id + "/notifications" &&
+      url.searchParams.get("unreadOnly") === "true" &&
+      url.searchParams.get("skip") === "0"
+    );
+  });
+  await page.evaluate(() =>
+    window.dispatchEvent(new Event("test-notification-refresh")),
+  );
+  const refreshUrl = new URL((await refreshed).url());
+  expect(Number(refreshUrl.searchParams.get("take"))).toBeGreaterThanOrEqual(
+    40,
+  );
+  await expect(dialog.locator(".notification-row")).toHaveCount(40);
 
   // Delayed previous category response racing a filter switch cannot overwrite empty CONTENT unread state
   let releaseStale: (() => void) | null = null;

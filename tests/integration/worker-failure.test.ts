@@ -2,7 +2,7 @@ import "../support/isolated";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { db } from "../support/http";
+import { actor, db } from "../support/http";
 import { failWorkerJob } from "../../apps/api/src/worker-failure";
 import { PlatformSupportService } from "../../dist/apps/api/src/platform-support";
 
@@ -191,3 +191,102 @@ for (const kind of ["ai", "render"] as const) {
     },
   );
 }
+
+test("interrupted render creates one private notification only on committed recovery", async () => {
+  const org = await db.organization.create({
+    data: { name: "Interrupted render fixture" },
+  });
+  const organizationId = org.id;
+  const users: string[] = [];
+  try {
+    const member = async (scope: string | null) => {
+      const a = await actor(scope, "EDITOR");
+      users.push(a.id);
+      return a;
+    };
+    const owner = await member(organizationId),
+      peer = await member(organizationId),
+      outsider = await member(null);
+    const content = await db.contentItem.create({
+      data: {
+        organizationId,
+        createdBy: owner.id,
+        title: "PRIVATE_TITLE",
+        platform: "YouTube",
+        format: "Video",
+      },
+    });
+    const id = randomUUID(),
+      runToken = randomUUID(),
+      claim = { runToken, cutoff: new Date(Date.now() - 60000) };
+    const eventKey = "render:" + id + ":FAILED";
+    const recover = (rollback: boolean) =>
+      db.$transaction(async (tx) => {
+        const job = await tx.renderJob.create({
+          data: {
+            id,
+            organizationId,
+            actorId: owner.id,
+            runToken,
+            status: "RUNNING",
+            heartbeatAt: new Date(0),
+            startedAt: new Date(0),
+            contentId: content.id,
+            contentRevision: 1,
+            requestHash: randomUUID(),
+            requestKey: randomUUID(),
+            snapshot: {},
+            options: {},
+            totalScenes: 1,
+          },
+        });
+        const fail = (token: string) =>
+          failWorkerJob(
+            tx,
+            "render",
+            job,
+            { ...claim, runToken: token },
+            "PRIVATE_ERROR",
+          );
+        assert.equal((await fail(randomUUID())).count, 0);
+        assert.equal(
+          await tx.notification.count({ where: { organizationId } }),
+          0,
+        );
+        assert.equal((await fail(runToken)).count, 1);
+        assert.equal((await fail(runToken)).count, 0);
+        assert.equal(
+          await tx.notification.count({ where: { organizationId, eventKey } }),
+          1,
+        );
+        if (rollback) throw Error("rollback interruption");
+      });
+    await assert.rejects(recover(true), /rollback interruption/);
+    assert.equal(await db.notification.count({ where: { organizationId } }), 0);
+    await recover(false);
+    const path = "/workspaces/" + organizationId + "/notifications";
+    const result = await owner.call(path);
+    assert.equal(result.status, 200);
+    assert.equal(result.body.unreadCount, 1);
+    assert.equal(result.body.items.length, 1);
+    const [notice] = result.body.items;
+    assert.equal(notice.userId, owner.id);
+    assert.equal(notice.type, "RENDER_FAILED");
+    assert.equal(notice.category, "RENDER");
+    assert.equal(notice.entityId, id);
+    assert.equal(
+      notice.link,
+      "/workspaces/" + organizationId + "/renders/" + id,
+    );
+    assert.match(notice.body, /worker was interrupted/);
+    assert.doesNotMatch(JSON.stringify(notice), /PRIVATE_TITLE|PRIVATE_ERROR/);
+    assert.ok(!JSON.stringify(notice).includes(runToken));
+    const hidden = await peer.call(path);
+    assert.equal(hidden.status, 200);
+    assert.deepEqual(hidden.body.items, []);
+    assert.equal((await outsider.call(path)).status, 404);
+  } finally {
+    await db.organization.delete({ where: { id: organizationId } });
+    await db.user.deleteMany({ where: { id: { in: users } } });
+  }
+});

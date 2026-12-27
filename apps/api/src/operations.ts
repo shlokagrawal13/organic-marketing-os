@@ -1,3 +1,4 @@
+import { isWorkerHeartbeatFresh } from "../../../packages/core/platform-operations";
 import { exportGrowth } from "./growth-export";
 import {
   Controller,
@@ -138,12 +139,13 @@ export class OperationsController {
       this.cache.client.get("media-generation:heartbeat"),
     ]);
     const available = (i: number) => checks[i].status === "fulfilled";
+    const checkedAt = Date.now();
     const alive = (i: number) => {
       const r = checks[i];
       return (
         r.status === "fulfilled" &&
         typeof r.value === "string" &&
-        Date.now() - Number(r.value) < 30000
+        isWorkerHeartbeatFresh(r.value, checkedAt).alive
       );
     };
     const [assets, outputs, segments, ai, renders, media] = await Promise.all([
@@ -205,7 +207,7 @@ export class OperationsController {
       ),
     );
     return {
-      checkedAt: new Date().toISOString(),
+      checkedAt: new Date(checkedAt).toISOString(),
       services: [
         { name: "Database", ready: available(0) },
         { name: "Queue", ready: available(1) },

@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "taskId": "GROWTH-NOTIFICATION",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "059bc3b64299d88e30da2638fba4a8d1097949ed",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/growth.ts",
+    "apps/web/app/notification-links.ts",
+    "apps/web/app/notifications-panel.tsx",
+    "apps/web/app/workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/GROWTH_ENGINE.md",
+    "docs/HANDOFF.md",
+    "docs/NOTIFICATIONS.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/growth-notification-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/integration/growth.test.ts",
+    "tests/notification-links.test.ts",
+    "tests/ui/content-calendar.spec.ts",
+    "tests/ui/notifications.spec.ts"
+  ],
+  "evidence": "docs/qa/growth-notification-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-growth-notification-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/growth-notification-final-ci-receipt.json",
+  "title": "Notify authors of accepted Growth recommendations",
+  "scope": "Growth recommendation acceptance records an Analytics alert for the author inside the review transaction. The panel supports filtering and muting. Canonical workspace links open Growth without exposing the recommendation text. Existing admin visibility applies. The Calendar browser test now waits for both held routes before releasing them.",
+  "recordedLocalDate": "2026-12-27",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 51,
+    "httpPassed": 19,
+    "browserPassed": 37,
+    "flows": [
+      {
+        "spec": "growth",
+        "http": 1,
+        "browser": 5
+      },
+      {
+        "spec": "notifications",
+        "http": 12,
+        "browser": 7
+      },
+      {
+        "spec": "notification-unread-view",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "growth-evidence-review",
+        "http": 3,
+        "browser": 4
+      },
+      {
+        "spec": "content-calendar-1",
+        "http": 2,
+        "browser": 19
+      }
+    ],
+    "httpSpecs": [
+      "growth.test.ts",
+      "notifications.test.ts",
+      "notification-unread-view.test.ts",
+      "growth-evidence-review.test.ts",
+      "content-calendar.test.ts"
+    ],
+    "unit": [
+      "notification-links.test.ts",
+      "notifications.test.ts",
+      "growth.test.ts",
+      "growth-ui.test.ts",
+      "growth-evidence-review.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the growth-notification receipt for exact CI. Review incident notification requirements and current task ownership. Preserve Antigravity Video Studio ownership.",
+  "prior": [
+    {
+      "taskId": "CALENDAR-SEEK",
+      "commit": "059bc3b64299d88e30da2638fba4a8d1097949ed",
+      "tree": "5b530736754fad60074fff90c2517c4d39092629",
+      "runId": 52052062576,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52052062576",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 2,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 856,
+        "http": 145,
+        "browser": 335,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-seek-final-ci-receipt.json",
+      "sourcePackageSha256": "69bf2aadae82ebbd043dd431073a276994f7a5df06f6b30b03e11b496a3bac82"
+    }
+  ],
+  "calendarRegression": {
+    "run": 52052062576,
+    "failedAttempt": 1,
+    "passedOnRetry": 2,
+    "firstAttemptBrowserPassed": 334,
+    "firstAttemptBrowserFailed": 1,
+    "observation": "Expected simulated HTTP 500 message did not appear. Optional callbacks could run before the route interceptor registered the resolver. CI timing was not traced.",
+    "change": "Wait for both interception callbacks and propagate failure to deliver the simulated response.",
+    "repeat": {
+      "httpPassed": 2,
+      "browserPassed": 19,
+      "countedInTotals": false
+    }
+  }
+}

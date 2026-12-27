@@ -53,3 +53,22 @@ export function parseStorageReport(raw: unknown) {
   );
   return { rows, total };
 }
+
+// Every column is a fixed key or an unsigned integer from the strict report.
+// A blank byte count denotes references with no measured sizes.
+export function storageCsv(raw: unknown) {
+  const { rows } = parseStorageReport(raw);
+  return [
+    "kind,references,measured,missing_sizes,known_bytes",
+    ...rows.map(({ kind, references, unknown, bytes }) =>
+      [
+        kind,
+        references,
+        references - unknown,
+        unknown,
+        references > 0 && references === unknown ? "" : bytes.toString(),
+      ].join(","),
+    ),
+    "",
+  ].join("\r\n");
+}

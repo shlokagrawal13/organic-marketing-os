@@ -3,9 +3,11 @@ import { parseOpeningPrices } from "../packages/core/platform-activity";
 import {
   compareProviderCosts,
   compareProviderFailures,
+  providerOutcomeTotals,
   parseProviders,
 } from "../packages/core/platform-providers";
 import {
+  monthlyPaymentsCsv,
   openingPriceCsv,
   dailyActivityCsv,
   paymentCsv,
@@ -17,6 +19,7 @@ import {
   activityRange,
   paymentMonthStarts,
   parseMonthlyPayments,
+  monthlyPaymentTrend,
   adjacentActivityRange,
   parseCreditActivity,
   parseFailureActivity,
@@ -728,6 +731,12 @@ test("monthly payments bind all twelve UTC months, totals and currency", () => {
   }));
   const raw = { ...query, months, readOnly: true };
   assert.deepEqual(parseMonthlyPayments(raw, query), months);
+  const lines = monthlyPaymentsCsv(raw, query).split("\r\n");
+  assert.equal(lines.length, 14);
+  assert.equal(lines[1], "2024-02,2024-02-29,USD,1,0,0,0");
+  assert.equal(lines[12], "2023-03,2024-02-29,USD,1,0,0,0");
+  assert.equal(lines[13], "");
+  assert.equal(months[0].day, "2023-03-01");
   for (const patch of [
     { end: "2024-02-28" },
     { currency: "EUR" },
@@ -743,6 +752,7 @@ test("monthly payments bind all twelve UTC months, totals and currency", () => {
     { privateId: "hidden" },
   ]) {
     assert.throws(() => parseMonthlyPayments({ ...raw, ...patch }, query));
+    assert.throws(() => monthlyPaymentsCsv({ ...raw, ...patch }, query));
   }
 });
 
@@ -890,4 +900,104 @@ test("opening price report isolates currencies, missing prices and date ranges",
         range,
       ),
     );
+});
+
+test("monthly comparison skips an unfinished UTC month and never assumes missing history", () => {
+  const trend = (end: string, today: string) => {
+    const months = paymentMonthStarts(end).map((day, i) => ({
+      day,
+      amount: i === 11 ? 700 : i * 10,
+      invoices: i + 1,
+      other: 20,
+      incomplete: 1,
+    }));
+    const query = { end, currency: "USD" };
+    return monthlyPaymentTrend(
+      { ...query, months, readOnly: true },
+      query,
+      today,
+    );
+  };
+  const full = trend("2024-02-29", "2024-03-01");
+  assert.equal(full.partial, false);
+  assert.equal(full.peak, 700);
+  assert.deepEqual(full.comparison, {
+    previous: "2024-01",
+    current: "2024-02",
+    amount: 600,
+    invoices: 1,
+  });
+  for (const [end, today] of [
+    ["2024-02-29", "2024-02-29"],
+    ["2024-02-28", "2024-04-01"],
+  ]) {
+    const incomplete = trend(end, today);
+    assert.equal(incomplete.partial, true);
+    assert.deepEqual(incomplete.comparison, {
+      previous: "2023-12",
+      current: "2024-01",
+      amount: 10,
+      invoices: 1,
+    });
+  }
+  assert.equal(trend("0001-01-31", "2024-03-01").comparison, null);
+  assert.equal(trend("0001-02-04", "2024-03-01").comparison, null);
+});
+
+test("provider charts weight recorded outcomes within each workload and keep unresolved states separate", () => {
+  const row = {
+    provider: "primary" as const,
+    total: 5,
+    succeeded: 2,
+    failed: 2,
+    unknown: 1,
+    inProgress: 0,
+    canceled: 0,
+    unpriced: 0,
+    costUsd: 0,
+  };
+  const media = {
+    ...row,
+    provider: "openai" as const,
+    succeeded: 0,
+    failed: 0,
+    inProgress: 3,
+    canceled: 1,
+  };
+  const other = {
+    ...row,
+    provider: "fallback" as const,
+    total: 1,
+    succeeded: 1,
+    failed: 0,
+    unknown: 0,
+  };
+  assert.deepEqual(providerOutcomeTotals([]), []);
+  assert.deepEqual(providerOutcomeTotals([media, row, other]), [
+    {
+      media: false,
+      label: "Text AI attempts",
+      total: 6,
+      resolved: 5,
+      failed: 2,
+      unknown: 1,
+      canceled: 0,
+      inProgress: 0,
+      failureRate: 0.4,
+      coverage: 5 / 6,
+    },
+    {
+      media: true,
+      label: "Media jobs",
+      total: 5,
+      resolved: 0,
+      failed: 0,
+      unknown: 1,
+      canceled: 1,
+      inProgress: 3,
+      failureRate: null,
+      coverage: 0,
+    },
+  ]);
+  assert.equal(providerOutcomeTotals([other])[0].failureRate, 0);
 });
