@@ -55,6 +55,13 @@ export function renderSegmentCacheKey(input: RenderSegmentCacheInput) {
       cameraMotion:
         visual?.kind === "IMAGE" ? scene.cameraMotion || "static" : null,
       audio: audioSha || null,
+      ...(scene.audioMuted ? { audioMuted: true } : {}),
+      ...(scene.audioVolume !== undefined && scene.audioVolume !== 1
+        ? { audioVolume: scene.audioVolume }
+        : {}),
+      ...(scene.audioStartOffset !== undefined && scene.audioStartOffset > 0
+        ? { audioStartOffset: scene.audioStartOffset }
+        : {}),
     }),
   );
 }

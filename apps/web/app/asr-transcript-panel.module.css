@@ -1,0 +1,36 @@
+.box {
+  margin-top: 0.6rem;
+  padding: 0.65rem;
+  border: 1px dashed var(--border, #9ca3af);
+  border-radius: 8px;
+  font-size: 0.84rem;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 5rem 5rem minmax(0, 1fr);
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+@media (max-width: 560px) {
+  .row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .row textarea {
+    grid-column: 1 / -1;
+  }
+}

@@ -32,6 +32,8 @@ const normalizedRenderOptions = z
     captions: z.boolean().default(true),
     musicAssetId: z.string().uuid().nullable().default(null),
     musicVolume: z.number().min(0).max(0.5).default(0.12),
+    musicFadeIn: z.number().finite().min(0).max(10).optional(),
+    musicFadeOut: z.number().finite().min(0).max(10).optional(),
     background: z
       .string()
       .regex(/^#[0-9a-fA-F]{6}$/)

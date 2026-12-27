@@ -1,5 +1,13 @@
 # Video pipeline — 0.9.2
 
+## Video Studio integration (#87)
+
+Use the timeline to select or resize a scene. Dragging changes only the timeline and draft preview. Release to commit a single history entry, or press Escape to cancel. Replacing the underlying scenes or losing edit access cancels an active drag. Keyboard arrows adjust the duration directly. Draft history is bounded to 100 undo entries and stays in the editor session.
+
+The draft preview does not replace reviewing a rendered file. Scene rewrites require a matching in-session workspace, item or unsaved draft, revision and scene binding. Older history can remain readable without offering an unsafe apply action. Transcript proposals use a labeled fixture. Editing a proposal requires another confirmation.
+
+See [the acceptance matrix](qa/video-studio-acceptance.md) for scope and [the integration evidence](qa/video-studio-87-evidence.json) for the combined checks. Live transcription, provider quality, real footage, devices and unsupported variation sequences require separate verification.
+
 ## EDITOR-01AT render warnings - 2026-12-15
 
 Video studio checks the current scene order before submission. The Render video control references an alert naming each affected scene and its on-screen text, caption or numbered cue. An explicit cue list overrides the fallback caption. Switching off caption burn-in removes only caption warnings, leaving the SRT text unchanged. An unsupported on-screen title still blocks submission. The check shares the server's CJK and selector ranges. The editor never replaces the original characters. Server validation remains authoritative.

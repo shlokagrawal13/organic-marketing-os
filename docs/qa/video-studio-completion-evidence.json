@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "taskId": "EDITOR-01-video-studio-completion",
+  "branch": "video-studio-completion",
+  "baseCommit": "53d656e5c271a5f5cfdbd2114451ef6c6a2bb29d",
+  "baselineDraftHead": "473c2d14e77e8da61234c7b0813368550ef37a6f",
+  "baselineCiOnly": {
+    "pushRun": {
+      "number": 745,
+      "id": 52035307053,
+      "conclusion": "success",
+      "jobs": "3/3",
+      "steps": 41,
+      "skipped": 0
+    },
+    "prRun": {
+      "number": 746,
+      "id": 52035325825,
+      "conclusion": "success",
+      "jobs": "3/3",
+      "steps": 41,
+      "skipped": 0
+    }
+  },
+  "mergedOriginMain": "8957fbae48429953bd1191a975591ee03eb3017f",
+  "overlappingFilesWithMain": 0,
+  "status": "review_fixes_verified_locally_pending_final_ci",
+  "updatedAtIst": "2026-12-28T02:00:00+05:30",
+  "untouchedOpenPrs": [
+    {
+      "number": 69,
+      "branch": "publishing-dispatch-safety",
+      "head": "2ddbd7ee54adba177ab168198cb6480df804a34a",
+      "overlappingFiles": 0
+    }
+  ],
+  "reviewFixesRedToGreen": {
+    "B_asrStaleConfirmation": {
+      "redFailure": "tests/ui/video-studio-review-fixes.spec.ts on 473c2d1 (task-24891): Expected review checkbox not checked after editing cue 1 text, received checked.",
+      "rootCauseAndFix": [
+        "Cleared reviewed flag synchronously on every start/end/text edit in asr-transcript-panel.tsx",
+        "Bound proposals to asrSourceKey(workspaceScope, contentScopeKey, sceneId, audioAssetId, sceneDuration, voiceoverScript, contentRevision) plus monotonic derived-state sourceTracker seq so A->B->A switches never resurrect confirmation",
+        "Hard-cleared proposals on workspace/content/scene/audio-removal/!authorized; marked stale and blocked apply on audio/duration/script/revision/undo changes",
+        "Disabled all mutation controls while busy/read-only, rechecked source in content-workspace.tsx onApplyCues, restored focus to draft button, and wrapped <details> inside <div data-asr-panel>",
+        "Fixed duplicate sibling React key collision between <AsrTranscriptPanel> and <SceneAiPanel> inside .scene-card by prefixing keys asr:... and ai:... (diagnosed via ASR_RENDER trace showing 5hap->effx->gyin)"
+      ],
+      "greenResult": "PASS (8.2s in task-25092) covering text/start/end edits, duration, script, A->B->A, undo, revision bump, discard focus, audio removal, apply+focus+zero-write undo, and busy-disabled mutations."
+    },
+    "C_sceneAiFailClosedBinding": {
+      "redFailure": "tests/ui/video-studio-review-fixes.spec.ts on 473c2d1 (task-24891): unbound legacy SUCCEEDED scene job rendered 'Review latest scene rewrite' and 'Dismiss suggestion' in SceneAiPanel.",
+      "rootCauseAndFix": [
+        "Replaced fail-open check with strict fail-closed SceneJobBinding requiring base, contentScopeKey (item:id or unique draft:UUID), contentId, contentRevision, and sceneId",
+        "Captured binding scope synchronously before await POST /ai/jobs and cleared AI session state on workspace switch and 401/403/404 access loss",
+        "Guarded polled/refreshed /ai/jobs responses with jobsReqSeqRef + baseRef",
+        "Documented reload limitation because apps/api/src/ai.ts jobInput is .strict() with no contentId/contentRevision"
+      ],
+      "greenResult": "PASS (16.1s + 2.5s in task-25092) covering legacy unbound fail-closed, cross-item shared scene ID, cross-workspace switch, discarded unsaved draft A->B, Rev 1->Rev 2 invalidation, AWAITING_REVIEW block, 403 access clear, and AI history readability."
+    },
+    "D_suggestionValidationAndDedup": {
+      "redFailure": "tests/ui/video-studio-review-fixes.spec.ts on 473c2d1 (task-24891): synchronous double-click fired postCount=2 instead of 1.",
+      "rootCauseAndFix": [
+        "Added synchronous inFlightQueueRef lock per (base, contentScopeKey, sceneId) in content-workspace.tsx generate()",
+        "Added validateSceneSuggestionOutput() in packages/core/video-studio.ts validating only rewriteable text/timing fields and building merged scene field-by-field to preserve id/assets/fit/motion/audio",
+        "Added sceneContentSignature() warning when local edits occurred after request",
+        "Recomputed caption cue overflow dynamically against proposed duration; restored focus on accept/reject/close"
+      ],
+      "greenResult": "PASS (postCount=1, malformed duration rejected & accept disabled, reorder + local-edit warning + cue-shrink disabled + unrelated scene untouched + zero-write Undo + focus restored + 320px fresh-context audio reload)."
+    }
+  },
+  "codexHandoff": {
+    "optionalPersistentSceneAiBinding": "apps/api/src/ai.ts jobInput is .strict() with no contentId/contentRevision/sceneHash fields. UI fails closed across reloads and leaves historical scene jobs readable in Create with AI history without auto-attaching. Cross-reload re-attachment requires a coordinated backend schema/API task."
+  },
+  "localVerification": {
+    "environment": {
+      "os": "Windows",
+      "node": "v22.22.2",
+      "npm": "10.9.7",
+      "ffmpeg": "9.0.1-full_build (no librsvg)",
+      "ffprobe": "9.0.1",
+      "python": "3.14.4"
+    },
+    "prismaGenerate": "passed (v6.19.3)",
+    "buildApi": "passed",
+    "webTypecheck": "passed",
+    "playwright": {
+      "existing8Tests": "8/8 passed in task-25070 (caption-editor-tools 2/2, media 1/1, render-review-navigation 2/2, render-text-warnings 1/1, video-studio-completion 2/2)",
+      "reviewFixes3Tests": "3/3 passed in task-25092 (29.8s)",
+      "totalVerified": "11/11",
+      "windowsOnlyDeferredToLinuxCi": [
+        "tests/ui/render-review.spec.ts (FFmpeg lacks librsvg locally)"
+      ]
+    },
+    "unitAndFfmpeg": {
+      "videoStudioCompletion": "7/7 passed in task-24942 (including review-fix validator/signature/asrSourceKey/audio-cache-invalidation and real FFmpeg render)",
+      "renderAudioWithLocalFont": "2/2 passed in task-24949 (RENDER_FONT_PATH=arial.ttf)",
+      "windowsOnlyDeferredToLinuxCi": "render-cjk-*, render-devanagari, render-font, render-southeast-batch (RENDER_FONT_PATH/librsvg/python3)"
+    },
+    "sanitizedSample": {
+      "directory": "external:organic-marketing-os-project-files/video-studio-sample/",
+      "width": 1280,
+      "height": 720,
+      "duration": 7,
+      "formatDuration": "7.021354",
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "audioSampleRate": "48000",
+      "audioChannels": 2,
+      "sceneOrderRgb": {
+        "s1_red": [252, 0, 0],
+        "s2_fadeEdge": [0, 0, 0],
+        "s2_blue": [0, 0, 254],
+        "s3_green": [0, 170, 1]
+      },
+      "captionBandDiff": {
+        "onVsBefore": 27.639947916666667,
+        "onVsAfter": 27.639947916666667
+      }
+    }
+  },
+  "externalBlockedOrUnverified": [
+    {
+      "id": "D2-cjk-variations",
+      "category": "blocked",
+      "reason": "Production render preflight intentionally rejects CJK variation sequences (U+FE00–U+FE0F, U+E0100–U+E01EF)."
+    },
+    {
+      "id": "D4-live-asr",
+      "category": "blocked",
+      "reason": "No authorized live ASR provider credentials exist; fixture contract and editable review UI only."
+    },
+    {
+      "id": "G1-physical-devices",
+      "category": "unverified",
+      "reason": "Post-AE backdrop, second device/app versions and real footage remain uncaptured."
+    },
+    {
+      "id": "G2-live-providers",
+      "category": "blocked",
+      "reason": "Live AI, live media generation, live YouTube publishing, and production deployment remain outside disposable fixture verification."
+    },
+    {
+      "id": "G3-cv-semantic-ip",
+      "category": "blocked",
+      "reason": "Asset intelligence is metadata-heuristic only; automated CV frame recognition and legal/IP verification remain unavailable."
+    }
+  ],
+  "ciNote": "Final post-merge Push and PR run IDs, test-merge parents, 3/3 job & 41-step checks, and portable source ZIP SHA-256 are recorded in the paired external receipt JSON (organic-marketing-os-project-files/video-studio-completion-<sha>-final-ci-receipt.json) and Draft PR #87 body without creating an extra commit."
+}

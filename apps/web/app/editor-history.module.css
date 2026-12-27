@@ -1,0 +1,18 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.meta {
+  font-size: 0.82rem;
+  opacity: 0.8;
+}
+
+@media (max-width: 480px) {
+  .meta {
+    width: 100%;
+  }
+}

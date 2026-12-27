@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "pr": {
+    "number": 87,
+    "head": "02bce85be394c9517f82f4d1449726b1de0b91d1",
+    "testedBase": "b03a96ce415268788a8bd1f610c958817c2ccf25",
+    "pushRun": 52167398822,
+    "prRun": 52167405039,
+    "stepsVerified": 82
+  },
+  "taskId": "VIDEO-STUDIO-87",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "d93a530b2f5db572302124b68e1c5a6ddcb3dfa3",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/asr-transcript-panel.module.css",
+    "apps/web/app/asr-transcript-panel.tsx",
+    "apps/web/app/caption-editor.tsx",
+    "apps/web/app/content-workspace.tsx",
+    "apps/web/app/draft-preview-player.module.css",
+    "apps/web/app/draft-preview-player.tsx",
+    "apps/web/app/editor-history-bar.tsx",
+    "apps/web/app/editor-history.module.css",
+    "apps/web/app/media-workspace.tsx",
+    "apps/web/app/revision-history-panel.module.css",
+    "apps/web/app/revision-history-panel.tsx",
+    "apps/web/app/scene-ai-panel.module.css",
+    "apps/web/app/scene-ai-panel.tsx",
+    "apps/web/app/scene-asset-picker.module.css",
+    "apps/web/app/scene-asset-picker.tsx",
+    "apps/web/app/scene-timeline.module.css",
+    "apps/web/app/scene-timeline.tsx",
+    "apps/web/app/video-editor-checks-panel.module.css",
+    "apps/web/app/video-editor-checks-panel.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/VIDEO_PIPELINE.md",
+    "docs/qa/verification-summary.json",
+    "docs/qa/video-studio-87-evidence.json",
+    "docs/qa/video-studio-acceptance.md",
+    "docs/qa/video-studio-completion-evidence.json",
+    "packages/core/ai.ts",
+    "packages/core/asr.ts",
+    "packages/core/editor-history.ts",
+    "packages/core/media.ts",
+    "packages/core/render-cache.ts",
+    "packages/core/renderer.ts",
+    "packages/core/video-editor-checks.ts",
+    "packages/core/video-studio.ts",
+    "tests/integration/video-studio-completion.test.ts",
+    "tests/ui/video-studio-completion.spec.ts",
+    "tests/ui/video-studio-review-fixes.spec.ts",
+    "tests/video-studio-completion.test.ts"
+  ],
+  "evidence": "docs/qa/video-studio-87-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-video-studio-87-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/video-studio-87-final-ci-receipt.json",
+  "title": "Integrate Video Studio PR #87 and isolate duration previews from autosave",
+  "scope": "PR #87 adds interactive scenes, draft preview, bounded undo and redo, revision comparison, guided checks, reviewed transcript fixtures, scoped AI rewrites and audio controls. A pointer drag changed a 2-second draft to 3.14 before release. Resize previews now stay outside persistence until commit. Escape drops the preview and one undo restores a committed resize.",
+  "recordedLocalDate": "2026-12-28",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 31,
+    "httpPassed": 2,
+    "browserPassed": 11,
+    "flows": [
+      {
+        "spec": "video-studio-completion",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "video-studio-review-fixes",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "media",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "caption-editor-tools",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "render-review-navigation",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "render-text-warnings",
+        "http": 0,
+        "browser": 1
+      }
+    ],
+    "httpSpecs": [
+      "video-studio-completion.test.ts",
+      "asset-reuse-history.test.ts"
+    ],
+    "unit": [
+      "video-studio-completion.test.ts",
+      "caption-editor-tools.test.ts",
+      "render-review-navigation.test.ts",
+      "media.test.ts",
+      "render-text-warnings.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Windows Arial/Segoe UI for Latin render checks after missing Linux font paths. Linux CI owns full script coverage.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the video-studio-87 receipt for exact CI. Review Admin revenue history and Billing gaps. Keep Antigravity retention work separate. Live transcription, real footage, physical devices and extended CJK variation rendering remain open.",
+  "prior": [
+    {
+      "taskId": "MEDIA-INCIDENT",
+      "commit": "d93a530b2f5db572302124b68e1c5a6ddcb3dfa3",
+      "tree": "243d151603391f3909b30cc3be96914ebf444265",
+      "runId": 52168200476,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52168200476",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 859,
+        "http": 147,
+        "browser": 336,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-incident-final-ci-receipt.json",
+      "sourcePackageSha256": "817760f53d32811210b46335e0fd6bb5e86d2d1d15ceb6298b18d10fc8806c34"
+    }
+  ]
+}
