@@ -166,6 +166,7 @@ export class PlatformBillingController {
       cursor,
       eventId,
       invoiceId,
+      outcome,
     } = parse(webhookAttemptQuery, raw);
     return this.db.$transaction(
       async (tx) => {
@@ -200,6 +201,7 @@ export class PlatformBillingController {
         // Include failures recorded before a successful retry.
         const scope = {
           event: { organizationId },
+          ...(outcome ? { outcome } : {}),
           ...(selectedEventId ? { eventId: selectedEventId } : {}),
         };
         const anchor = cursor
@@ -226,6 +228,7 @@ export class PlatformBillingController {
           },
         });
         return webhookAttemptPage.parse({
+          ...(outcome ? { outcome } : {}),
           ...(invoiceId ? { invoiceId } : {}),
           organizationId,
           items: rows.slice(0, take).map(({ event, recordedAt, ...row }) => ({

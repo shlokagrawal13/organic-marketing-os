@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "monthly-trend-20261227",
-  "savedAtUtc": "2026-12-27T01:37:15.330Z",
+  "checkpointRevision": "webhook-outcomes-20261227",
+  "savedAtUtc": "2026-12-27T02:06:08.115Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "MONTHLY-TREND",
+  "activeTaskId": "WEBHOOK-OUTCOMES",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "MONTHLY-TREND",
-  "nextAction": "Check the monthly-trend receipt for exact CI. Check Billing event history and provider status gaps. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
+  "nextTaskId": "WEBHOOK-OUTCOMES",
+  "nextAction": "Check the webhook-outcomes receipt for exact CI. Review provider status reporting and remaining Admin requirements. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,7 +91,8 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/platform-activity.tsx",
+    "apps/api/src/platform-billing.ts",
+    "apps/web/app/platform-billing.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -102,10 +103,11 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/monthly-trend-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-activity.ts",
-    "tests/platform-activity-ui.test.ts",
+    "docs/qa/webhook-outcomes-evidence.json",
+    "packages/core/platform-billing.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-billing-ui.test.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
   "sourceOfTruth": {
@@ -6831,8 +6833,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "ee24cdf9515a847ffa0fe2e1519b50ce3ae3af87",
-    "status": "CALENDAR_VALIDATION_VERIFIED_MONTHLY_TREND_AWAITING_EXACT_CI",
+    "commit": "6534ccf4d2b68811c809fba943639d8da92ee446",
+    "status": "MONTHLY_TREND_VERIFIED_WEBHOOK_OUTCOMES_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6847,9 +6849,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for MONTHLY-TREND. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for WEBHOOK-OUTCOMES. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "ee24cdf9515a847ffa0fe2e1519b50ce3ae3af87",
+    "lastLocalCheckpointCommit": "6534ccf4d2b68811c809fba943639d8da92ee446",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7156,7 +7158,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for MONTHLY-TREND. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for WEBHOOK-OUTCOMES. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7874,20 +7876,20 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "ee24cdf9515a847ffa0fe2e1519b50ce3ae3af87",
+    "latestApplicationSourceCommit": "6534ccf4d2b68811c809fba943639d8da92ee446",
     "localBranch": "main",
     "publication": {
-      "taskId": "CALENDAR-VALIDATION",
-      "commit": "ee24cdf9515a847ffa0fe2e1519b50ce3ae3af87",
-      "tree": "41fff1a4b7c229dae2629b4f7d17983d6994af6b",
-      "runId": 52035094539,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52035094539",
+      "taskId": "MONTHLY-TREND",
+      "commit": "6534ccf4d2b68811c809fba943639d8da92ee446",
+      "tree": "05bdaa53dcf2bd81d0db2c29ae8bc41964abc9cb",
+      "runId": 52039089707,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52039089707",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 853,
+        "unit": 854,
         "http": 145,
         "browser": 335,
         "recovery": 5,
@@ -7895,21 +7897,21 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-validation-final-ci-receipt.json",
-      "sourcePackageSha256": "91870af8c84eb10e67e232cbd73673b6a4f9ff159fd08fc30adde04913f885a3"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/monthly-trend-final-ci-receipt.json",
+      "sourcePackageSha256": "6a38c22da57779c977c25fb300075705222f83efce418529bb0a7751829f923c"
     },
     "latestPublication": {
-      "taskId": "CALENDAR-VALIDATION",
-      "commit": "ee24cdf9515a847ffa0fe2e1519b50ce3ae3af87",
-      "tree": "41fff1a4b7c229dae2629b4f7d17983d6994af6b",
-      "runId": 52035094539,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52035094539",
+      "taskId": "MONTHLY-TREND",
+      "commit": "6534ccf4d2b68811c809fba943639d8da92ee446",
+      "tree": "05bdaa53dcf2bd81d0db2c29ae8bc41964abc9cb",
+      "runId": 52039089707,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52039089707",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 853,
+        "unit": 854,
         "http": 145,
         "browser": 335,
         "recovery": 5,
@@ -7917,13 +7919,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-validation-final-ci-receipt.json",
-      "sourcePackageSha256": "91870af8c84eb10e67e232cbd73673b6a4f9ff159fd08fc30adde04913f885a3"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/monthly-trend-final-ci-receipt.json",
+      "sourcePackageSha256": "6a38c22da57779c977c25fb300075705222f83efce418529bb0a7751829f923c"
     },
     "currentUploadGate": {
-      "taskId": "MONTHLY-TREND",
+      "taskId": "WEBHOOK-OUTCOMES",
       "status": "awaiting_exact_ci",
-      "baseCommit": "ee24cdf9515a847ffa0fe2e1519b50ce3ae3af87",
+      "baseCommit": "6534ccf4d2b68811c809fba943639d8da92ee446",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7932,7 +7934,8 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/platform-activity.tsx",
+        "apps/api/src/platform-billing.ts",
+        "apps/web/app/platform-billing.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7943,20 +7946,21 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/monthly-trend-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/platform-activity.ts",
-        "tests/platform-activity-ui.test.ts",
+        "docs/qa/webhook-outcomes-evidence.json",
+        "packages/core/platform-billing.ts",
+        "tests/integration/platform-admin.test.ts",
+        "tests/platform-billing-ui.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/monthly-trend-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-monthly-trend-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/monthly-trend-final-ci-receipt.json"
+      "evidence": "docs/qa/webhook-outcomes-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-webhook-outcomes-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/webhook-outcomes-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "MONTHLY-TREND",
+      "taskId": "WEBHOOK-OUTCOMES",
       "status": "awaiting_exact_ci",
-      "baseCommit": "ee24cdf9515a847ffa0fe2e1519b50ce3ae3af87",
+      "baseCommit": "6534ccf4d2b68811c809fba943639d8da92ee446",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7965,7 +7969,8 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/platform-activity.tsx",
+        "apps/api/src/platform-billing.ts",
+        "apps/web/app/platform-billing.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7976,25 +7981,33 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/monthly-trend-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/platform-activity.ts",
-        "tests/platform-activity-ui.test.ts",
+        "docs/qa/webhook-outcomes-evidence.json",
+        "packages/core/platform-billing.ts",
+        "tests/integration/platform-admin.test.ts",
+        "tests/platform-billing-ui.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/monthly-trend-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-monthly-trend-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/monthly-trend-final-ci-receipt.json"
+      "evidence": "docs/qa/webhook-outcomes-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-webhook-outcomes-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/webhook-outcomes-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "MONTHLY-TREND",
+      "id": "WEBHOOK-OUTCOMES",
       "state": "awaiting_exact_ci",
+      "title": "Filter billing webhook attempts by processing outcome",
+      "nextAction": "Check the webhook-outcomes receipt for exact CI. Review provider status reporting and remaining Admin requirements. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
+      "currentEvidence": "docs/qa/webhook-outcomes-evidence.json"
+    },
+    {
+      "id": "MONTHLY-TREND",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Compare recorded payments across completed UTC months",
-      "nextAction": "Check the monthly-trend receipt for exact CI. Check Billing event history and provider status gaps. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/monthly-trend-evidence.json"
     },
     {
@@ -9587,6 +9600,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-27 WEBHOOK-OUTCOMES. Admin Billing filters processing attempts by Failed, Applied or Ignored. Cursor and row queries use the same scope. The browser checks the selected outcome and clears pagination and open timelines on changes. Individual event timelines still include all outcomes.",
     "2026-12-27 MONTHLY-TREND. Admin monthly payment history charts recorded amounts for one applied currency and shows invoice count and amount changes between the last two complete UTC months. Partial months remain visible and are excluded from comparison. The report measures recorded invoices only.",
     "2026-12-27 CALENDAR-VALIDATION. Calendar scans reuse a validated draft for structural and claim checks. Malformed records stay blocked. All seven benchmark cases passed at both sizes. The 10k blocked filter median went from 10797 to 5758 ms on local PostgreSQL with five samples per build.",
     "2026-12-27 REVIEW-86. Integrated PR #86 at 63dc884. Review Queue groups requests by UTC calendar age for the current revision and supports oldest-first sorting and refresh. Admin monthly CSV verifies the applied end date, currency and every displayed row before download.",
@@ -9929,10 +9943,42 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/monthly-trend-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/webhook-outcomes-evidence.json",
   "latestStatus": {
-    "taskId": "MONTHLY-TREND",
+    "taskId": "WEBHOOK-OUTCOMES",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/platform-billing.ts",
+      "apps/web/app/platform-billing.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/verification-summary.json",
+      "docs/qa/webhook-outcomes-evidence.json",
+      "packages/core/platform-billing.ts",
+      "tests/integration/platform-admin.test.ts",
+      "tests/platform-billing-ui.test.ts",
+      "tests/ui/platform-operations.spec.ts"
+    ],
+    "nextAction": "Check the webhook-outcomes receipt for exact CI. Review provider status reporting and remaining Admin requirements. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
+  },
+  "previousLatestStatus": {
+    "taskId": "MONTHLY-TREND",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9958,45 +10004,16 @@
       "tests/platform-activity-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Check the monthly-trend receipt for exact CI. Check Billing event history and provider status gaps. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
-  },
-  "previousLatestStatus": {
-    "taskId": "CALENDAR-VALIDATION",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/claim-reviews.ts",
-      "apps/api/src/content-calendar.ts",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/CONTENT_CALENDAR.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/calendar-validation-evidence.json",
-      "docs/qa/verification-summary.json",
-      "tests/content-calendar-scale.test.ts"
-    ],
-    "nextAction": "Closed by #744",
-    "commit": "ee24cdf9515a847ffa0fe2e1519b50ce3ae3af87",
-    "tree": "41fff1a4b7c229dae2629b4f7d17983d6994af6b",
-    "runId": 52035094539,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52035094539",
+    "nextAction": "Closed by #747",
+    "commit": "6534ccf4d2b68811c809fba943639d8da92ee446",
+    "tree": "05bdaa53dcf2bd81d0db2c29ae8bc41964abc9cb",
+    "runId": 52039089707,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52039089707",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 853,
+      "unit": 854,
       "http": 145,
       "browser": 335,
       "recovery": 5,
@@ -10004,12 +10021,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-validation-final-ci-receipt.json",
-    "sourcePackageSha256": "91870af8c84eb10e67e232cbd73673b6a4f9ff159fd08fc30adde04913f885a3"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/monthly-trend-final-ci-receipt.json",
+    "sourcePackageSha256": "6a38c22da57779c977c25fb300075705222f83efce418529bb0a7751829f923c"
   },
   "activeTask": {
-    "id": "MONTHLY-TREND",
-    "title": "Compare recorded payments across completed UTC months",
+    "id": "WEBHOOK-OUTCOMES",
+    "title": "Filter billing webhook attempts by processing outcome",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10023,9 +10040,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "MONTHLY-TREND",
+    "taskId": "WEBHOOK-OUTCOMES",
     "status": "awaiting_exact_ci",
-    "baseCommit": "ee24cdf9515a847ffa0fe2e1519b50ce3ae3af87",
+    "baseCommit": "6534ccf4d2b68811c809fba943639d8da92ee446",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10034,7 +10051,8 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/platform-activity.tsx",
+      "apps/api/src/platform-billing.ts",
+      "apps/web/app/platform-billing.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10045,15 +10063,16 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/monthly-trend-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-activity.ts",
-      "tests/platform-activity-ui.test.ts",
+      "docs/qa/webhook-outcomes-evidence.json",
+      "packages/core/platform-billing.ts",
+      "tests/integration/platform-admin.test.ts",
+      "tests/platform-billing-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/monthly-trend-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-monthly-trend-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/monthly-trend-final-ci-receipt.json"
+    "evidence": "docs/qa/webhook-outcomes-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-webhook-outcomes-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/webhook-outcomes-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10685,9 +10704,9 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "MONTHLY-TREND",
+    "taskId": "WEBHOOK-OUTCOMES",
     "status": "awaiting_exact_ci",
-    "baseCommit": "ee24cdf9515a847ffa0fe2e1519b50ce3ae3af87",
+    "baseCommit": "6534ccf4d2b68811c809fba943639d8da92ee446",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10696,7 +10715,8 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/platform-activity.tsx",
+      "apps/api/src/platform-billing.ts",
+      "apps/web/app/platform-billing.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10707,22 +10727,23 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/monthly-trend-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-activity.ts",
-      "tests/platform-activity-ui.test.ts",
+      "docs/qa/webhook-outcomes-evidence.json",
+      "packages/core/platform-billing.ts",
+      "tests/integration/platform-admin.test.ts",
+      "tests/platform-billing-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/monthly-trend-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-monthly-trend-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/monthly-trend-final-ci-receipt.json",
-    "title": "Compare recorded payments across completed UTC months",
-    "scope": "Admin monthly payment history charts recorded amounts for one applied currency and shows invoice count and amount changes between the last two complete UTC months. Partial months remain visible and are excluded from comparison. The report measures recorded invoices only.",
+    "evidence": "docs/qa/webhook-outcomes-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-webhook-outcomes-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/webhook-outcomes-final-ci-receipt.json",
+    "title": "Filter billing webhook attempts by processing outcome",
+    "scope": "Admin Billing filters processing attempts by Failed, Applied or Ignored. Cursor and row queries use the same scope. The browser checks the selected outcome and clears pagination and open timelines on changes. Individual event timelines still include all outcomes.",
     "recordedLocalDate": "2026-12-27",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 33,
+      "unitPassed": 15,
       "httpPassed": 1,
       "browserPassed": 39,
       "flows": [
@@ -10737,27 +10758,27 @@
       ],
       "unit": [
         "platform-admin.test.ts",
-        "platform-activity-ui.test.ts"
+        "platform-billing-ui.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the monthly-trend receipt for exact CI. Check Billing event history and provider status gaps. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
+    "nextAction": "Check the webhook-outcomes receipt for exact CI. Review provider status reporting and remaining Admin requirements. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
     "prior": [
       {
-        "taskId": "CALENDAR-VALIDATION",
-        "commit": "ee24cdf9515a847ffa0fe2e1519b50ce3ae3af87",
-        "tree": "41fff1a4b7c229dae2629b4f7d17983d6994af6b",
-        "runId": 52035094539,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52035094539",
+        "taskId": "MONTHLY-TREND",
+        "commit": "6534ccf4d2b68811c809fba943639d8da92ee446",
+        "tree": "05bdaa53dcf2bd81d0db2c29ae8bc41964abc9cb",
+        "runId": 52039089707,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52039089707",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 853,
+          "unit": 854,
           "http": 145,
           "browser": 335,
           "recovery": 5,
@@ -10765,8 +10786,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-validation-final-ci-receipt.json",
-        "sourcePackageSha256": "91870af8c84eb10e67e232cbd73673b6a4f9ff159fd08fc30adde04913f885a3"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/monthly-trend-final-ci-receipt.json",
+        "sourcePackageSha256": "6a38c22da57779c977c25fb300075705222f83efce418529bb0a7751829f923c"
       }
     ]
   },
@@ -24200,7 +24221,8 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/platform-activity.tsx",
+    "apps/api/src/platform-billing.ts",
+    "apps/web/app/platform-billing.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -24211,10 +24233,11 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/monthly-trend-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-activity.ts",
-    "tests/platform-activity-ui.test.ts",
+    "docs/qa/webhook-outcomes-evidence.json",
+    "packages/core/platform-billing.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-billing-ui.test.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
   "secondUx01bPublication": {
@@ -29088,12 +29111,12 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "MONTHLY-TREND",
+    "taskId": "WEBHOOK-OUTCOMES",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 33,
+      "unitPassed": 15,
       "httpPassed": 1,
       "browserPassed": 39,
       "flows": [
@@ -29108,14 +29131,14 @@
       ],
       "unit": [
         "platform-admin.test.ts",
-        "platform-activity-ui.test.ts"
+        "platform-billing-ui.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/monthly-trend-evidence.json"
+    "evidence": "docs/qa/webhook-outcomes-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

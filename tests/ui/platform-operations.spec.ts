@@ -2397,6 +2397,17 @@ suite(
         .getByRole("button", { name: "View event timeline" })
         .click();
       await expect(history.getByRole("listitem")).toContainText("Failed");
+      const outcome = history.getByLabel("Processing outcome");
+      await outcome.selectOption("IGNORED");
+      await expect(history).toContainText("No recorded attempts in this view.");
+      await expect(history).not.toContainText(events[12].id);
+      await expect(history.getByRole("listitem")).toHaveCount(0);
+      await outcome.selectOption("FAILED");
+      await expect(history.getByRole("article")).toContainText(events[12].id);
+      await expect(history.getByRole("article")).toContainText("Failed");
+      await expect(history.getByRole("listitem")).toHaveCount(0);
+      await outcome.selectOption("");
+      await expect(history.getByRole("article")).toContainText(events[12].id);
       await toggle.click();
       await expect(region.getByRole("article")).toHaveCount(10);
       await expect(region).not.toContainText(secret);
