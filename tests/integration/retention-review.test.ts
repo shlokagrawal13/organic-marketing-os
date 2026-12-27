@@ -763,3 +763,274 @@ test("Retention review history benchmark: 5,000 synthetic audit rows with tied t
     }),
   );
 });
+
+test("Retention review parity: read-only GET status matches untouched POST dry-run previews across boundaries, active holds, cross-tenant refs, retained outputs, schedules with attempts, and >100 archived assets", async () => {
+  await resetFixtureRateBudget();
+  const orgA = await db.organization.create({
+    data: { name: "Retention Parity A" },
+  });
+  const orgB = await db.organization.create({
+    data: { name: "Retention Parity B" },
+  });
+  orgs.push(orgA.id, orgB.id);
+
+  const ownerA = await actor(orgA.id, "OWNER");
+  const ownerB = await actor(orgB.id, "OWNER");
+  users.push(ownerA.id, ownerB.id);
+
+  const nowMs = Date.now();
+  // Invitations: 1 clearly expired, 1 well in the future
+  await db.invitation.createMany({
+    data: [
+      {
+        organizationId: orgA.id,
+        email: `exp-${randomUUID().slice(0, 6)}@example.test`,
+        role: "CREATOR",
+        tokenHash: `t-${randomUUID()}`,
+        expiresAt: new Date(nowMs - 60_000),
+      },
+      {
+        organizationId: orgA.id,
+        email: `fut-${randomUUID().slice(0, 6)}@example.test`,
+        role: "CREATOR",
+        tokenHash: `t-${randomUUID()}`,
+        expiresAt: new Date(nowMs + 60_000),
+      },
+    ],
+  });
+
+  const contentA = await db.contentItem.create({
+    data: {
+      organizationId: orgA.id,
+      createdBy: ownerA.id,
+      title: "Parity draft A",
+      platform: "YOUTUBE",
+      format: "VIDEO",
+      scenes: [],
+    },
+  });
+  const connA = await db.socialConnection.create({
+    data: {
+      organizationId: orgA.id,
+      provider: "YOUTUBE",
+      externalAccountId: `yt-${randomUUID().slice(0, 8)}`,
+      accountLabel: "Parity Channel",
+      scopes: ["upload"],
+      accessTokenCiphertext: "dummy-enc",
+    },
+  });
+
+  // Intents: 1 eligible INVALIDATED without children, 1 CANCELED with a schedule
+  await db.publicationIntent.create({
+    data: {
+      organizationId: orgA.id,
+      contentId: contentA.id,
+      contentRevision: 1,
+      platform: "YOUTUBE",
+      snapshot: {},
+      requestKey: `rk-${randomUUID()}`,
+      requestHash: randomUUID(),
+      status: "INVALIDATED",
+      createdBy: ownerA.id,
+    },
+  });
+  const intentWithSched = await db.publicationIntent.create({
+    data: {
+      organizationId: orgA.id,
+      contentId: contentA.id,
+      contentRevision: 1,
+      platform: "YOUTUBE",
+      snapshot: {},
+      requestKey: `rk-${randomUUID()}`,
+      requestHash: randomUUID(),
+      status: "CANCELED",
+      createdBy: ownerA.id,
+    },
+  });
+  const intentForAttempt = await db.publicationIntent.create({
+    data: {
+      organizationId: orgA.id,
+      contentId: contentA.id,
+      contentRevision: 1,
+      platform: "YOUTUBE",
+      snapshot: {},
+      requestKey: `rk-${randomUUID()}`,
+      requestHash: randomUUID(),
+      status: "CANCELED",
+      createdBy: ownerA.id,
+    },
+  });
+  const attempt = await db.publicationAttempt.create({
+    data: {
+      organizationId: orgA.id,
+      intentId: intentForAttempt.id,
+      connectionId: connA.id,
+      contentId: contentA.id,
+      contentRevision: 1,
+      requestKey: `ak-${randomUUID()}`,
+      requestHash: randomUUID(),
+      status: "BLOCKED",
+    },
+  });
+  // Schedules: 1 eligible CANCELED without attemptId, 1 protected CANCELED WITH attemptId
+  await db.publicationSchedule.createMany({
+    data: [
+      {
+        organizationId: orgA.id,
+        intentId: intentWithSched.id,
+        connectionId: connA.id,
+        actorId: ownerA.id,
+        requestKey: `sk-${randomUUID()}`,
+        dueAt: new Date(nowMs - 60_000),
+        status: "CANCELED",
+        attemptId: null,
+      },
+      {
+        organizationId: orgA.id,
+        intentId: intentForAttempt.id,
+        connectionId: connA.id,
+        actorId: ownerA.id,
+        requestKey: `sk-${randomUUID()}`,
+        dueAt: new Date(nowMs - 60_000),
+        status: "CANCELED",
+        attemptId: attempt.id,
+      },
+    ],
+  });
+
+  // Renders: 1 stale scratch FAILED (>24h), 1 just inside 24h window (23h55m), 3 retained outputs (outputKey / thumbnailKey / captionsKey)
+  const makeRender = (overrides: Record<string, unknown>) => ({
+    organizationId: orgA.id,
+    contentId: contentA.id,
+    contentRevision: 1,
+    actorId: ownerA.id,
+    requestKey: `rj-${randomUUID()}`,
+    requestHash: randomUUID(),
+    snapshot: { scenes: [] },
+    options: {},
+    totalScenes: 0,
+    status: "FAILED" as const,
+    ...overrides,
+  });
+  await db.renderJob.createMany({
+    data: [
+      makeRender({ createdAt: new Date(nowMs - (24 * 3600_000 + 60_000)) }),
+      makeRender({ createdAt: new Date(nowMs - (24 * 3600_000 - 300_000)) }),
+      makeRender({
+        createdAt: new Date(nowMs - 48 * 3600_000),
+        outputKey: `${orgA.id}/o.mp4`,
+      }),
+      makeRender({
+        createdAt: new Date(nowMs - 48 * 3600_000),
+        thumbnailKey: `${orgA.id}/t.jpg`,
+      }),
+      makeRender({
+        createdAt: new Date(nowMs - 48 * 3600_000),
+        captionsKey: `${orgA.id}/c.srt`,
+      }),
+    ],
+  });
+
+  // 103 archived unreferenced assets (beyond 100 batch size)
+  const firstAsset = await createArchivedAsset(
+    orgA.id,
+    ownerA.id,
+    300,
+    new Date("2026-11-01T00:00:00.000Z"),
+  );
+  await db.asset.createMany({
+    data: Array.from({ length: 102 }, (_, i) => ({
+      organizationId: orgA.id,
+      createdBy: ownerA.id,
+      archivedAt: new Date(Date.parse("2026-11-02T00:00:00.000Z") + i * 1000),
+      name: `bulk-arch-${i}.png`,
+      kind: "IMAGE" as const,
+      mimeType: "image/png",
+      bytes: 100 + i,
+      sha256: randomUUID(),
+      objectKey: `${orgA.id}/bulk/${randomUUID()}.png`,
+    })),
+  });
+
+  // Cross-tenant reference: Org B content references Org A's firstAsset ID — must NOT hide it from Org A
+  await db.contentItem.create({
+    data: {
+      organizationId: orgB.id,
+      createdBy: ownerB.id,
+      title: "Cross-tenant ref probe",
+      platform: "YOUTUBE",
+      format: "VIDEO",
+      scenes: [{ visualAssetId: firstAsset.id }],
+    },
+  });
+
+  const [getRes, retPost, recPost] = await Promise.all([
+    ownerA.call(`/workspaces/${orgA.id}/operations/retention-review/status`),
+    ownerA.call(`/workspaces/${orgA.id}/operations/retention-review`, "POST", {
+      dryRun: true,
+    }),
+    ownerA.call(
+      `/workspaces/${orgA.id}/operations/reconcile-archived-assets`,
+      "POST",
+      { dryRun: true },
+    ),
+  ]);
+  assert.equal(getRes.status, 200);
+  assert.equal(retPost.status, 201);
+  assert.equal(recPost.status, 201);
+
+  const st = getRes.body as any;
+  const ret = retPost.body as any;
+  const rec = recPost.body as any;
+
+  assert.deepEqual(
+    {
+      expiredInvitations: st.categories.expiredInvitations.batchEligibleCount,
+      invalidatedIntents: st.categories.invalidatedIntents.batchEligibleCount,
+      canceledSchedules: st.categories.canceledSchedules.batchEligibleCount,
+      staleRenders: st.categories.staleRenders.batchEligibleCount,
+    },
+    {
+      expiredInvitations: ret.candidates.expiredInvitations,
+      invalidatedIntents: ret.candidates.invalidatedIntents,
+      canceledSchedules: ret.candidates.canceledSchedules,
+      staleRenders: ret.candidates.staleRenders,
+    },
+  );
+  assert.equal(st.categories.expiredInvitations.totalCount, 1);
+  assert.equal(st.categories.invalidatedIntents.totalCount, 1);
+  assert.equal(st.categories.canceledSchedules.totalCount, 1);
+  assert.equal(st.categories.staleRenders.totalCount, 1);
+
+  assert.equal(st.archivedAssets.totalCandidates, 103);
+  assert.equal(st.archivedAssets.batchCandidates, 100);
+  assert.equal(st.archivedAssets.hasMoreThanBatch, true);
+  assert.equal(st.archivedAssets.batchCandidates, rec.totalCandidates);
+  assert.equal(st.archivedAssets.batchEstimatedBytes, rec.estimatedBytes);
+  assert.ok(st.archivedAssets.totalEstimatedBytes > rec.estimatedBytes);
+
+  // Active legal hold: POST returns 423 while read-only GET still reports state=active + exact counts
+  const hold = await ownerA.call(
+    `/workspaces/${orgA.id}/operations/legal-hold`,
+    "POST",
+    { reason: "Parity check freeze" },
+  );
+  assert.equal(hold.status, 201);
+  const [heldGet, heldRetPost, heldRecPost] = await Promise.all([
+    ownerA.call(`/workspaces/${orgA.id}/operations/retention-review/status`),
+    ownerA.call(`/workspaces/${orgA.id}/operations/retention-review`, "POST", {
+      dryRun: true,
+    }),
+    ownerA.call(
+      `/workspaces/${orgA.id}/operations/reconcile-archived-assets`,
+      "POST",
+      { dryRun: true },
+    ),
+  ]);
+  assert.equal(heldGet.status, 200);
+  assert.equal((heldGet.body as any).legalHold.state, "active");
+  assert.equal((heldGet.body as any).legalHold.blocksDestructiveCleanup, true);
+  assert.equal((heldGet.body as any).archivedAssets.totalCandidates, 103);
+  assert.equal(heldRetPost.status, 423);
+  assert.equal(heldRecPost.status, 423);
+});

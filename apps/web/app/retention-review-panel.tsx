@@ -30,6 +30,7 @@ import {
 } from "./retention-review-helpers";
 import {
   RETENTION_AUDIT_ACTIONS,
+  isValidNdjsonContentType,
   type RetentionHistoryEvent,
   type RetentionHistoryPageResponse,
   type RetentionReviewStatusResponse,
@@ -513,8 +514,13 @@ export function RetentionReviewPanel({
         onDenied();
         return;
       }
-      if (!response.ok) {
+      if (response.status !== 200) {
         throw new Error("Unable to download retention report.");
+      }
+      if (!isValidNdjsonContentType(response.headers.get("content-type"))) {
+        throw new Error(
+          "Retention report rejected before saving: unexpected response content-type.",
+        );
       }
 
       const verified = await verifyRetentionReportResponse(response, {

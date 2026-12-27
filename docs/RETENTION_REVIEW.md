@@ -6,24 +6,24 @@
 
 All routes live under `/api/workspaces/:organizationId/operations/retention-review/` and perform **zero database writes**, **zero cleanup**, **zero audit rows**, and **zero external notifications**:
 
-| Method & Path                      | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                      | Query Parameters                                                                                                                      |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET .../retention-review/status`  | Legal hold state (`active` / `inactive` / `unknown`), exact total vs batch-capped (`100`) eligible record counts across all 4 existing categories, archived-asset DB metadata summary (reusing the exact `reconcile-archived-assets` SQL predicate with `FOR UPDATE` disabled), DB-tracked storage metadata, latest prune/reconcile summaries, legacy unscoped history indicator, and optional operator-supplied review interval calculation | `reviewIntervalDays` (optional integer `1..3650`)                                                                                     |
-| `GET .../retention-review/history` | Keyset-paginated (`createdAt DESC, id DESC`), HMAC-SHA256 cursor-bound, strictly allowlisted history for `retention.pruned`, `data.assets.reconciled`, `data.legal_hold.enabled`, and `data.legal_hold.released`                                                                                                                                                                                                                             | `action`, `startDate`, `endDate` (ISO-8601 w/ offset), `cursor` (opaque, org + filter + expiry bound), `take` (`1..50`, default `20`) |
-| `GET .../retention-review/report`  | Streaming-verifiable NDJSON report (`manifest`, `status`, up to `200` most recent `historyEvent` rows, and `complete` SHA-256 trailer over exact preceding UTF-8 bytes including `\n`; `2 MiB` max; `Cache-Control: private, no-store`)                                                                                                                                                                                                      | `action`, `startDate`, `endDate`, `reviewIntervalDays`                                                                                |
+| Method & Path                      | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                    | Query Parameters                                                                                                                      |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET .../retention-review/status`  | Legal hold state (`active` / `inactive` / `unknown`), exact total vs batch-capped (`100`) eligible record counts across all 4 existing categories, archived-asset DB metadata summary (read-only mirror of `reconcile-archived-assets` without `FOR UPDATE`), DB-tracked storage metadata, latest prune/reconcile summaries, legacy unscoped history indicator, and optional operator-supplied review interval calculation | `reviewIntervalDays` (optional integer `1..3650`)                                                                                     |
+| `GET .../retention-review/history` | Keyset-paginated (`createdAt DESC, id DESC`), HMAC-SHA256 cursor-bound, strictly allowlisted history for `retention.pruned`, `data.assets.reconciled`, `data.legal_hold.enabled`, and `data.legal_hold.released`                                                                                                                                                                                                           | `action`, `startDate`, `endDate` (ISO-8601 w/ offset), `cursor` (opaque, org + filter + expiry bound), `take` (`1..50`, default `20`) |
+| `GET .../retention-review/report`  | Streaming-verifiable NDJSON report (`manifest`, `status`, up to `200` most recent `historyEvent` rows, and `complete` SHA-256 trailer over exact preceding UTF-8 bytes including `\n`; `2 MiB` max; `Cache-Control: private, no-store`)                                                                                                                                                                                    | `action`, `startDate`, `endDate`, `reviewIntervalDays`                                                                                |
 
-### Existing Manual Cleanup Routes Unchanged
+### Existing Manual Cleanup Routes Untouched
 
-- `POST .../operations/retention-review` (actor-bound, batch-pinned manual prune)
-- `POST .../operations/reconcile-archived-assets` (actor-bound, batch-pinned DB-only archived asset delete)
-- Legacy routes `POST .../operations/retention-prune` and `POST .../operations/reconcile-assets` remain untouched for unknown external callers (`docs/data-01-legacy-cleanup-migration.md`).
+- `POST .../operations/retention-review`, `POST .../operations/reconcile-archived-assets`, `POST .../operations/retention-prune`, and `POST .../operations/reconcile-assets` retain their exact original implementations, transaction locks, confirmation checks, and eligibility rules inside `apps/api/src/operations.ts`.
+- Read-only helpers live strictly in `apps/api/src/retention-review.ts` and are verified for candidate/byte parity against the untouched `POST` dry-run previews across boundaries, active holds, cross-tenant references, retained outputs, schedules with attempts, and `>100` archived assets.
+- Legacy routes remain untouched for unknown external callers (`docs/data-01-legacy-cleanup-migration.md`).
 
-### Privacy & Data-Quality Semantics
+### Privacy, Schema & Data-Quality Semantics
 
+- Both the browser verifier (`apps/web/app/retention-review-helpers.ts`) and CLI (`scripts/retention-review-report.mjs`) enforce identical **strict exact-key allowlists** across `manifest`, `manifest.filters`, `status`, nested objects, `historyEvent`, `counts`, and `complete` records. Unapproved extra fields are rejected even with a valid recomputed SHA-256 digest.
+- Both require exact HTTP `200` and exact case-insensitive `application/x-ndjson` with only an optional single `charset=utf-8` parameter (quoted or unquoted). Suffixes (`application/x-ndjson-extra`), unknown/duplicate parameters, partial `206` responses, and redirects are rejected with fixed diagnostic messages that never echo untrusted headers, raw errors, cookies, or private paths.
 - Responses and reports exclude raw audit `detail` JSON, hold `reason`, `caseReference`, `releaseReason`, `actorId`, `entityId`, `previewHash`, `lastReleaseId`, user names/emails, object keys, tokens, and request keys/hashes.
-- `actorStatus` reports `present` / `deleted` / `unknown` without revealing user IDs.
-- `reconciliationScope` distinguishes `archived_unreferenced` (newer route) vs `legacy_unscoped` (legacy route) vs `unknown`.
-- `dataQuality` marks `complete` / `partial` / `malformed` for legacy or corrupted detail payloads instead of crashing or fabricating counts.
+- `actorStatus` reports `present` / `deleted` / `unknown` without revealing user IDs. `reconciliationScope` distinguishes `archived_unreferenced` vs `legacy_unscoped` vs `unknown`. `dataQuality` marks `complete` / `partial` / `malformed`.
 
 ## One-Shot Read-Only CLI (`scripts/retention-review-report.mjs`)
 
@@ -39,17 +39,20 @@ node scripts/retention-review-report.mjs `
   --output .\retention-review.ndjson
 ```
 
-Notes:
+Security & OS Notes:
 
 - `--review-interval-days` is strictly an **operator-supplied illustrative cadence** — omit it if no interval is approved; never treat it as a legal retention period.
-- Refuses secrets/cookies passed as CLI flags (`--cookie`, `--token`, `--password`, `--authorization`).
-- Refuses non-HTTPS non-loopback URLs and HTTP redirects (`redirect: "manual"`).
-- Verifies manifest, workspace ID, exact filters, forbidden-key exclusion, row count, truncation flag, and SHA-256 over exact raw preceding bytes before writing `--output` (mode `0o600`). SHA-256 detects corruption or tampering and **does not authenticate the sender**.
+- Refuses secrets/cookies passed as CLI flags (`--cookie`, `--token`, `--password`, `--authorization`), non-HTTPS non-loopback URLs, and HTTP redirects (`redirect: "manual"`).
+- `--timeout-ms` (`50..120000`, default `30000`) enforces a finite deadline covering response headers and body streaming.
+- Enforces the `2 MiB` cap early on declared `Content-Length` and independently on arrived decoded chunks, canceling the stream on overflow. Handles split multibyte UTF-8 sequences cleanly via whole-line fatal UTF-8 decoding after bounded buffering.
+- Publishes `--output` exclusively without overwriting existing paths or following symlinks: verifies destination with `lstat`, writes and `fsync`s a private random staging file (`O_CREAT | O_EXCL | O_NOFOLLOW` where supported, mode `0o600`) in the destination directory, atomically links via `link()`, and unlinks only the owned staging file in `finally`. On filesystems that disallow hard links or cross-device links (`EXDEV`/`EPERM`/`ENOSYS`/`EOPNOTSUPP`), staging is removed and the command fails closed.
+- **OS permission limitation:** POSIX filesystems enforce `0o600` owner-only bits; Windows/NTFS applies inherited directory ACLs rather than POSIX mode bits, and symlink creation/testing depends on OS privileges.
+- SHA-256 verification detects corruption or tampering and **does not authenticate the sender**.
 
 ## Performance & Schema Notes
 
 - Existing `AuditLog` index is `(organizationId, createdAt)` (`prisma/schema.prisma`). No schema or migration changes were made in this branch.
-- On a local 5,000-row PGlite synthetic fixture (`250` matching retention events interleaved with `4,750` unrelated rows and 5-way tied timestamps), keyset pagination completed in `61.4 ms` (page 1) and `39.5 ms` (page 2) with 5 SQL statements per call inside one read-only `RepeatableRead` snapshot.
+- On Linux CI native PostgreSQL 17.12 (`ba3d4f9a`), the 5,000-row synthetic fixture (`250` matching retention events interleaved with `4,750` unrelated rows and 5-way tied timestamps) paginated in `8 ms` / `6.6 ms` (Push `#759`) and `10.3 ms` / `9.9 ms` (PR `#760`).
 - **Recommended follow-up for Codex (out of scope here):** for very large multi-million-row audit histories, consider adding a composite index on `AuditLog ("organizationId", "action", "createdAt" DESC, "id" DESC)`.
 
 ## Remaining Gates (Not Closed by This Increment)

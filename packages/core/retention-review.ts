@@ -212,6 +212,156 @@ export function isPlainObject(
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+export function isValidNdjsonContentType(raw: string | null): boolean {
+  if (typeof raw !== "string") return false;
+  const parts = raw.split(";");
+  const mediaType = parts[0]?.trim().toLowerCase();
+  if (mediaType !== "application/x-ndjson") return false;
+  let seenCharset = false;
+  for (let i = 1; i < parts.length; i += 1) {
+    const param = parts[i]?.trim() ?? "";
+    if (!param) return false;
+    const eq = param.indexOf("=");
+    if (eq <= 0) return false;
+    const key = param.slice(0, eq).trim().toLowerCase();
+    let val = param.slice(eq + 1).trim();
+    if (val.startsWith('"') && val.endsWith('"') && val.length >= 2) {
+      val = val.slice(1, -1);
+    }
+    if (key !== "charset" || seenCharset) return false;
+    if (val.toLowerCase() !== "utf-8") return false;
+    seenCharset = true;
+  }
+  return true;
+}
+
+export const ALLOWED_MANIFEST_KEYS = new Set([
+  "type",
+  "format",
+  "schemaVersion",
+  "organizationId",
+  "observedAt",
+  "filters",
+  "maxHistoryRows",
+  "automatedSchedulingActive",
+  "includesRawAuditDetails",
+  "deletesStoredObjects",
+  "readOnly",
+]);
+export const ALLOWED_MANIFEST_FILTER_KEYS = new Set([
+  "action",
+  "startDate",
+  "endDate",
+  "reviewIntervalDays",
+]);
+export const ALLOWED_STATUS_KEYS = new Set([
+  "organizationId",
+  "observedAt",
+  "readOnly",
+  "automatedSchedulingActive",
+  "legalHold",
+  "categories",
+  "archivedAssets",
+  "dbTrackedStorage",
+  "latestRetentionPrune",
+  "latestAssetReconcile",
+  "hasLegacyAssetReconcileHistory",
+  "reviewSchedule",
+  "disclosures",
+]);
+export const ALLOWED_LEGAL_HOLD_KEYS = new Set([
+  "state",
+  "active",
+  "blocksDestructiveCleanup",
+  "latestEventAction",
+  "latestEventAt",
+  "hasCaseReference",
+]);
+export const ALLOWED_CATEGORIES_KEYS = new Set([
+  "expiredInvitations",
+  "invalidatedIntents",
+  "canceledSchedules",
+  "staleRenders",
+]);
+export const ALLOWED_CATEGORY_KEYS = new Set([
+  "totalCount",
+  "batchEligibleCount",
+  "batchLimit",
+  "hasMoreThanBatch",
+]);
+export const ALLOWED_STALE_RENDER_CATEGORY_KEYS = new Set([
+  "totalCount",
+  "batchEligibleCount",
+  "batchLimit",
+  "hasMoreThanBatch",
+  "thresholdHours",
+  "excludesRowsWithPrivateObjects",
+]);
+export const ALLOWED_ARCHIVED_ASSETS_KEYS = new Set([
+  "totalCandidates",
+  "totalEstimatedBytes",
+  "batchCandidates",
+  "batchEstimatedBytes",
+  "batchLimit",
+  "hasMoreThanBatch",
+  "removesStoredObjects",
+  "storageReclamationNote",
+]);
+export const ALLOWED_DB_STORAGE_KEYS = new Set([
+  "assetsCount",
+  "assetBytes",
+  "renderOutputBytes",
+  "renderSegmentBytes",
+]);
+export const ALLOWED_REVIEW_SCHEDULE_KEYS = new Set([
+  "configured",
+  "reviewIntervalDays",
+  "dueStatus",
+  "nextReviewDueAt",
+  "lastCleanupAt",
+  "basis",
+  "automatedSchedulingActive",
+]);
+export const ALLOWED_HISTORY_EVENT_KEYS = new Set([
+  "id",
+  "organizationId",
+  "action",
+  "variant",
+  "createdAt",
+  "actorStatus",
+  "dataQuality",
+  "counts",
+  "reconciliationScope",
+  "prunedCount",
+  "estimatedBytes",
+  "removesStoredObjects",
+  "hasCaseReference",
+  "hasPriorHoldReference",
+]);
+export const ALLOWED_COUNTS_KEYS = new Set([
+  "expiredInvitations",
+  "invalidatedIntents",
+  "canceledSchedules",
+  "staleRenders",
+  "total",
+]);
+export const ALLOWED_COMPLETE_DATA_KEYS = new Set([
+  "count",
+  "truncated",
+  "totalMatchingCount",
+  "sha256",
+]);
+
+export function hasOnlyAllowedKeys(
+  obj: Record<string, unknown>,
+  allowed: Set<string>,
+): boolean {
+  for (const key of Object.keys(obj)) {
+    if (!allowed.has(key)) return false;
+  }
+  return true;
+}
+
 export function isRetentionAuditAction(
   value: unknown,
 ): value is RetentionAuditAction {

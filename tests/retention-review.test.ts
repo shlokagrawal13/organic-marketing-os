@@ -9,6 +9,7 @@ import {
   RETENTION_HISTORY_MAX_TAKE,
   computeRetentionReviewSchedule,
   findForbiddenRetentionFields,
+  isValidNdjsonContentType,
   parseRetentionHistoryQuery,
   parseRetentionIntervalDays,
   projectRetentionAuditEvent,
@@ -315,6 +316,7 @@ describe("retention review web helpers", () => {
         batchLimit: 100,
         hasMoreThanBatch: false,
         removesStoredObjects: false,
+        storageReclamationNote: "Database metadata only.",
       },
       dbTrackedStorage: {
         assetsCount: 0,
@@ -471,5 +473,68 @@ describe("retention review web helpers", () => {
         ),
       /filter/i,
     );
+
+    // Extra unapproved field with recomputed valid SHA-256 digest must be rejected by browser verifier (parity with CLI)
+    const extraManifest =
+      JSON.stringify({
+        type: "manifest",
+        format: "retention-review-ndjson",
+        schemaVersion: 1,
+        organizationId: orgId,
+        observedAt: "2026-12-28T00:00:00.000Z",
+        filters: { reviewIntervalDays: 30 },
+        maxHistoryRows: 200,
+        automatedSchedulingActive: false,
+        includesRawAuditDetails: false,
+        deletesStoredObjects: false,
+        readOnly: true,
+        unexpectedExtra: "sentinel",
+      }) + "\n";
+    const extraPrefix = extraManifest + status;
+    const extraSha = createHash("sha256").update(extraPrefix).digest("hex");
+    await assert.rejects(
+      () =>
+        verifyRetentionReportResponse(
+          new Response(
+            extraPrefix +
+              JSON.stringify({
+                type: "complete",
+                data: {
+                  count: 0,
+                  truncated: false,
+                  totalMatchingCount: 0,
+                  sha256: extraSha,
+                },
+              }) +
+              "\n",
+            { status: 200 },
+          ),
+          { organizationId: orgId, filters: { reviewIntervalDays: 30 } },
+        ),
+      /unapproved/i,
+    );
+
+    // Strict Content-Type validation parity with CLI
+    assert.equal(isValidNdjsonContentType("application/x-ndjson"), true);
+    assert.equal(
+      isValidNdjsonContentType('APPLICATION/X-NDJSON; Charset="utf-8"'),
+      true,
+    );
+    assert.equal(isValidNdjsonContentType("application/x-ndjson-extra"), false);
+    assert.equal(
+      isValidNdjsonContentType("application/x-ndjson; charset=latin1"),
+      false,
+    );
+    assert.equal(
+      isValidNdjsonContentType("application/x-ndjson; foo=bar"),
+      false,
+    );
+    assert.equal(
+      isValidNdjsonContentType(
+        "application/x-ndjson; charset=utf-8; charset=utf-8",
+      ),
+      false,
+    );
+    assert.equal(isValidNdjsonContentType("application/x-ndjson;"), false);
   });
 });

@@ -1,9 +1,23 @@
 import {
+  ALLOWED_ARCHIVED_ASSETS_KEYS,
+  ALLOWED_CATEGORIES_KEYS,
+  ALLOWED_CATEGORY_KEYS,
+  ALLOWED_COMPLETE_DATA_KEYS,
+  ALLOWED_COUNTS_KEYS,
+  ALLOWED_DB_STORAGE_KEYS,
+  ALLOWED_HISTORY_EVENT_KEYS,
+  ALLOWED_LEGAL_HOLD_KEYS,
+  ALLOWED_MANIFEST_FILTER_KEYS,
+  ALLOWED_MANIFEST_KEYS,
+  ALLOWED_REVIEW_SCHEDULE_KEYS,
+  ALLOWED_STALE_RENDER_CATEGORY_KEYS,
+  ALLOWED_STATUS_KEYS,
   MAX_RETENTION_REPORT_HISTORY_ROWS,
   MAX_RETENTION_REVIEW_INTERVAL_DAYS,
   RETENTION_HISTORY_DEFAULT_TAKE,
   RETENTION_REPORT_MAX_BYTES,
   findForbiddenRetentionFields,
+  hasOnlyAllowedKeys,
   isPlainObject,
   isRetentionAuditAction,
   type RetentionHistoryEvent,
@@ -187,8 +201,12 @@ function assertNoForbiddenFields(value: unknown, context: string): void {
   }
 }
 
-function assertCategorySummary(value: unknown, label: string): void {
-  if (!isPlainObject(value)) {
+function assertCategorySummary(
+  value: unknown,
+  label: string,
+  allowedKeys: Set<string> = ALLOWED_CATEGORY_KEYS,
+): void {
+  if (!isPlainObject(value) || !hasOnlyAllowedKeys(value, allowedKeys)) {
     throw new Error(`Invalid ${label} summary.`);
   }
   if (
@@ -210,7 +228,12 @@ function isValidHistoryEvent(
   event: unknown,
   expectedOrgId: string,
 ): event is RetentionHistoryEvent {
-  if (!isPlainObject(event)) return false;
+  if (
+    !isPlainObject(event) ||
+    !hasOnlyAllowedKeys(event, ALLOWED_HISTORY_EVENT_KEYS)
+  ) {
+    return false;
+  }
   if (typeof event.id !== "string" || !event.id.trim()) return false;
   if (event.organizationId !== expectedOrgId) return false;
   if (!isRetentionAuditAction(event.action)) return false;
@@ -231,7 +254,12 @@ function isValidHistoryEvent(
   if (!isNullableNonNegativeInt(event.prunedCount)) return false;
   if (!isNullableNonNegativeInt(event.estimatedBytes)) return false;
   if (event.counts !== null) {
-    if (!isPlainObject(event.counts)) return false;
+    if (
+      !isPlainObject(event.counts) ||
+      !hasOnlyAllowedKeys(event.counts, ALLOWED_COUNTS_KEYS)
+    ) {
+      return false;
+    }
     if (
       !isNullableNonNegativeInt(event.counts.expiredInvitations) ||
       !isNullableNonNegativeInt(event.counts.invalidatedIntents) ||
@@ -262,6 +290,9 @@ export function validateRetentionStatusResponse(
     throw new Error("Unexpected workspace response. Reload workspace health.");
   }
   assertNoForbiddenFields(raw, "Retention status");
+  if (!hasOnlyAllowedKeys(raw, ALLOWED_STATUS_KEYS)) {
+    throw new Error("Retention status rejected: unapproved field detected.");
+  }
   if (raw.readOnly !== true || raw.automatedSchedulingActive !== false) {
     throw new Error("Invalid retention review safety flags.");
   }
@@ -271,7 +302,10 @@ export function validateRetentionStatusResponse(
   ) {
     throw new Error("Invalid retention observation timestamp.");
   }
-  if (!isPlainObject(raw.legalHold)) {
+  if (
+    !isPlainObject(raw.legalHold) ||
+    !hasOnlyAllowedKeys(raw.legalHold, ALLOWED_LEGAL_HOLD_KEYS)
+  ) {
     throw new Error("Invalid legal hold projection.");
   }
   if (
@@ -280,20 +314,30 @@ export function validateRetentionStatusResponse(
   ) {
     throw new Error("Invalid legal hold state.");
   }
-  if (!isPlainObject(raw.categories)) {
+  if (
+    !isPlainObject(raw.categories) ||
+    !hasOnlyAllowedKeys(raw.categories, ALLOWED_CATEGORIES_KEYS)
+  ) {
     throw new Error("Invalid retention categories.");
   }
   assertCategorySummary(raw.categories.expiredInvitations, "invitations");
   assertCategorySummary(raw.categories.invalidatedIntents, "intents");
   assertCategorySummary(raw.categories.canceledSchedules, "schedules");
-  assertCategorySummary(raw.categories.staleRenders, "stale renders");
+  assertCategorySummary(
+    raw.categories.staleRenders,
+    "stale renders",
+    ALLOWED_STALE_RENDER_CATEGORY_KEYS,
+  );
   if (
     !isPlainObject(raw.categories.staleRenders) ||
     raw.categories.staleRenders.excludesRowsWithPrivateObjects !== true
   ) {
     throw new Error("Invalid stale render retention disclosure.");
   }
-  if (!isPlainObject(raw.archivedAssets)) {
+  if (
+    !isPlainObject(raw.archivedAssets) ||
+    !hasOnlyAllowedKeys(raw.archivedAssets, ALLOWED_ARCHIVED_ASSETS_KEYS)
+  ) {
     throw new Error("Invalid archived assets summary.");
   }
   if (
@@ -307,7 +351,26 @@ export function validateRetentionStatusResponse(
   ) {
     throw new Error("Invalid archived assets counts.");
   }
-  if (!isPlainObject(raw.reviewSchedule)) {
+  if (raw.dbTrackedStorage !== null) {
+    if (
+      !isPlainObject(raw.dbTrackedStorage) ||
+      !hasOnlyAllowedKeys(raw.dbTrackedStorage, ALLOWED_DB_STORAGE_KEYS)
+    ) {
+      throw new Error("Invalid storage metadata summary.");
+    }
+    if (
+      !isNonNegativeInt(raw.dbTrackedStorage.assetsCount) ||
+      !isNonNegativeInt(raw.dbTrackedStorage.assetBytes) ||
+      !isNonNegativeInt(raw.dbTrackedStorage.renderOutputBytes) ||
+      !isNonNegativeInt(raw.dbTrackedStorage.renderSegmentBytes)
+    ) {
+      throw new Error("Invalid storage metadata counts.");
+    }
+  }
+  if (
+    !isPlainObject(raw.reviewSchedule) ||
+    !hasOnlyAllowedKeys(raw.reviewSchedule, ALLOWED_REVIEW_SCHEDULE_KEYS)
+  ) {
     throw new Error("Invalid review schedule summary.");
   }
   if (
@@ -449,6 +512,12 @@ export async function verifyRetentionReportResponse(
             "Retention report rejected before saving: first record must be manifest.",
           );
         }
+        if (!hasOnlyAllowedKeys(record, ALLOWED_MANIFEST_KEYS)) {
+          throw new NdjsonValidationError(
+            "INVALID_MANIFEST",
+            "Retention report rejected before saving: unapproved manifest field.",
+          );
+        }
         if (
           record.format !== "retention-review-ndjson" ||
           record.schemaVersion !== 1 ||
@@ -477,10 +546,13 @@ export async function verifyRetentionReportResponse(
             "Retention report rejected before saving: invalid observation timestamp.",
           );
         }
-        if (!isPlainObject(record.filters)) {
+        if (
+          !isPlainObject(record.filters) ||
+          !hasOnlyAllowedKeys(record.filters, ALLOWED_MANIFEST_FILTER_KEYS)
+        ) {
           throw new NdjsonValidationError(
             "FILTER_MISMATCH",
-            "Retention report rejected before saving: missing filter metadata.",
+            "Retention report rejected before saving: invalid filter metadata.",
           );
         }
         const fAction =
@@ -513,10 +585,13 @@ export async function verifyRetentionReportResponse(
       }
 
       if (lineIndex === 1) {
-        if (record.type !== "status") {
+        if (
+          record.type !== "status" ||
+          !hasOnlyAllowedKeys(record, new Set(["type", "data"]))
+        ) {
           throw new NdjsonValidationError(
             "REORDERED_RECORD",
-            "Retention report rejected before saving: status record missing.",
+            "Retention report rejected before saving: status record invalid.",
           );
         }
         try {
@@ -532,6 +607,12 @@ export async function verifyRetentionReportResponse(
       }
 
       if (record.type === "historyEvent") {
+        if (!hasOnlyAllowedKeys(record, new Set(["type", "data"]))) {
+          throw new NdjsonValidationError(
+            "INVALID_ROW",
+            "Retention report rejected before saving: unapproved event wrapper field.",
+          );
+        }
         if (!manifestSeen || !statusSeen) {
           throw new NdjsonValidationError(
             "REORDERED_RECORD",
@@ -573,7 +654,11 @@ export async function verifyRetentionReportResponse(
             "Retention report rejected before saving: duplicate completion record.",
           );
         }
-        if (!isPlainObject(record.data)) {
+        if (
+          !hasOnlyAllowedKeys(record, new Set(["type", "data"])) ||
+          !isPlainObject(record.data) ||
+          !hasOnlyAllowedKeys(record.data, ALLOWED_COMPLETE_DATA_KEYS)
+        ) {
           throw new NdjsonValidationError(
             "INVALID_ROW",
             "Retention report rejected before saving: completion trailer invalid.",
