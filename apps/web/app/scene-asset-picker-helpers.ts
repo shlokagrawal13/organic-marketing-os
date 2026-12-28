@@ -204,6 +204,16 @@ export function validateSceneAssetLibraryPage(params: {
 } {
   const { raw, expectedOrgId, mode, kindFilter, skip } = params;
   const take = params.take ?? SCENE_PICKER_PAGE_SIZE;
+  if (
+    !Number.isInteger(skip) ||
+    !Number.isSafeInteger(skip) ||
+    skip < 0 ||
+    !Number.isInteger(take) ||
+    !Number.isSafeInteger(take) ||
+    take <= 0
+  ) {
+    throw new Error("Invalid workspace asset response received.");
+  }
   if (!isPlainObject(raw) || !Array.isArray(raw.items)) {
     throw new Error("Invalid workspace asset response received.");
   }
@@ -215,13 +225,9 @@ export function validateSceneAssetLibraryPage(params: {
   ) {
     throw new Error("Invalid workspace asset response received.");
   }
-  if (raw.items.length > take) {
-    throw new Error("Invalid workspace asset response received.");
-  }
-  if (raw.items.length > 0 && skip + raw.items.length > raw.total) {
-    throw new Error("Invalid workspace asset response received.");
-  }
-  if (skip === 0 && raw.items.length === 0 && raw.total > 0) {
+  const expectedLength =
+    skip >= raw.total ? 0 : Math.min(take, raw.total - skip);
+  if (raw.items.length !== expectedLength) {
     throw new Error("Invalid workspace asset response received.");
   }
 
@@ -238,7 +244,7 @@ export function validateSceneAssetLibraryPage(params: {
   return {
     items,
     total: raw.total,
-    pastEndAfterChange: skip > 0 && items.length === 0 && raw.total > 0,
+    pastEndAfterChange: skip > 0 && items.length === 0,
   };
 }
 

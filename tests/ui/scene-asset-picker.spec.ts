@@ -250,19 +250,120 @@ test("SceneAssetPicker: 24 recent audio + older images, audio-only empty state, 
   await expect(dialog.getByText("25 active matching asset(s)")).toBeVisible();
   await page.unroute(`**/workspaces/${org.id}/assets/*`);
 
-  // 9) Archive-between-pages (empty page with skip > 0, total > 0) exposes Go to page 1
+  // 9) Malformed empty/partial pages when skip < total MUST reject (never pastEndAfterChange!)
   await dialog.getByRole("button", { name: "Reload assets" }).click();
   await expect(dialog.getByText("25 active matching asset(s)")).toBeVisible();
+  for (const total of [25, 50]) {
+    await page.route(`**/workspaces/${org.id}/assets?*skip=24*`, async (r) => {
+      await r.fulfill({ status: 200, json: { items: [], total } });
+    });
+    await dialog.getByRole("button", { name: "Next", exact: true }).click();
+    const badPageAlert = dialog.getByRole("alert");
+    await expect(badPageAlert).toContainText(
+      /Invalid workspace asset response/i,
+    );
+    await expect(badPageAlert.getByRole("button")).toHaveCount(0);
+    await expect(
+      dialog.getByText(/Assets changed while browsing/i),
+    ).toHaveCount(0);
+    // Verified page 0 rows stay intact; keyboard Retry recovers cleanly & keeps focus in dialog
+    await expect(dialog.getByRole("button", { name: "Select" })).toHaveCount(
+      24,
+    );
+    await page.unroute(`**/workspaces/${org.id}/assets?*skip=24*`);
+    const retryBtn = dialog.getByRole("button", { name: "Retry" });
+    await retryBtn.focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog.getByText("Visual Asset 24")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Select" })).toHaveCount(1);
+    const focusInsideDialog = await dialog.evaluate((el) =>
+      el.contains(document.activeElement),
+    );
+    expect(focusInsideDialog).toBe(true);
+    await dialog.getByRole("button", { name: "Previous", exact: true }).click();
+    await expect(dialog.getByRole("button", { name: "Select" })).toHaveCount(
+      24,
+    );
+  }
+
+  // Malformed partial page on skip=0 (total=25, only 1 item) and duplicate IDs reject safely
+  await page.route(`**/workspaces/${org.id}/assets?*skip=0*`, async (r) => {
+    await r.fulfill({
+      status: 200,
+      json: {
+        total: 25,
+        items: [
+          {
+            id: randomUUID(),
+            organizationId: org.id,
+            name: "Partial Page Row",
+            kind: "IMAGE",
+            archivedAt: null,
+          },
+        ],
+      },
+    });
+  });
+  await dialog.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    /Invalid workspace asset response/i,
+  );
+  await page.unroute(`**/workspaces/${org.id}/assets?*skip=0*`);
+  await dialog.getByRole("button", { name: "Retry" }).click();
+  await expect(dialog.getByText("25 active matching asset(s)")).toBeVisible();
+
   await page.route(`**/workspaces/${org.id}/assets?*skip=24*`, async (r) => {
-    await r.fulfill({ status: 200, json: { items: [], total: 10 } });
+    const dupId = randomUUID();
+    await r.fulfill({
+      status: 200,
+      json: {
+        total: 26,
+        items: [
+          {
+            id: dupId,
+            organizationId: org.id,
+            name: "Dup A",
+            kind: "IMAGE",
+            archivedAt: null,
+          },
+          {
+            id: dupId,
+            organizationId: org.id,
+            name: "Dup B",
+            kind: "IMAGE",
+            archivedAt: null,
+          },
+        ],
+      },
+    });
   });
   await dialog.getByRole("button", { name: "Next", exact: true }).click();
-  await expect(
-    dialog.getByText(/Assets changed while browsing/i),
-  ).toBeVisible();
+  await expect(dialog.getByRole("alert")).toContainText(
+    /Invalid workspace asset response/i,
+  );
   await page.unroute(`**/workspaces/${org.id}/assets?*skip=24*`);
-  await dialog.getByRole("button", { name: "Go to page 1" }).click();
-  await expect(dialog.getByText("25 active matching asset(s)")).toBeVisible();
+  await dialog.getByRole("button", { name: "Retry" }).click();
+  await expect(dialog.getByText("Visual Asset 24")).toBeVisible();
+  await dialog.getByRole("button", { name: "Previous", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Select" })).toHaveCount(24);
+
+  // 9b) Legitimate archive-between-pages (total=10 and total=0 when skip=24) exposes Go to page 1
+  for (const archivedTotal of [10, 0]) {
+    await page.route(`**/workspaces/${org.id}/assets?*skip=24*`, async (r) => {
+      await r.fulfill({
+        status: 200,
+        json: { items: [], total: archivedTotal },
+      });
+    });
+    await dialog.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(
+      dialog.getByText(/Assets changed while browsing/i),
+    ).toBeVisible();
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+    await page.unroute(`**/workspaces/${org.id}/assets?*skip=24*`);
+    await dialog.getByRole("button", { name: "Go to page 1" }).click();
+    await expect(dialog.getByText("25 active matching asset(s)")).toBeVisible();
+  }
 
   // 10) Delayed stale response is ignored after rapid new query
   let releaseStale!: () => void;

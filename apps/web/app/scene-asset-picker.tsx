@@ -81,6 +81,9 @@ export function SceneAssetPicker({
   const libraryTabRef = useRef<HTMLButtonElement>(null);
   const reuseTabRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const resultsPanelRef = useRef<HTMLDivElement>(null);
+  const focusResultsPendingRef = useRef(false);
+  const prevScopeRef = useRef({ base, mode });
 
   const abortRef = useRef<AbortController | null>(null);
   const selectAbortRef = useRef<AbortController | null>(null);
@@ -400,9 +403,21 @@ export function SceneAssetPicker({
     }
   }, [open, restoreOpenerFocus]);
 
+  // Restore keyboard focus to the results panel after a retry/recovery button unmounts
+  useEffect(() => {
+    if (!open || loading || !focusResultsPendingRef.current) return;
+    focusResultsPendingRef.current = false;
+    queueMicrotask(() => {
+      if (resultsPanelRef.current?.isConnected) {
+        resultsPanelRef.current.focus();
+      }
+    });
+  }, [open, loading]);
+
   // Reset and reload cleanly whenever open/tab/workspace/mode/aspect changes
   useEffect(() => {
     if (!open) {
+      prevScopeRef.current = { base, mode };
       clearProtectedState();
       setTab("library");
       tabRef.current = "library";
@@ -411,6 +426,15 @@ export function SceneAssetPicker({
       setQueryInput("");
       setKindFilter("");
       setAppliedFilter({ q: "", kind: "" });
+      return;
+    }
+    const scopeChanged =
+      prevScopeRef.current.base !== base || prevScopeRef.current.mode !== mode;
+    prevScopeRef.current = { base, mode };
+    if (scopeChanged && tab !== "library") {
+      clearProtectedState();
+      setTab("library");
+      tabRef.current = "library";
       return;
     }
     const freshFilter: AppliedFilter = { q: "", kind: "" };
@@ -439,13 +463,6 @@ export function SceneAssetPicker({
     loadLibrary,
     loadReuse,
   ]);
-
-  // Reset active tab to library when workspace or mode changes while open
-  useEffect(() => {
-    if (!open) return;
-    setTab("library");
-    tabRef.current = "library";
-  }, [open, base, mode]);
 
   const handleSelectAsset = useCallback(
     async (assetId: string) => {
@@ -708,9 +725,10 @@ export function SceneAssetPicker({
                   type="button"
                   className="button secondary"
                   disabled={loading}
-                  onClick={() =>
-                    void loadLibrary(failedAction.skip, failedAction.filter)
-                  }
+                  onClick={() => {
+                    focusResultsPendingRef.current = true;
+                    void loadLibrary(failedAction.skip, failedAction.filter);
+                  }}
                 >
                   Retry
                 </button>
@@ -721,9 +739,10 @@ export function SceneAssetPicker({
                     type="button"
                     className="button secondary"
                     disabled={loading}
-                    onClick={() =>
-                      void loadReuse(failedAction.cursor, failedAction.filter)
-                    }
+                    onClick={() => {
+                      focusResultsPendingRef.current = true;
+                      void loadReuse(failedAction.cursor, failedAction.filter);
+                    }}
                   >
                     Retry
                   </button>
@@ -732,7 +751,10 @@ export function SceneAssetPicker({
                       type="button"
                       className="button secondary"
                       disabled={loading}
-                      onClick={() => void loadReuse(null, failedAction.filter)}
+                      onClick={() => {
+                        focusResultsPendingRef.current = true;
+                        void loadReuse(null, failedAction.filter);
+                      }}
                     >
                       Start fresh search
                     </button>
@@ -744,7 +766,10 @@ export function SceneAssetPicker({
                   type="button"
                   className="button secondary"
                   disabled={selectingId !== null}
-                  onClick={() => void handleSelectAsset(failedAction.assetId)}
+                  onClick={() => {
+                    focusResultsPendingRef.current = true;
+                    void handleSelectAsset(failedAction.assetId);
+                  }}
                 >
                   Retry selection
                 </button>
@@ -754,9 +779,25 @@ export function SceneAssetPicker({
                   type="button"
                   className="button secondary"
                   disabled={loading}
-                  onClick={() => void loadLibrary(0, appliedFilter)}
+                  onClick={() => {
+                    focusResultsPendingRef.current = true;
+                    void loadLibrary(0, appliedFilter);
+                  }}
                 >
                   Reload assets
+                </button>
+              )}
+              {!failedAction && tab === "reuse" && (
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={loading}
+                  onClick={() => {
+                    focusResultsPendingRef.current = true;
+                    void loadReuse(null, appliedFilter);
+                  }}
+                >
+                  Refresh recommendations
                 </button>
               )}
             </div>
@@ -772,9 +813,11 @@ export function SceneAssetPicker({
 
       {tab === "library" ? (
         <div
+          ref={resultsPanelRef}
           id={libraryPanelId}
           role="tabpanel"
           aria-labelledby={libraryTabId}
+          tabIndex={-1}
           aria-busy={loading || selectingId !== null ? "true" : "false"}
         >
           <div className={styles.grid}>
@@ -837,7 +880,10 @@ export function SceneAssetPicker({
                 <button
                   type="button"
                   className="button secondary"
-                  onClick={() => void loadLibrary(0, appliedFilter)}
+                  onClick={() => {
+                    focusResultsPendingRef.current = true;
+                    void loadLibrary(0, appliedFilter);
+                  }}
                 >
                   Go to page 1
                 </button>
@@ -888,9 +934,11 @@ export function SceneAssetPicker({
         </div>
       ) : (
         <div
+          ref={resultsPanelRef}
           id={reusePanelId}
           role="tabpanel"
           aria-labelledby={reuseTabId}
+          tabIndex={-1}
           aria-busy={loading || selectingId !== null ? "true" : "false"}
         >
           {reuseResult && (
