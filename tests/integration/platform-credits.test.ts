@@ -299,6 +299,12 @@ test("PLATFORM-CREDITS-01A HTTP: guards unverified/tenant callers, supports cros
   );
   assert.equal(queueRes.status, 200);
   assert.equal(queueRes.json.readOnly, true);
+  assert.deepEqual(queueRes.json.appliedFilters, {
+    organizationId: org.id,
+    state: "REVIEW",
+    onlyResolvable: true,
+    take: 25,
+  });
   assert.equal(queueRes.json.items.length, 1);
   assert.equal(queueRes.json.items[0].id, reviewReservation.id);
   assert.equal(queueRes.json.items[0].resolvable, true);
@@ -362,6 +368,12 @@ test("PLATFORM-CREDITS-01A HTTP: guards unverified/tenant callers, supports cros
     `/platform/credits/entries?organizationId=${org.id}&kind=CONSUME&source=ai`,
   );
   assert.equal(entriesRes.status, 200);
+  assert.deepEqual(entriesRes.json.appliedFilters, {
+    organizationId: org.id,
+    kind: "CONSUME",
+    source: "ai",
+    take: 25,
+  });
   assert.equal(entriesRes.json.summary.totalEntriesInScope, 1);
   assert.equal(entriesRes.json.items[0].kind, "CONSUME");
   assert.equal(entriesRes.json.items[0].source, "ai");

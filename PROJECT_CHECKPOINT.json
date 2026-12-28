@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "admin-credit-detail-20261228",
-  "savedAtUtc": "2026-12-28T01:24:25.221Z",
+  "checkpointRevision": "admin-credit-lists-20261228",
+  "savedAtUtc": "2026-12-28T01:58:31.184Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "ADMIN-CREDIT-DETAIL",
+  "activeTaskId": "ADMIN-CREDIT-LISTS",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "ADMIN-CREDIT-DETAIL",
-  "nextAction": "Check the admin-credit-detail receipt. Review credit list summaries and applied filters. Check handoff for Generated Media PRs #89 and #91 and Growth #90. Leave #69 untouched.",
+  "nextTaskId": "ADMIN-CREDIT-LISTS",
+  "nextAction": "Check the admin-credit-lists receipt. Review Admin credit pagination during access changes and check Antigravity handoff for #89 through #93 before integration. Leave #69 untouched.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -103,11 +103,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin-credit-detail-evidence.json",
+    "docs/qa/admin-credit-lists-evidence.json",
     "docs/qa/verification-summary.json",
     "tests/integration/platform-credits.test.ts",
     "tests/platform-credit-review-ui.test.ts",
-    "tests/platform-credits.test.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
   "sourceOfTruth": {
@@ -6833,8 +6832,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "c83eea661424d59db91837ebd35d0bf5cccf324f",
-    "status": "RETENTION_88_VERIFIED_ADMIN_CREDIT_DETAIL_AWAITING_EXACT_CI",
+    "commit": "4644778914140f2a9d1171ff9634cdbd044d016d",
+    "status": "ADMIN_CREDIT_DETAIL_VERIFIED_ADMIN_CREDIT_LISTS_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6849,9 +6848,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for ADMIN-CREDIT-DETAIL. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for ADMIN-CREDIT-LISTS. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "c83eea661424d59db91837ebd35d0bf5cccf324f",
+    "lastLocalCheckpointCommit": "4644778914140f2a9d1171ff9634cdbd044d016d",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7158,7 +7157,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-CREDIT-DETAIL. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-CREDIT-LISTS. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7876,14 +7875,14 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "c83eea661424d59db91837ebd35d0bf5cccf324f",
+    "latestApplicationSourceCommit": "4644778914140f2a9d1171ff9634cdbd044d016d",
     "localBranch": "main",
     "publication": {
-      "taskId": "RETENTION-88",
-      "commit": "c83eea661424d59db91837ebd35d0bf5cccf324f",
-      "tree": "3ebada33d707ec3237761c2b1f2c8790071876e5",
-      "runId": 52197543187,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52197543187",
+      "taskId": "ADMIN-CREDIT-DETAIL",
+      "commit": "4644778914140f2a9d1171ff9634cdbd044d016d",
+      "tree": "0719e848282954533b3940a94df05af1e754939c",
+      "runId": 52202063629,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52202063629",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7897,15 +7896,15 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/retention-88-final-ci-receipt.json",
-      "sourcePackageSha256": "234767b8b86572ffcef02e1d78d274e6766421e1c717b2c4c0db9c060bbf0c56"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-detail-final-ci-receipt.json",
+      "sourcePackageSha256": "b622bfe974f1fb37b73046fb7520bc75e8139c6e06a6b31bd5a283187f580e39"
     },
     "latestPublication": {
-      "taskId": "RETENTION-88",
-      "commit": "c83eea661424d59db91837ebd35d0bf5cccf324f",
-      "tree": "3ebada33d707ec3237761c2b1f2c8790071876e5",
-      "runId": 52197543187,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52197543187",
+      "taskId": "ADMIN-CREDIT-DETAIL",
+      "commit": "4644778914140f2a9d1171ff9634cdbd044d016d",
+      "tree": "0719e848282954533b3940a94df05af1e754939c",
+      "runId": 52202063629,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52202063629",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7919,13 +7918,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/retention-88-final-ci-receipt.json",
-      "sourcePackageSha256": "234767b8b86572ffcef02e1d78d274e6766421e1c717b2c4c0db9c060bbf0c56"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-detail-final-ci-receipt.json",
+      "sourcePackageSha256": "b622bfe974f1fb37b73046fb7520bc75e8139c6e06a6b31bd5a283187f580e39"
     },
     "currentUploadGate": {
-      "taskId": "ADMIN-CREDIT-DETAIL",
+      "taskId": "ADMIN-CREDIT-LISTS",
       "status": "awaiting_exact_ci",
-      "baseCommit": "c83eea661424d59db91837ebd35d0bf5cccf324f",
+      "baseCommit": "4644778914140f2a9d1171ff9634cdbd044d016d",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7946,21 +7945,20 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin-credit-detail-evidence.json",
+        "docs/qa/admin-credit-lists-evidence.json",
         "docs/qa/verification-summary.json",
         "tests/integration/platform-credits.test.ts",
         "tests/platform-credit-review-ui.test.ts",
-        "tests/platform-credits.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/admin-credit-detail-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-credit-detail-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-detail-final-ci-receipt.json"
+      "evidence": "docs/qa/admin-credit-lists-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-credit-lists-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-lists-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "ADMIN-CREDIT-DETAIL",
+      "taskId": "ADMIN-CREDIT-LISTS",
       "status": "awaiting_exact_ci",
-      "baseCommit": "c83eea661424d59db91837ebd35d0bf5cccf324f",
+      "baseCommit": "4644778914140f2a9d1171ff9634cdbd044d016d",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7981,26 +7979,32 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin-credit-detail-evidence.json",
+        "docs/qa/admin-credit-lists-evidence.json",
         "docs/qa/verification-summary.json",
         "tests/integration/platform-credits.test.ts",
         "tests/platform-credit-review-ui.test.ts",
-        "tests/platform-credits.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/admin-credit-detail-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-credit-detail-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-detail-final-ci-receipt.json"
+      "evidence": "docs/qa/admin-credit-lists-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-credit-lists-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-lists-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "ADMIN-CREDIT-DETAIL",
+      "id": "ADMIN-CREDIT-LISTS",
       "state": "awaiting_exact_ci",
+      "title": "Verify Admin credit filters and summaries",
+      "nextAction": "Check the admin-credit-lists receipt. Review Admin credit pagination during access changes and check Antigravity handoff for #89 through #93 before integration. Leave #69 untouched.",
+      "currentEvidence": "docs/qa/admin-credit-lists-evidence.json"
+    },
+    {
+      "id": "ADMIN-CREDIT-DETAIL",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Validate Admin credit reservation details",
-      "nextAction": "Check the admin-credit-detail receipt. Review credit list summaries and applied filters. Check handoff for Generated Media PRs #89 and #91 and Growth #90. Leave #69 untouched.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/admin-credit-detail-evidence.json"
     },
     {
@@ -9692,6 +9696,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-28 ADMIN-CREDIT-LISTS. Admin credit pages read cursor ownership, totals and rows from one snapshot. The browser verifies applied filters even on empty results, reconciles queue and review counts, and checks complete ledger totals without treating later pages as the whole ledger.",
     "2026-12-28 ADMIN-CREDIT-DETAIL. Admin credit detail reads the reservation, ledger and resolution audits in one read-only snapshot. The API rejects linked work or usage from another workspace. The UI verifies nested workspace and reservation IDs, duplicate IDs, ledger sequence, source, amounts and settlement state before display.",
     "2026-12-28 RETENTION-88. Retention review adds read-only status, paged history, a verified NDJSON report and CLI. One SQL query computes batch and total archived bytes without loading names. Unsafe estimates fail instead of showing zero. Manual cleanup is unchanged. Policy approval, scheduling and private object deletion remain open.",
     "2026-12-28 BILLING-LEDGER-SCOPE. Credits validates the workspace, cursor, selected reservation state, row ordering and unique IDs before rendering ledger and hold pages. Invalid pages leave verified rows available. Denial clears billing data. Ledger writes and settlement are unchanged.",
@@ -10048,10 +10053,41 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/admin-credit-detail-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/admin-credit-lists-evidence.json",
   "latestStatus": {
-    "taskId": "ADMIN-CREDIT-DETAIL",
+    "taskId": "ADMIN-CREDIT-LISTS",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/platform-credits.ts",
+      "apps/web/app/platform-credit-model.ts",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/admin-credit-lists-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/integration/platform-credits.test.ts",
+      "tests/platform-credit-review-ui.test.ts",
+      "tests/ui/platform-operations.spec.ts"
+    ],
+    "nextAction": "Check the admin-credit-lists receipt. Review Admin credit pagination during access changes and check Antigravity handoff for #89 through #93 before integration. Leave #69 untouched."
+  },
+  "previousLatestStatus": {
+    "taskId": "ADMIN-CREDIT-DETAIL",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10079,50 +10115,11 @@
       "tests/platform-credits.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Check the admin-credit-detail receipt. Review credit list summaries and applied filters. Check handoff for Generated Media PRs #89 and #91 and Growth #90. Leave #69 untouched."
-  },
-  "previousLatestStatus": {
-    "taskId": "RETENTION-88",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/operations.ts",
-      "apps/api/src/retention-review.ts",
-      "apps/web/app/operations-governance-panel.tsx",
-      "apps/web/app/retention-review-helpers.ts",
-      "apps/web/app/retention-review-panel.tsx",
-      "apps/web/app/retention-review.module.css",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/RETENTION_REVIEW.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/retention-88-evidence.json",
-      "docs/qa/retention-review-evidence.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/retention-review.ts",
-      "scripts/retention-review-report.mjs",
-      "tests/integration/retention-review.test.ts",
-      "tests/retention-review-cli.test.ts",
-      "tests/retention-review.test.ts",
-      "tests/ui/retention-review.spec.ts"
-    ],
-    "nextAction": "Closed by #774",
-    "commit": "c83eea661424d59db91837ebd35d0bf5cccf324f",
-    "tree": "3ebada33d707ec3237761c2b1f2c8790071876e5",
-    "runId": 52197543187,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52197543187",
+    "nextAction": "Closed by #775",
+    "commit": "4644778914140f2a9d1171ff9634cdbd044d016d",
+    "tree": "0719e848282954533b3940a94df05af1e754939c",
+    "runId": 52202063629,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52202063629",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
@@ -10135,12 +10132,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/retention-88-final-ci-receipt.json",
-    "sourcePackageSha256": "234767b8b86572ffcef02e1d78d274e6766421e1c717b2c4c0db9c060bbf0c56"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-detail-final-ci-receipt.json",
+    "sourcePackageSha256": "b622bfe974f1fb37b73046fb7520bc75e8139c6e06a6b31bd5a283187f580e39"
   },
   "activeTask": {
-    "id": "ADMIN-CREDIT-DETAIL",
-    "title": "Validate Admin credit reservation details",
+    "id": "ADMIN-CREDIT-LISTS",
+    "title": "Verify Admin credit filters and summaries",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10154,9 +10151,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "ADMIN-CREDIT-DETAIL",
+    "taskId": "ADMIN-CREDIT-LISTS",
     "status": "awaiting_exact_ci",
-    "baseCommit": "c83eea661424d59db91837ebd35d0bf5cccf324f",
+    "baseCommit": "4644778914140f2a9d1171ff9634cdbd044d016d",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10177,16 +10174,15 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-credit-detail-evidence.json",
+      "docs/qa/admin-credit-lists-evidence.json",
       "docs/qa/verification-summary.json",
       "tests/integration/platform-credits.test.ts",
       "tests/platform-credit-review-ui.test.ts",
-      "tests/platform-credits.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/admin-credit-detail-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-credit-detail-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-detail-final-ci-receipt.json"
+    "evidence": "docs/qa/admin-credit-lists-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-credit-lists-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-lists-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10817,11 +10813,11 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "regression": "The original parser accepted foreign history. Tests cover malformed rows, mismatched AI usage and browser rejection followed by successful read-only retry.",
+    "regression": "Before the fix both unit cases accepted contradictory summaries. A browser regression rejects a wrong-workspace empty ledger and recovers on manual retry.",
     "schemaVersion": 1,
-    "taskId": "ADMIN-CREDIT-DETAIL",
+    "taskId": "ADMIN-CREDIT-LISTS",
     "status": "awaiting_exact_ci",
-    "baseCommit": "c83eea661424d59db91837ebd35d0bf5cccf324f",
+    "baseCommit": "4644778914140f2a9d1171ff9634cdbd044d016d",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10842,18 +10838,17 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-credit-detail-evidence.json",
+      "docs/qa/admin-credit-lists-evidence.json",
       "docs/qa/verification-summary.json",
       "tests/integration/platform-credits.test.ts",
       "tests/platform-credit-review-ui.test.ts",
-      "tests/platform-credits.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/admin-credit-detail-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-credit-detail-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-detail-final-ci-receipt.json",
-    "title": "Validate Admin credit reservation details",
-    "scope": "Admin credit detail reads the reservation, ledger and resolution audits in one read-only snapshot. The API rejects linked work or usage from another workspace. The UI verifies nested workspace and reservation IDs, duplicate IDs, ledger sequence, source, amounts and settlement state before display.",
+    "evidence": "docs/qa/admin-credit-lists-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-credit-lists-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-lists-final-ci-receipt.json",
+    "title": "Verify Admin credit filters and summaries",
+    "scope": "Admin credit pages read cursor ownership, totals and rows from one snapshot. The browser verifies applied filters even on empty results, reconciles queue and review counts, and checks complete ledger totals without treating later pages as the whole ledger.",
     "recordedLocalDate": "2026-12-28",
     "local": {
       "apiBuild": true,
@@ -10882,14 +10877,14 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the admin-credit-detail receipt. Review credit list summaries and applied filters. Check handoff for Generated Media PRs #89 and #91 and Growth #90. Leave #69 untouched.",
+    "nextAction": "Check the admin-credit-lists receipt. Review Admin credit pagination during access changes and check Antigravity handoff for #89 through #93 before integration. Leave #69 untouched.",
     "prior": [
       {
-        "taskId": "RETENTION-88",
-        "commit": "c83eea661424d59db91837ebd35d0bf5cccf324f",
-        "tree": "3ebada33d707ec3237761c2b1f2c8790071876e5",
-        "runId": 52197543187,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52197543187",
+        "taskId": "ADMIN-CREDIT-DETAIL",
+        "commit": "4644778914140f2a9d1171ff9634cdbd044d016d",
+        "tree": "0719e848282954533b3940a94df05af1e754939c",
+        "runId": 52202063629,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52202063629",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
@@ -10903,8 +10898,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/retention-88-final-ci-receipt.json",
-        "sourcePackageSha256": "234767b8b86572ffcef02e1d78d274e6766421e1c717b2c4c0db9c060bbf0c56"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-detail-final-ci-receipt.json",
+        "sourcePackageSha256": "b622bfe974f1fb37b73046fb7520bc75e8139c6e06a6b31bd5a283187f580e39"
       }
     ]
   },
@@ -24350,11 +24345,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin-credit-detail-evidence.json",
+    "docs/qa/admin-credit-lists-evidence.json",
     "docs/qa/verification-summary.json",
     "tests/integration/platform-credits.test.ts",
     "tests/platform-credit-review-ui.test.ts",
-    "tests/platform-credits.test.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
   "secondUx01bPublication": {
@@ -29228,7 +29222,7 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "ADMIN-CREDIT-DETAIL",
+    "taskId": "ADMIN-CREDIT-LISTS",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
@@ -29257,7 +29251,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/admin-credit-detail-evidence.json"
+    "evidence": "docs/qa/admin-credit-lists-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

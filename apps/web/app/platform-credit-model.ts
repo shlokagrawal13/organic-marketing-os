@@ -89,6 +89,13 @@ const reservation = z
       row.resolvable === (row.resolveBlockedReason === null) &&
       (!row.resolvable || row.state === "REVIEW"),
   );
+const scopeFields = {
+  organizationId: z.uuid().optional(),
+  startDate: time.optional(),
+  endDate: time.optional(),
+  cursor: z.uuid().optional(),
+  take: z.literal(20),
+};
 const page = {
   readOnly: z.literal(true),
   pagination: z
@@ -101,6 +108,11 @@ const page = {
 };
 export const reservations = z.object({
   ...page,
+  appliedFilters: z.strictObject({
+    ...scopeFields,
+    state: z.enum(PLATFORM_CREDIT_RESERVATION_STATES).optional(),
+    onlyResolvable: z.boolean().optional(),
+  }),
   items: reservation.array().max(20),
   queueSummary: z.object({
     totalReservations: count,
@@ -112,14 +124,99 @@ export const reservations = z.object({
 });
 export const ledger = z.object({
   ...page,
+  appliedFilters: z.strictObject({
+    ...scopeFields,
+    kind: z.enum(PLATFORM_CREDIT_ENTRY_KINDS).optional(),
+    source: z.enum(PLATFORM_CREDIT_ENTRY_SOURCES).optional(),
+  }),
   items: entry.extend(organization).array().max(20),
-  summary: z.object({ netAvailableDelta: z.int(), netReservedDelta: z.int() }),
+  summary: z.object({
+    totalEntriesInScope: count,
+    netAvailableDelta: z.int(),
+    netReservedDelta: z.int(),
+  }),
 });
 export function checkCreditPage<
   T extends z.infer<typeof ledger> | z.infer<typeof reservations>,
 >(data: T, filters: typeof creditDefaults, cursors: readonly string[]) {
   checkPlatformPage(data.items, data.pagination.nextCursor, cursors);
   const org = filters.organizationId.trim();
+  const applied = data.appliedFilters;
+  const { totalCount, hasMore } = data.pagination;
+  const size = data.items.length;
+  const complete = !cursors.length && !hasMore;
+  if (
+    applied.organizationId !== (org || undefined) ||
+    applied.startDate !==
+      (filters.start ? filters.start + "T00:00:00.000Z" : undefined) ||
+    applied.endDate !==
+      (filters.end ? filters.end + "T23:59:59.999Z" : undefined) ||
+    applied.cursor !== cursors.at(-1) ||
+    applied.take !== 20 ||
+    size > totalCount ||
+    (hasMore && (size !== 20 || size >= totalCount)) ||
+    (complete && size !== totalCount)
+  )
+    throw new Error("Unexpected credit page.");
+  if ("queueSummary" in data) {
+    const { state, onlyResolvable } = data.appliedFilters;
+    const q = data.queueSummary;
+    const expectedCount =
+      onlyResolvable === true
+        ? q.resolvableReviewCount
+        : onlyResolvable === false
+          ? q.blockedReviewCount
+          : state
+            ? q.byState[state]
+            : q.totalReservations;
+    if (
+      state !== (filters.state || undefined) ||
+      onlyResolvable !==
+        (filters.state === "REVIEW" && filters.ready
+          ? filters.ready === "true"
+          : undefined) ||
+      expectedCount !== totalCount ||
+      Object.values(q.byState).reduce((a, b) => a + b, 0) !==
+        q.totalReservations ||
+      q.resolvableReviewCount + q.blockedReviewCount !== q.byState.REVIEW
+    )
+      throw new Error("Unexpected reservation counts.");
+    for (const key of PLATFORM_CREDIT_RESERVATION_STATES) {
+      const rows = data.items.filter((r) => r.state === key);
+      if (rows.length > q.byState[key])
+        throw new Error("Unexpected reservation count.");
+      if (key === "RESERVED" || key === "REVIEW") {
+        const visible = rows.reduce((sum, r) => sum + r.credits, 0);
+        const held = q.heldCreditsByState[key];
+        if (
+          visible > held ||
+          (rows.length === q.byState[key] && visible !== held)
+        )
+          throw new Error("Unexpected held credits.");
+      }
+    }
+    const review = data.items.filter((r) => r.state === "REVIEW");
+    const ready = review.filter((r) => r.resolvable).length;
+    if (
+      ready > q.resolvableReviewCount ||
+      review.length - ready > q.blockedReviewCount
+    )
+      throw new Error("Unexpected review counts.");
+  } else {
+    const { kind, source } = data.appliedFilters;
+    const summary = data.summary;
+    if (
+      kind !== (filters.kind || undefined) ||
+      source !== (filters.source || undefined) ||
+      summary.totalEntriesInScope !== totalCount ||
+      (complete &&
+        (data.items.reduce((sum, r) => sum + r.availableDelta, 0) !==
+          summary.netAvailableDelta ||
+          data.items.reduce((sum, r) => sum + r.reservedDelta, 0) !==
+            summary.netReservedDelta))
+    )
+      throw new Error("Unexpected ledger summary.");
+  }
   for (const [index, row] of data.items.entries()) {
     const date = row.createdAt.slice(0, 10);
     if (

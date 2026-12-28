@@ -567,3 +567,7 @@ The CSV lists all seven categories, total references, measured references, missi
 ## Reservation detail integrity
 
 The detail endpoint reads the hold, matching ledger and resolution audits in a read-only repeatable-read transaction. A linked job, usage record or media generation from another organization prevents display. Each history row includes organizationId and reservationId. The client checks those IDs against the selected reservation and checks ledger order, source and deltas. A rejected response offers a fresh read. No balance or history is changed.
+
+## Credit list summaries
+
+Each reservation or ledger page includes appliedFilters from the validated query. The API reads the organization, cursor, totals and rows in one read-only repeatable-read transaction per request. A new page can reflect later activity. Queue counts include all states for the selected organization and UTC range. State and review readiness narrow the list count. Ledger totals include every matching entry across pages. The browser reconciles net changes against rows only when the first page contains the entire result. Mismatches, including those on empty pages, offer a read-only retry.

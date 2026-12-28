@@ -223,9 +223,21 @@ function projectEntry(
 export class PlatformCreditsService {
   constructor(private db: Db) {}
 
-  private async ensureOrganizationExists(organizationId?: string) {
+  private readSnapshot<T>(read: (tx: Prisma.TransactionClient) => Promise<T>) {
+    return this.db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+        return read(tx);
+      },
+      { isolationLevel: "RepeatableRead" },
+    );
+  }
+  private async ensureOrganizationExists(
+    tx: Prisma.TransactionClient,
+    organizationId?: string,
+  ) {
     if (!organizationId) return;
-    const found = await this.db.organization.findUnique({
+    const found = await tx.organization.findUnique({
       where: { id: organizationId },
       select: { id: true },
     });
@@ -253,288 +265,304 @@ export class PlatformCreditsService {
 
   async listReservations(rawQuery: Record<string, unknown>) {
     const query = parse(platformCreditReservationsQuerySchema, rawQuery);
-    await this.ensureOrganizationExists(query.organizationId);
+    return this.readSnapshot(async (tx) => {
+      await this.ensureOrganizationExists(tx, query.organizationId);
 
-    const createdAt = buildCreditCreatedAtFilter(query);
-    const baseScopeWhere = {
-      ...(query.organizationId ? { organizationId: query.organizationId } : {}),
-      ...(createdAt ? { createdAt } : {}),
-    };
+      const createdAt = buildCreditCreatedAtFilter(query);
+      const baseScopeWhere = {
+        ...(query.organizationId
+          ? { organizationId: query.organizationId }
+          : {}),
+        ...(createdAt ? { createdAt } : {}),
+      };
 
-    const resolvableReviewWhere: Prisma.CreditReservationWhereInput = {
-      state: "REVIEW",
-      AND: [
-        {
-          OR: [
-            { job: { is: null } },
-            {
-              job: { is: { status: { notIn: ["QUEUED", "RUNNING"] } } },
-            },
-          ],
-        },
-        {
-          OR: [
-            { mediaGeneration: { is: null } },
-            {
-              mediaGeneration: {
-                is: {
-                  state: {
-                    notIn: ["QUEUED", "SUBMITTING", "PENDING", "OUTPUT_READY"],
+      const resolvableReviewWhere: Prisma.CreditReservationWhereInput = {
+        state: "REVIEW",
+        AND: [
+          {
+            OR: [
+              { job: { is: null } },
+              {
+                job: { is: { status: { notIn: ["QUEUED", "RUNNING"] } } },
+              },
+            ],
+          },
+          {
+            OR: [
+              { mediaGeneration: { is: null } },
+              {
+                mediaGeneration: {
+                  is: {
+                    state: {
+                      notIn: [
+                        "QUEUED",
+                        "SUBMITTING",
+                        "PENDING",
+                        "OUTPUT_READY",
+                      ],
+                    },
                   },
                 },
               },
-            },
-          ],
-        },
-      ],
-    };
-
-    const filters = [
-      ...(query.onlyResolvable === true
-        ? [resolvableReviewWhere]
-        : query.onlyResolvable === false
-          ? [{ NOT: resolvableReviewWhere }]
-          : []),
-      ...(query.state && query.onlyResolvable !== true
-        ? [{ state: query.state }]
-        : []),
-    ];
-
-    const listWhere = {
-      ...baseScopeWhere,
-      ...(filters.length ? { AND: filters } : {}),
-    };
-
-    const cursorOwned =
-      !query.cursor ||
-      (await this.db.creditReservation.findFirst({
-        where: { ...listWhere, id: query.cursor },
-        select: { id: true },
-      }));
-
-    const [stateGroups, resolvableReviewCount, totalCount, rows] =
-      await Promise.all([
-        this.db.creditReservation.groupBy({
-          by: ["state"],
-          where: baseScopeWhere,
-          _count: { _all: true },
-          _sum: { credits: true },
-        }),
-        this.db.creditReservation.count({
-          where: {
-            ...baseScopeWhere,
-            ...resolvableReviewWhere,
+            ],
           },
-        }),
-        this.db.creditReservation.count({ where: listWhere }),
-        cursorOwned
-          ? this.db.creditReservation.findMany({
-              where: listWhere,
-              orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-              take: query.take + 1,
-              ...(query.cursor
-                ? { cursor: { id: query.cursor }, skip: 1 }
-                : {}),
-              select: RESERVATION_LIST_SELECT,
-            })
-          : Promise.resolve([]),
-      ]);
+        ],
+      };
 
-    const byState: Record<PlatformCreditReservationState, number> = {
-      RESERVED: 0,
-      REVIEW: 0,
-      SETTLED: 0,
-      RELEASED: 0,
-    };
-    const heldCreditsByState: Record<"RESERVED" | "REVIEW", number> = {
-      RESERVED: 0,
-      REVIEW: 0,
-    };
-    let totalReservations = 0;
+      const filters = [
+        ...(query.onlyResolvable === true
+          ? [resolvableReviewWhere]
+          : query.onlyResolvable === false
+            ? [{ NOT: resolvableReviewWhere }]
+            : []),
+        ...(query.state && query.onlyResolvable !== true
+          ? [{ state: query.state }]
+          : []),
+      ];
 
-    for (const group of stateGroups) {
-      totalReservations += group._count._all;
-      if (
-        (PLATFORM_CREDIT_RESERVATION_STATES as readonly string[]).includes(
-          group.state,
-        )
-      ) {
-        byState[group.state as PlatformCreditReservationState] =
-          group._count._all;
-        if (group.state === "RESERVED" || group.state === "REVIEW") {
-          heldCreditsByState[group.state] = group._sum.credits ?? 0;
+      const listWhere = {
+        ...baseScopeWhere,
+        ...(filters.length ? { AND: filters } : {}),
+      };
+
+      const cursorOwned =
+        !query.cursor ||
+        (await tx.creditReservation.findFirst({
+          where: { ...listWhere, id: query.cursor },
+          select: { id: true },
+        }));
+
+      const [stateGroups, resolvableReviewCount, totalCount, rows] =
+        await Promise.all([
+          tx.creditReservation.groupBy({
+            by: ["state"],
+            where: baseScopeWhere,
+            _count: { _all: true },
+            _sum: { credits: true },
+          }),
+          tx.creditReservation.count({
+            where: {
+              ...baseScopeWhere,
+              ...resolvableReviewWhere,
+            },
+          }),
+          tx.creditReservation.count({ where: listWhere }),
+          cursorOwned
+            ? tx.creditReservation.findMany({
+                where: listWhere,
+                orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+                take: query.take + 1,
+                ...(query.cursor
+                  ? { cursor: { id: query.cursor }, skip: 1 }
+                  : {}),
+                select: RESERVATION_LIST_SELECT,
+              })
+            : Promise.resolve([]),
+        ]);
+
+      const byState: Record<PlatformCreditReservationState, number> = {
+        RESERVED: 0,
+        REVIEW: 0,
+        SETTLED: 0,
+        RELEASED: 0,
+      };
+      const heldCreditsByState: Record<"RESERVED" | "REVIEW", number> = {
+        RESERVED: 0,
+        REVIEW: 0,
+      };
+      let totalReservations = 0;
+
+      for (const group of stateGroups) {
+        totalReservations += group._count._all;
+        if (
+          (PLATFORM_CREDIT_RESERVATION_STATES as readonly string[]).includes(
+            group.state,
+          )
+        ) {
+          byState[group.state as PlatformCreditReservationState] =
+            group._count._all;
+          if (group.state === "RESERVED" || group.state === "REVIEW") {
+            heldCreditsByState[group.state] = group._sum.credits ?? 0;
+          }
         }
       }
-    }
 
-    return {
-      readOnly: true as const,
-      queueSummary: {
-        totalReservations,
-        byState,
-        heldCreditsByState,
-        resolvableReviewCount,
-        blockedReviewCount: Math.max(0, byState.REVIEW - resolvableReviewCount),
-      },
-      ...this.buildPaginatedResult(
-        query,
-        totalCount,
-        rows,
-        projectReservationSummary,
-      ),
-    };
+      return {
+        readOnly: true as const,
+        queueSummary: {
+          totalReservations,
+          byState,
+          heldCreditsByState,
+          resolvableReviewCount,
+          blockedReviewCount: Math.max(
+            0,
+            byState.REVIEW - resolvableReviewCount,
+          ),
+        },
+        appliedFilters: query,
+        ...this.buildPaginatedResult(
+          query,
+          totalCount,
+          rows,
+          projectReservationSummary,
+        ),
+      };
+    });
   }
 
   async getReservationDetail(id: string) {
     const validId = parse(idSchema, id);
-    return this.db.$transaction(
-      async (tx) => {
-        await tx.$executeRaw`SET TRANSACTION READ ONLY`;
-        const reservation = await tx.creditReservation.findUnique({
-          where: { id: validId },
-          select: RESERVATION_LIST_SELECT,
-        });
+    return this.readSnapshot(async (tx) => {
+      const reservation = await tx.creditReservation.findUnique({
+        where: { id: validId },
+        select: RESERVATION_LIST_SELECT,
+      });
 
-        if (!reservation) {
-          throw new NotFoundException("Reservation not found.");
-        }
+      if (!reservation) {
+        throw new NotFoundException("Reservation not found.");
+      }
 
-        const [entries, auditEvents] = await Promise.all([
-          tx.creditEntry.findMany({
-            where: {
-              organizationId: reservation.organizationId,
-              reference: reservation.reference,
-              operationKey: {
-                in: ["reserve:" + reservation.id, "settle:" + reservation.id],
-              },
+      const [entries, auditEvents] = await Promise.all([
+        tx.creditEntry.findMany({
+          where: {
+            organizationId: reservation.organizationId,
+            reference: reservation.reference,
+            operationKey: {
+              in: ["reserve:" + reservation.id, "settle:" + reservation.id],
             },
-            orderBy: [{ sequence: "asc" }, { id: "asc" }],
-            take: MAX_PLATFORM_CREDIT_DETAIL_ENTRIES,
-            select: { ...ENTRY_SELECT, organizationId: true },
-          }),
-          tx.auditLog.findMany({
-            where: {
-              organizationId: reservation.organizationId,
-              entityId: reservation.id,
-              action: "credits.review_resolved",
-            },
-            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-            take: MAX_PLATFORM_CREDIT_DETAIL_AUDITS,
-            select: {
-              id: true,
-              organizationId: true,
-              entityId: true,
-              action: true,
-              actorId: true,
-              createdAt: true,
-            },
-          }),
-        ]);
+          },
+          orderBy: [{ sequence: "asc" }, { id: "asc" }],
+          take: MAX_PLATFORM_CREDIT_DETAIL_ENTRIES,
+          select: { ...ENTRY_SELECT, organizationId: true },
+        }),
+        tx.auditLog.findMany({
+          where: {
+            organizationId: reservation.organizationId,
+            entityId: reservation.id,
+            action: "credits.review_resolved",
+          },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          take: MAX_PLATFORM_CREDIT_DETAIL_AUDITS,
+          select: {
+            id: true,
+            organizationId: true,
+            entityId: true,
+            action: true,
+            actorId: true,
+            createdAt: true,
+          },
+        }),
+      ]);
 
-        return {
-          readOnly: true as const,
-          reservation: projectReservationSummary(reservation),
-          ledgerEntries: entries.map((e) => ({
-            ...projectEntry(e),
-            organizationId: e.organizationId,
-            reservationId: reservation.id,
-          })),
-          resolutionAudits: auditEvents.map((audit) => ({
-            id: audit.id,
-            organizationId: audit.organizationId,
-            reservationId: audit.entityId,
-            action: audit.action,
-            actorId: audit.actorId ?? null,
-            createdAt: audit.createdAt.toISOString(),
-          })),
-        };
-      },
-      { isolationLevel: "RepeatableRead" },
-    );
+      return {
+        readOnly: true as const,
+        reservation: projectReservationSummary(reservation),
+        ledgerEntries: entries.map((e) => ({
+          ...projectEntry(e),
+          organizationId: e.organizationId,
+          reservationId: reservation.id,
+        })),
+        resolutionAudits: auditEvents.map((audit) => ({
+          id: audit.id,
+          organizationId: audit.organizationId,
+          reservationId: audit.entityId,
+          action: audit.action,
+          actorId: audit.actorId ?? null,
+          createdAt: audit.createdAt.toISOString(),
+        })),
+      };
+    });
   }
 
   async listEntries(rawQuery: Record<string, unknown>) {
     const query = parse(platformCreditEntriesQuerySchema, rawQuery);
-    await this.ensureOrganizationExists(query.organizationId);
+    return this.readSnapshot(async (tx) => {
+      await this.ensureOrganizationExists(tx, query.organizationId);
 
-    const createdAt = buildCreditCreatedAtFilter(query);
-    // Billing references can start with ai: or media:. Match the operation
-    // key first, just as classifyCreditEntrySource does for returned rows.
-    const grants = [
-      { operationKey: { startsWith: "admin:" } },
-      { operationKey: { startsWith: "billing:" } },
-    ];
-    const sourceWhere =
-      query.source === "admin" || query.source === "billing"
-        ? { operationKey: { startsWith: query.source + ":" } }
-        : query.source === "ai" || query.source === "media"
-          ? { NOT: grants, reference: { startsWith: query.source + ":" } }
-          : query.source === "other"
-            ? {
-                NOT: [
-                  ...grants,
-                  { reference: { startsWith: "ai:" } },
-                  { reference: { startsWith: "media:" } },
-                ],
-              }
-            : {};
+      const createdAt = buildCreditCreatedAtFilter(query);
+      // Billing references can start with ai: or media:. Match the operation
+      // key first, just as classifyCreditEntrySource does for returned rows.
+      const grants = [
+        { operationKey: { startsWith: "admin:" } },
+        { operationKey: { startsWith: "billing:" } },
+      ];
+      const sourceWhere =
+        query.source === "admin" || query.source === "billing"
+          ? { operationKey: { startsWith: query.source + ":" } }
+          : query.source === "ai" || query.source === "media"
+            ? { NOT: grants, reference: { startsWith: query.source + ":" } }
+            : query.source === "other"
+              ? {
+                  NOT: [
+                    ...grants,
+                    { reference: { startsWith: "ai:" } },
+                    { reference: { startsWith: "media:" } },
+                  ],
+                }
+              : {};
 
-    const where = {
-      ...(query.organizationId ? { organizationId: query.organizationId } : {}),
-      ...(query.kind ? { kind: query.kind } : {}),
-      ...(createdAt ? { createdAt } : {}),
-      ...sourceWhere,
-    };
+      const where = {
+        ...(query.organizationId
+          ? { organizationId: query.organizationId }
+          : {}),
+        ...(query.kind ? { kind: query.kind } : {}),
+        ...(createdAt ? { createdAt } : {}),
+        ...sourceWhere,
+      };
 
-    const cursorOwned =
-      !query.cursor ||
-      (await this.db.creditEntry.findFirst({
-        where: { ...where, id: query.cursor },
-        select: { id: true },
-      }));
+      const cursorOwned =
+        !query.cursor ||
+        (await tx.creditEntry.findFirst({
+          where: { ...where, id: query.cursor },
+          select: { id: true },
+        }));
 
-    const [aggregate, totalCount, rows] = await Promise.all([
-      this.db.creditEntry.aggregate({
-        where,
-        _sum: {
-          availableDelta: true,
-          reservedDelta: true,
-        },
-      }),
-      this.db.creditEntry.count({ where }),
-      cursorOwned
-        ? this.db.creditEntry.findMany({
-            where,
-            orderBy: [
-              { createdAt: "desc" },
-              { sequence: "desc" },
-              { id: "desc" },
-            ],
-            take: query.take + 1,
-            ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-            select: {
-              organizationId: true,
-              ...ENTRY_SELECT,
-              organization: {
-                select: { name: true },
+      const [aggregate, totalCount, rows] = await Promise.all([
+        tx.creditEntry.aggregate({
+          where,
+          _sum: {
+            availableDelta: true,
+            reservedDelta: true,
+          },
+        }),
+        tx.creditEntry.count({ where }),
+        cursorOwned
+          ? tx.creditEntry.findMany({
+              where,
+              orderBy: [
+                { createdAt: "desc" },
+                { sequence: "desc" },
+                { id: "desc" },
+              ],
+              take: query.take + 1,
+              ...(query.cursor
+                ? { cursor: { id: query.cursor }, skip: 1 }
+                : {}),
+              select: {
+                organizationId: true,
+                ...ENTRY_SELECT,
+                organization: {
+                  select: { name: true },
+                },
               },
-            },
-          })
-        : Promise.resolve([]),
-    ]);
+            })
+          : Promise.resolve([]),
+      ]);
 
-    return {
-      readOnly: true as const,
-      summary: {
-        totalEntriesInScope: totalCount,
-        netAvailableDelta: aggregate._sum.availableDelta ?? 0,
-        netReservedDelta: aggregate._sum.reservedDelta ?? 0,
-      },
-      ...this.buildPaginatedResult(query, totalCount, rows, (entry) => ({
-        ...projectEntry(entry),
-        organizationId: entry.organizationId,
-        organizationName: entry.organization.name,
-      })),
-    };
+      return {
+        readOnly: true as const,
+        summary: {
+          totalEntriesInScope: totalCount,
+          netAvailableDelta: aggregate._sum.availableDelta ?? 0,
+          netReservedDelta: aggregate._sum.reservedDelta ?? 0,
+        },
+        appliedFilters: query,
+        ...this.buildPaginatedResult(query, totalCount, rows, (entry) => ({
+          ...projectEntry(entry),
+          organizationId: entry.organizationId,
+          organizationName: entry.organization.name,
+        })),
+      };
+    });
   }
 }

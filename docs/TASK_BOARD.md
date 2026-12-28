@@ -1,3 +1,9 @@
+## ADMIN-CREDIT-LISTS - 2026-12-28
+
+Admin credit pages read cursor ownership, totals and rows from one snapshot. The browser verifies applied filters even on empty results, reconciles queue and review counts, and checks complete ledger totals without treating later pages as the whole ledger.
+
+Production builds, 10 focused tests, 1 HTTP test, 39 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin-credit-lists-evidence.json. ADMIN-CREDIT-DETAIL at 46447789 passed all 41 steps of #775 with a paired receipt. Check the admin-credit-lists receipt. Review Admin credit pagination during access changes and check Antigravity handoff for #89 through #93 before integration. Leave #69 untouched. Live providers, devices, deployment and full acceptance remain open.
+
 ## ADMIN-CREDIT-DETAIL - 2026-12-28
 
 Admin credit detail reads the reservation, ledger and resolution audits in one read-only snapshot. The API rejects linked work or usage from another workspace. The UI verifies nested workspace and reservation IDs, duplicate IDs, ledger sequence, source, amounts and settlement state before display.
@@ -1619,7 +1625,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-CREDIT-DETAIL | awaiting_exact_ci | Admin | Credit reservation detail | Check exact CI | docs/qa/admin-credit-detail-evidence.json |
+| ADMIN-CREDIT-LISTS | awaiting_exact_ci | Admin | Credit list summaries | Check exact CI | docs/qa/admin-credit-lists-evidence.json |
+| ADMIN-CREDIT-DETAIL | completed_published_exact_ci_verified_package_receipt_paired | Admin | Credit reservation detail | Closed by #775 | docs/qa/admin-credit-detail-evidence.json |
 | RETENTION-88 | completed_published_exact_ci_verified_package_receipt_paired | Data | Read-only retention review | Closed by #774 | docs/qa/retention-88-evidence.json |
 | BILLING-LEDGER-SCOPE | completed_published_exact_ci_verified_package_receipt_paired | Billing | Credit ledger and open reservations | Closed by #769 | docs/qa/billing-ledger-scope-evidence.json |
 | BILLING-INVOICE-SCOPE | completed_published_exact_ci_verified_package_receipt_paired | Billing | Workspace invoice history | Closed by #764 | docs/qa/billing-invoice-scope-evidence.json |

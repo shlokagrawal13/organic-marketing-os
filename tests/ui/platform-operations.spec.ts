@@ -1250,7 +1250,20 @@ suite(
     await page.getByLabel("Entry source").selectOption("billing");
     await expect(results).toContainText("ADJUSTMENT · billing");
     await expect(results).toContainText("Available -1 · Reserved 0");
+    await page.route(
+      "**/platform/credits/entries?**",
+      async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+        body.appliedFilters.organizationId = randomUUID();
+        await route.fulfill({ response, json: body });
+      },
+      { times: 1 },
+    );
     await page.getByLabel("Entry kind").selectOption("GRANT");
+    await expect(results.getByRole("alert")).toContainText("Could not load");
+    await expect(results).not.toContainText("No ledger entries");
+    await button(page, "Retry").click();
     await expect(results).toContainText("No ledger entries");
     await page.getByLabel("Credit view").selectOption("reservations");
     await expect(row).toBeVisible();

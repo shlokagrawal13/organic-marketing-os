@@ -190,6 +190,7 @@ test("credit details bind both identities, reject inconsistent readiness and dis
   );
   const reviews = reservations.parse({
     readOnly: true,
+    appliedFilters: { take: 20, state: "REVIEW", onlyResolvable: false },
     items: [reservation],
     pagination: { totalCount: 1, nextCursor: null, hasMore: false },
     queueSummary: {
@@ -210,6 +211,18 @@ test("credit details bind both identities, reject inconsistent readiness and dis
   assert.throws(() =>
     checkCreditPage(reviews, { ...creditDefaults, state: "SETTLED" }, []),
   );
+  for (const change of [
+    { totalReservations: 2 },
+    { blockedReviewCount: 0 },
+    { heldCreditsByState: { RESERVED: 0, REVIEW: 2 } },
+  ])
+    assert.throws(() =>
+      checkCreditPage(
+        { ...reviews, queueSummary: { ...reviews.queueSummary, ...change } },
+        { ...creditDefaults, ready: "false" },
+        [],
+      ),
+    );
   for (const change of [
     { id: randomUUID() },
     { organizationId: randomUUID() },
@@ -247,7 +260,17 @@ test("credit pages reject contradictory cursors and strip private entry fields",
   };
   const page = {
     readOnly: true,
-    summary: { netAvailableDelta: -2, netReservedDelta: 2 },
+    appliedFilters: {
+      take: 20,
+      organizationId: item.organizationId,
+      kind: item.kind,
+      source: item.source,
+    },
+    summary: {
+      totalEntriesInScope: 1,
+      netAvailableDelta: -2,
+      netReservedDelta: 2,
+    },
     pagination: { totalCount: 1, nextCursor: null, hasMore: false },
     items: [
       {
@@ -267,6 +290,56 @@ test("credit pages reject contradictory cursors and strip private entry fields",
     source: item.source,
   };
   assert.equal(checkCreditPage(parsed, filters, []), parsed);
+  for (const change of [
+    { totalEntriesInScope: 2 },
+    { netAvailableDelta: 0 },
+    { netReservedDelta: 3 },
+  ])
+    assert.throws(() =>
+      checkCreditPage(
+        { ...parsed, summary: { ...parsed.summary, ...change } },
+        filters,
+        [],
+      ),
+    );
+  const empty = {
+    ...parsed,
+    items: [],
+    pagination: { ...parsed.pagination, totalCount: 0 },
+    summary: {
+      totalEntriesInScope: 0,
+      netAvailableDelta: 0,
+      netReservedDelta: 0,
+    },
+  };
+  assert.equal(checkCreditPage(empty, filters, []), empty);
+  for (const change of [
+    { organizationId: randomUUID() },
+    { cursor: randomUUID() },
+    { take: 25 },
+    { startDate: item.createdAt },
+    { source: "billing" },
+  ])
+    assert.throws(() =>
+      checkCreditPage(
+        { ...empty, appliedFilters: { ...empty.appliedFilters, ...change } },
+        filters,
+        [],
+      ),
+    );
+  const cursor = randomUUID();
+  const later = {
+    ...parsed,
+    appliedFilters: { ...parsed.appliedFilters, cursor },
+    pagination: { ...parsed.pagination, totalCount: 21 },
+    summary: {
+      ...parsed.summary,
+      totalEntriesInScope: 21,
+      netAvailableDelta: 42,
+    },
+  };
+  assert.equal(checkCreditPage(later, filters, [cursor]), later);
+  assert.throws(() => checkCreditPage(later, filters, [randomUUID()]));
   for (const changes of [
     { organizationId: randomUUID() },
     { source: "ai" },

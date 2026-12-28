@@ -1,0 +1,91 @@
+{
+  "regression": "Before the fix both unit cases accepted contradictory summaries. A browser regression rejects a wrong-workspace empty ledger and recovers on manual retry.",
+  "schemaVersion": 1,
+  "taskId": "ADMIN-CREDIT-LISTS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "4644778914140f2a9d1171ff9634cdbd044d016d",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-credits.ts",
+    "apps/web/app/platform-credit-model.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin-credit-lists-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/integration/platform-credits.test.ts",
+    "tests/platform-credit-review-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/admin-credit-lists-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-credit-lists-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-lists-final-ci-receipt.json",
+  "title": "Verify Admin credit filters and summaries",
+  "scope": "Admin credit pages read cursor ownership, totals and rows from one snapshot. The browser verifies applied filters even on empty results, reconciles queue and review counts, and checks complete ledger totals without treating later pages as the whole ledger.",
+  "recordedLocalDate": "2026-12-28",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 10,
+    "httpPassed": 1,
+    "browserPassed": 39,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 39
+      }
+    ],
+    "httpSpecs": [
+      "platform-credits.test.ts"
+    ],
+    "unit": [
+      "platform-credit-review-ui.test.ts",
+      "platform-credits.test.ts",
+      "credit-history.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic credit history.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the admin-credit-lists receipt. Review Admin credit pagination during access changes and check Antigravity handoff for #89 through #93 before integration. Leave #69 untouched.",
+  "prior": [
+    {
+      "taskId": "ADMIN-CREDIT-DETAIL",
+      "commit": "4644778914140f2a9d1171ff9634cdbd044d016d",
+      "tree": "0719e848282954533b3940a94df05af1e754939c",
+      "runId": 52202063629,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52202063629",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 882,
+        "http": 153,
+        "browser": 342,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-detail-final-ci-receipt.json",
+      "sourcePackageSha256": "b622bfe974f1fb37b73046fb7520bc75e8139c6e06a6b31bd5a283187f580e39"
+    }
+  ]
+}
