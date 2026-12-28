@@ -106,6 +106,7 @@ test("reservation paging keeps results on temporary failure and clears them on d
   const org = await created.json();
   const path = `**/workspaces/${org.id}/credits`;
   const latest = {
+    organizationId: org.id,
     id: randomUUID(),
     state: "RESERVED",
     credits: 4,
@@ -114,6 +115,7 @@ test("reservation paging keeps results on temporary failure and clears them on d
   };
   const older = {
     ...latest,
+    createdAt: "2020-01-01T00:00:00.000Z",
     id: randomUUID(),
     state: "REVIEW",
     reference: "Earlier hold",
@@ -137,12 +139,34 @@ test("reservation paging keeps results on temporary failure and clears them on d
     if (!params.has("state")) {
       expect(params.get("before")).toBe(latest.id);
       if (++calls === 1) return route.fulfill({ status: 503, json: {} });
+      if (calls === 2)
+        return route.fulfill({
+          json: {
+            organizationId: org.id,
+            reservationBefore: latest.id,
+            reservationState: null,
+            reservations: [
+              {
+                ...older,
+                organizationId: randomUUID(),
+                reference: "FOREIGN_HOLD",
+              },
+            ],
+            nextReservationBefore: null,
+          },
+        });
     } else {
       expect(params.get("state")).toBe("REVIEW");
       expect(params.has("before")).toBe(false);
     }
     await route.fulfill({
-      json: { reservations: [older], nextReservationBefore: null },
+      json: {
+        organizationId: org.id,
+        reservationBefore: params.get("before"),
+        reservationState: params.get("state"),
+        reservations: [older],
+        nextReservationBefore: null,
+      },
     });
   });
   await page.goto("/");
@@ -155,6 +179,9 @@ test("reservation paging keeps results on temporary failure and clears them on d
   await more.click();
   await expect(page.getByText(/Could not load reservations/)).toBeVisible();
   await expect(page.getByText(/Current hold/)).toBeVisible();
+  await more.click();
+  await expect(page.getByText(/Could not load reservations/)).toBeVisible();
+  await expect(page.getByText("FOREIGN_HOLD", { exact: false })).toHaveCount(0);
   await more.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText(/Earlier hold/)).toBeVisible();
@@ -216,6 +243,8 @@ for (const kind of ["invoices", "entries"] as const) {
           }
         : {
             id,
+            organizationId,
+            sequence: id === firstId ? 51 : 1,
             kind: "GRANT",
             reason: label,
             availableDelta: 1,
@@ -231,9 +260,10 @@ for (const kind of ["invoices", "entries"] as const) {
           return route.fulfill({
             json: {
               organizationId,
-              cursor: null,
+              ...(invoice
+                ? { cursor: null, nextCursor: firstId }
+                : { before: null }),
               items: [row(firstId, "Recent record")],
-              nextCursor: invoice ? firstId : null,
               nextBefore: invoice ? date : 51,
             },
           });
@@ -253,13 +283,28 @@ for (const kind of ["invoices", "entries"] as const) {
               nextBefore: null,
             },
           });
-        if (urls.length === (invoice ? 3 : 2))
+        if (!invoice && urls.length === 2)
           return route.fulfill({
             json: {
               organizationId,
-              cursor: firstId,
+              before: 51,
+              items: [
+                {
+                  ...row(olderId, "FOREIGN_ENTRY"),
+                  organizationId: randomUUID(),
+                },
+              ],
+              nextBefore: null,
+            },
+          });
+        if (urls.length === 3)
+          return route.fulfill({
+            json: {
+              organizationId,
+              ...(invoice
+                ? { cursor: firstId, nextCursor: olderId }
+                : { before: 51 }),
               items: [row(olderId, "Older record")],
-              nextCursor: invoice ? olderId : null,
               nextBefore: invoice ? date : 1,
             },
           });
@@ -281,6 +326,13 @@ for (const kind of ["invoices", "entries"] as const) {
       page.getByText("Could not load older " + kind, { exact: false }),
     ).toBeVisible();
     await expect(page.getByText("Recent record")).toBeVisible();
+    if (!invoice) {
+      await more.click();
+      await expect(
+        page.getByText(/Could not load older entries/),
+      ).toBeVisible();
+      await expect(page.getByText(/FOREIGN_ENTRY/)).toHaveCount(0);
+    }
     if (invoice) {
       await more.click();
       await expect(
@@ -309,7 +361,7 @@ for (const kind of ["invoices", "entries"] as const) {
     expect(urls).toEqual([
       first,
       first,
-      ...(invoice ? [first] : []),
+      first,
       invoice ? "?cursor=" + olderId : "?before=1",
     ]);
   });
@@ -345,10 +397,15 @@ async function openCreditActions(page: import("@playwright/test").Page) {
   await page.route(root + "/credits", (route) =>
     route.fulfill({
       json: {
+        organizationId: org,
+        reservationBefore: null,
+        reservationState: null,
+        nextReservationBefore: null,
         available: 87,
         reserved: 5,
         reservations: [
           {
+            organizationId: org,
             id: reservation,
             reference: "Private review row",
             state: "REVIEW",
@@ -659,6 +716,10 @@ for (const action of ["Reservation", "Adjustment"] as const) {
     await page.route(root + "/credits", (route) =>
       route.fulfill({
         json: {
+          organizationId: org,
+          reservationBefore: null,
+          reservationState: null,
+          nextReservationBefore: null,
           available: isReview ? 89 : 90,
           reserved: isReview ? 0 : 5,
           reservations: [],

@@ -1,3 +1,9 @@
+## BILLING-LEDGER-SCOPE - 2026-12-28
+
+Credits validates the workspace, cursor, selected reservation state, row ordering and unique IDs before rendering ledger and hold pages. Invalid pages leave verified rows available. Denial clears billing data. Ledger writes and settlement are unchanged.
+
+Production builds, 19 focused tests, 4 HTTP tests, 15 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/billing-ledger-scope-evidence.json. BILLING-INVOICE-SCOPE at 36279961 passed all 41 steps of #764 with a paired receipt. Check the billing-ledger-scope receipt. Review retention PR #88 after the handoff. Keep Generated Media and Growth work separate. Review Admin credit detail scope. Live providers, devices, deployment and full acceptance remain open.
+
 ## BILLING-INVOICE-SCOPE - 2026-12-28
 
 Workspace invoice history checks workspace IDs, continuation markers and duplicate rows before display. Unsupported links are suppressed on list and detail reads. The browser checks destinations again before showing a link. Stored invoices and credits are unchanged.
@@ -1601,7 +1607,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| BILLING-INVOICE-SCOPE | awaiting_exact_ci | Billing | Workspace invoice history | Check exact CI | docs/qa/billing-invoice-scope-evidence.json |
+| BILLING-LEDGER-SCOPE | awaiting_exact_ci | Billing | Credit ledger and open reservations | Check exact CI | docs/qa/billing-ledger-scope-evidence.json |
+| BILLING-INVOICE-SCOPE | completed_published_exact_ci_verified_package_receipt_paired | Billing | Workspace invoice history | Closed by #764 | docs/qa/billing-invoice-scope-evidence.json |
 | ADMIN-CLOSING | completed_published_exact_ci_verified_package_receipt_paired | Admin | Subscription closing statuses | Closed by #761 | docs/qa/admin-closing-evidence.json |
 | VIDEO-STUDIO-87 | completed_published_exact_ci_verified_package_receipt_paired | Editor | Video Studio integration | Closed by #758 | docs/qa/video-studio-87-evidence.json |
 | MEDIA-INCIDENT | completed_published_exact_ci_verified_package_receipt_paired | Notifications | Uncertain media outcomes | Closed by #757 | docs/qa/media-incident-evidence.json |

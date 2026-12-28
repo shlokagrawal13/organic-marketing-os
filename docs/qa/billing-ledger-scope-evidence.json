@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "regression": "Initial ledger HTTP check failed on missing workspace ID. First browser pass rejected an invoice mock with a ledger field. Split mock page metadata by endpoint and all 15 browser cases passed with strict invoice validation intact.",
+  "taskId": "BILLING-LEDGER-SCOPE",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "362799611b0cd46945e2a31598875b2ee7e39cbf",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/credits.ts",
+    "apps/web/app/credit-history.ts",
+    "apps/web/app/credits-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/BILLING.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/billing-ledger-scope-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/credit-history.test.ts",
+    "tests/integration/billing-history.test.ts",
+    "tests/integration/credit-reservation-pages.test.ts",
+    "tests/ui/credits.spec.ts"
+  ],
+  "evidence": "docs/qa/billing-ledger-scope-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-ledger-scope-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-ledger-scope-final-ci-receipt.json",
+  "title": "Bind credit history and open reservations to workspace and page",
+  "scope": "Credits validates the workspace, cursor, selected reservation state, row ordering and unique IDs before rendering ledger and hold pages. Invalid pages leave verified rows available. Denial clears billing data. Ledger writes and settlement are unchanged.",
+  "recordedLocalDate": "2026-12-28",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 19,
+    "httpPassed": 4,
+    "browserPassed": 15,
+    "flows": [
+      {
+        "spec": "credits",
+        "http": 2,
+        "browser": 15
+      },
+      {
+        "spec": "credit-reservation-pages.test.ts",
+        "http": 1,
+        "browser": 0
+      },
+      {
+        "spec": "credits.test.ts",
+        "http": 1,
+        "browser": 0
+      }
+    ],
+    "httpSpecs": [
+      "billing-history.test.ts",
+      "credit-reservation-pages.test.ts",
+      "credits.test.ts"
+    ],
+    "unit": [
+      "credit-history.test.ts",
+      "invoice-history.test.ts",
+      "platform-credits.test.ts",
+      "platform-billing-ui.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing history.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the billing-ledger-scope receipt. Review retention PR #88 after the handoff. Keep Generated Media and Growth work separate. Review Admin credit detail scope.",
+  "prior": [
+    {
+      "taskId": "BILLING-INVOICE-SCOPE",
+      "commit": "362799611b0cd46945e2a31598875b2ee7e39cbf",
+      "tree": "c513b4e7e433f84e4f81f10d261b5b78cad52f5a",
+      "runId": 52189229734,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52189229734",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 868,
+        "http": 148,
+        "browser": 341,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-invoice-scope-final-ci-receipt.json",
+      "sourcePackageSha256": "0222f43df81007a474495583c78b4a7e6757e3f4c2744723035a830eb6913a84"
+    }
+  ]
+}

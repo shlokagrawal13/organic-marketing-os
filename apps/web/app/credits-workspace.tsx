@@ -5,6 +5,11 @@ import {
   readInvoicePage,
   type InvoiceRow,
 } from "../../../packages/core/invoice-history";
+import {
+  readLedger,
+  readHolds,
+  type CreditHistoryEntry,
+} from "./credit-history";
 import { api } from "./api-client";
 import AiCostBaselinePanel from "./ai-cost-baseline-panel";
 
@@ -26,7 +31,7 @@ export default function CreditsWorkspace({
   const portalKey = useRef<string | null>(null);
   const [data, setData] = useState<any>(null),
     [billing, setBilling] = useState<any>(null),
-    [entries, setEntries] = useState<any[]>([]),
+    [entries, setEntries] = useState<CreditHistoryEntry[]>([]),
     [next, setNext] = useState<number | null>(null),
     [invoices, setInvoices] = useState<InvoiceRow[]>([]),
     [invoiceCursor, setInvoiceCursor] = useState<string | null>(null),
@@ -105,11 +110,13 @@ export default function CreditsWorkspace({
           );
         if (request !== generation.current) return;
         const verified = readInvoicePage(invoiceHistory, organizationId);
+        const ledger = readLedger(history, organizationId);
+        const holds = readHolds(summary, organizationId);
         setReservationFilter("");
-        setData(summary);
+        setData({ ...summary, ...holds });
         setBilling(billingSummary);
-        setEntries(history.items);
-        setNext(history.nextBefore);
+        setEntries(ledger.items);
+        setNext(ledger.nextBefore);
         setInvoices(verified.items);
         setInvoiceCursor(verified.nextCursor);
         setSubmittedReviews({});
@@ -146,10 +153,17 @@ export default function CreditsWorkspace({
     setBusy(true);
     setReservationError("");
     try {
-      const page = await api(
+      const raw = await api(
         base + "/credits/reservations?" + params.toString(),
       );
       if (request !== generation.current) return;
+      const page = readHolds(
+        raw,
+        organizationId,
+        filter,
+        before,
+        before ? data.reservations : [],
+      );
       setReservationFilter(filter);
       setData({
         ...data,
@@ -260,8 +274,9 @@ export default function CreditsWorkspace({
         setInvoices((old) => [...old, ...verified.items]);
         setInvoiceCursor(verified.nextCursor);
       } else {
-        setEntries((old) => [...old, ...page.items]);
-        setNext(page.nextBefore);
+        const ledger = readLedger(page, organizationId, next, entries);
+        setEntries((old) => [...old, ...ledger.items]);
+        setNext(ledger.nextBefore);
       }
     } catch (e) {
       if (request === generation.current && !clearDenied(e)) {

@@ -138,8 +138,12 @@ test("credit history pages preserve sequence and hide ledger keys", async () => 
   );
   const first = await owner.call(path);
   assert.equal(first.status, 200);
+  assert.equal(first.body.organizationId, org.id);
+  assert.equal(first.body.before, null);
   assert.equal(first.body.nextBefore, 2);
   const last = await owner.call(path + "?before=2");
+  assert.equal(last.body.before, 2);
+  assert.equal(last.body.organizationId, org.id);
   assert.equal(last.body.nextBefore, null);
   const entries = [...first.body.items, ...last.body.items];
   assert.deepEqual(

@@ -106,3 +106,9 @@ A billing 503 previously masked a later credit history 403 and left both balance
 Invoice list responses include the authorized organizationId on the page and each item. The cursor echoes the requested invoice ID or null on the first page. nextCursor and nextBefore describe the last returned row when more records exist. The client rejects wrong scopes, inconsistent continuation markers, invalid rows and repeated IDs before updating the table. An invalid continuation leaves previously verified rows available for a read-only retry. Access denial clears billing data.
 
 Workspace list and detail reads suppress unsupported invoice destinations. The web client checks again before rendering links and sends no referrer. The current allowlist covers HTTPS on invoice.stripe.com, pay.stripe.com and files.stripe.com without credentials or custom ports. Other hosts require review before adding support. A missing hosted link can fall back to a validated PDF, then to the provider reference. These display checks do not modify provider events, stored invoices or credits.
+
+## Credit history and open reservations
+
+The workspace ledger echoes organizationId and the requested sequence in before. Open reservations include organizationId, reservationState and reservationBefore, including null values for the initial unfiltered summary. Existing page sizes and continuation fields are unchanged.
+
+Credits validates each page against the workspace, request position and selected state before displaying it. Ledger sequence numbers must decrease. Open holds use descending creation time with descending ID for ties. A hold that settles between reads can still anchor the next page. Duplicate IDs and inconsistent continuation markers invalidate the whole incoming page. Temporary failures leave the previous page available for retry. Access denial clears the protected view. These checks do not change ledger entries or settle holds.

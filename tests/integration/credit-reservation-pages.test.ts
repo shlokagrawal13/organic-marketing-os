@@ -50,6 +50,9 @@ test("open reservations have tenant-owned, stable, state-filtered pages", async 
   });
   const summary = await owner.call(path);
   assert.equal(summary.status, 200);
+  assert.equal(summary.body.organizationId, org.id);
+  assert.equal(summary.body.reservationBefore, null);
+  assert.equal(summary.body.reservationState, null);
   const expected = rows
     .map((r) => r.id)
     .sort()
@@ -60,6 +63,8 @@ test("open reservations have tenant-owned, stable, state-filtered pages", async 
   assert.equal(summary.body.nextReservationBefore, expected[99]);
   const page = await analyst.call(endpoint + "?before=" + expected[99]);
   assert.equal(page.status, 200);
+  assert.equal(page.body.organizationId, org.id);
+  assert.equal(page.body.reservationBefore, expected[99]);
   assert.deepEqual(ids(page.body), expected.slice(100));
   assert.equal(page.body.nextReservationBefore, null);
   const afterSettlement = await owner.call(endpoint + "?before=" + settled.id);
@@ -71,6 +76,8 @@ test("open reservations have tenant-owned, stable, state-filtered pages", async 
   const tail = await owner.call(
     endpoint + "?state=REVIEW&before=" + review.body.nextReservationBefore,
   );
+  assert.equal(tail.body.reservationState, "REVIEW");
+  assert.equal(tail.body.reservationBefore, review.body.nextReservationBefore);
   assert.deepEqual(
     [...ids(review.body), ...ids(tail.body)],
     expected.filter((id) => id !== rows[0].id),

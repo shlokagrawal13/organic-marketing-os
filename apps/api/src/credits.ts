@@ -147,6 +147,9 @@ class CreditController {
       take: 101,
     });
     return {
+      organizationId,
+      reservationBefore: before ?? null,
+      reservationState: state ?? null,
       reservations: rows.slice(0, 100),
       nextReservationBefore: rows.length > 100 ? rows[99].id : null,
     };
@@ -203,6 +206,8 @@ class CreditController {
       take: 51,
     });
     return {
+      organizationId: req.organizationId,
+      before: cursor ?? null,
       items: rows
         .slice(0, 50)
         .map(({ requestHash, operationKey, ...row }) => row),
