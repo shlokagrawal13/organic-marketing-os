@@ -605,7 +605,7 @@ function MonthlyHistory({
             displayed: serialize(raw),
           })}
         >
-          {({ months, displayed, peak, partial, comparison }) => (
+          {({ months, displayed, peak, partial, comparison, coverage }) => (
             <>
               <VerifiedExport
                 label="Export monthly CSV"
@@ -626,6 +626,28 @@ function MonthlyHistory({
                     {end.slice(0, 7)} is partial and excluded from the
                     comparison.
                   </strong>
+                )}
+              </p>
+              <p>
+                Across {months[0].day} to {end} UTC (including any partial
+                month), {coverage.included.toLocaleString("en-US")} of{" "}
+                {coverage.total.toLocaleString("en-US")} paid invoices
+                contribute to the {currency} total. Other currencies:{" "}
+                {coverage.other.toLocaleString("en-US")}. Incomplete:{" "}
+                {coverage.incomplete.toLocaleString("en-US")}.
+              </p>
+              <p>
+                {coverage.included ? (
+                  <>
+                    Recorded total: {coverage.amount.toLocaleString("en-US")}{" "}
+                    {currency} minor units across {coverage.monthsWithPayments}{" "}
+                    of {months.length} months. Average per included invoice:{" "}
+                    {coverage.average} minor units.
+                  </>
+                ) : coverage.total ? (
+                  "No paid invoices qualify for this currency."
+                ) : (
+                  "No paid invoices recorded in these months."
                 )}
               </p>
               <p>

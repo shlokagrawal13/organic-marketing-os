@@ -1650,6 +1650,12 @@ suite(
         monthly.getByRole("row", { name: /2014-05/ }).getByRole("cell"),
       ).toHaveText(["20", "20,900", "1", "0"]);
       await expect(history).toContainText("2014-05 is partial");
+      await expect(history).toContainText(
+        "Across 2013-06-01 to 2014-05-02 UTC (including any partial month), 20 of 21 paid invoices contribute to the USD total. Other currencies: 1. Incomplete: 0.",
+      );
+      await expect(history).toContainText(
+        "Recorded total: 20,900 USD minor units across 1 of 12 months. Average per included invoice: 1,045.00 minor units.",
+      );
       await expect(history).toContainText("2014-04 compared with 2014-03");
       await expect(history).toContainText("0 USD minor units and 0 invoices");
       await expect(

@@ -201,6 +201,15 @@ export function parseMonthlyPayments(raw: unknown, query: MonthlyQuery) {
   )
     throw Error("Unexpected payment history");
   validatePaymentTotals(months);
+  if (
+    !Number.isSafeInteger(
+      months.reduce(
+        (total, row) => total + row.invoices + row.other + row.incomplete,
+        0,
+      ),
+    )
+  )
+    throw Error("Monthly invoice count exceeds safe precision");
   return months;
 }
 
@@ -217,9 +226,25 @@ export function monthlyPaymentTrend(
   const index = months.length - (partial ? 2 : 1);
   const current = months[index];
   const previous = months[index - 1];
+  const {
+    amount,
+    invoices,
+    recordedDays: monthsWithPayments,
+  } = paidTotals(months);
+  const other = months.reduce((n, row) => n + row.other, 0);
+  const incomplete = months.reduce((n, row) => n + row.incomplete, 0);
   return {
     months,
     partial,
+    coverage: {
+      total: Number(invoices) + other + incomplete,
+      included: Number(invoices),
+      amount: Number(amount),
+      average: minorUnits(amount, invoices),
+      other,
+      incomplete,
+      monthsWithPayments,
+    },
     peak: Math.max(...months.map((row) => row.amount)),
     comparison:
       previous && current

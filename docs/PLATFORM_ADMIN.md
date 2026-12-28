@@ -603,3 +603,7 @@ This is recorded monthly list value. Discounts, tax, fees, refunds, collections 
 Activity → Cancellations → Show monthly prices reads GET /api/platform/overview/price-history?end=YYYY-MM-DD. It uses up to twelve UTC month ends, with the last month cut off at the selected end date. The start filter does not truncate this series. Each workspace contributes its last observed applied subscription state at each cutoff. An update at midnight belongs to the new day. All periods share one database statement.
 
 The screen lists newest first. The CSV lists oldest first with a separate UNPRICED count and blank amount each month. Each currency is independent. Differences can reflect new or canceled subscriptions, currency changes or missing prices. Do not interpret the difference as a change in collected revenue.
+
+### Monthly payment coverage
+
+The monthly history includes the partial final month in its totals. Only the comparison skips that month. Included invoices, other currencies and incomplete records account for all paid invoices in the displayed recording window. The average divides the total in the selected currency by its included invoice count, including zero amounts. An empty selection has no average. These amounts do not establish net revenue.

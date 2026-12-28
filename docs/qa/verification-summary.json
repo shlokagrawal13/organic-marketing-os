@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "ADMIN-PRICE-HISTORY",
+    "taskId": "ADMIN-MONTHLY-COVERAGE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-price-history-evidence.json",
-    "scope": "Admin Activity displays up to twelve monthly snapshots and exports verified currency totals with unpriced counts. One database query applies the same event history to every cutoff. Prices do not measure net MRR or collections.",
-    "nextAction": "Check the admin-price-history receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check monthly payment coverage and revenue evidence."
+    "evidence": "docs/qa/admin-monthly-coverage-evidence.json",
+    "scope": "Monthly payments count included invoices, other currencies and incomplete records over the displayed UTC window. The average uses all included invoices, including zero amounts. Partial months contribute to totals but stay outside month comparisons.",
+    "nextAction": "Check the admin-monthly-coverage receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review invoice recording dates and payment source quality against Admin reporting requirements."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,10 +841,10 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "ADMIN-PRICE-HISTORY",
+    "taskId": "ADMIN-MONTHLY-COVERAGE",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 48,
+    "unitPassed": 49,
     "httpPassed": 1,
     "browserPassed": 40,
     "flows": [
@@ -862,12 +862,12 @@
       "platform-admin.test.ts",
       "platform-activity-ui.test.ts"
     ],
-    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events.",
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events and invoices.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/admin-price-history-evidence.json"
+    "evidence": "docs/qa/admin-monthly-coverage-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7616,13 +7616,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/admin-price-history-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/admin-monthly-coverage-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "ADMIN-PRICE-HISTORY",
+    "taskId": "ADMIN-MONTHLY-COVERAGE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-price-history-evidence.json",
-    "scope": "Admin Activity displays up to twelve monthly snapshots and exports verified currency totals with unpriced counts. One database query applies the same event history to every cutoff. Prices do not measure net MRR or collections.",
-    "nextAction": "Check the admin-price-history receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check monthly payment coverage and revenue evidence."
+    "evidence": "docs/qa/admin-monthly-coverage-evidence.json",
+    "scope": "Monthly payments count included invoices, other currencies and incomplete records over the displayed UTC window. The average uses all included invoices, including zero amounts. Partial months contribute to totals but stay outside month comparisons.",
+    "nextAction": "Check the admin-monthly-coverage receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review invoice recording dates and payment source quality against Admin reporting requirements."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13321,13 +13321,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "ADMIN-PRICE-HISTORY",
+  "taskId": "ADMIN-MONTHLY-COVERAGE",
   "currentWork": {
-    "taskId": "ADMIN-PRICE-HISTORY",
+    "taskId": "ADMIN-MONTHLY-COVERAGE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-price-history-evidence.json",
-    "scope": "Admin Activity displays up to twelve monthly snapshots and exports verified currency totals with unpriced counts. One database query applies the same event history to every cutoff. Prices do not measure net MRR or collections.",
-    "nextAction": "Check the admin-price-history receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check monthly payment coverage and revenue evidence."
+    "evidence": "docs/qa/admin-monthly-coverage-evidence.json",
+    "scope": "Monthly payments count included invoices, other currencies and incomplete records over the displayed UTC window. The average uses all included invoices, including zero amounts. Partial months contribute to totals but stay outside month comparisons.",
+    "nextAction": "Check the admin-monthly-coverage receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review invoice recording dates and payment source quality against Admin reporting requirements."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13982,7 +13982,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused active price checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused monthly invoice coverage checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15280,10 +15280,10 @@
     }
   },
   "currentLocal": {
-    "taskId": "ADMIN-PRICE-HISTORY",
+    "taskId": "ADMIN-MONTHLY-COVERAGE",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 48,
+    "unitPassed": 49,
     "httpPassed": 1,
     "browserPassed": 40,
     "flows": [
@@ -15301,19 +15301,19 @@
       "platform-admin.test.ts",
       "platform-activity-ui.test.ts"
     ],
-    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events.",
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events and invoices.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/admin-price-history-evidence.json"
+    "evidence": "docs/qa/admin-monthly-coverage-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "ADMIN-PRICE-HISTORY",
+    "taskId": "ADMIN-MONTHLY-COVERAGE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-price-history-evidence.json",
-    "scope": "Admin Activity displays up to twelve monthly snapshots and exports verified currency totals with unpriced counts. One database query applies the same event history to every cutoff. Prices do not measure net MRR or collections.",
-    "nextAction": "Check the admin-price-history receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check monthly payment coverage and revenue evidence."
+    "evidence": "docs/qa/admin-monthly-coverage-evidence.json",
+    "scope": "Monthly payments count included invoices, other currencies and incomplete records over the displayed UTC window. The average uses all included invoices, including zero amounts. Partial months contribute to totals but stay outside month comparisons.",
+    "nextAction": "Check the admin-monthly-coverage receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review invoice recording dates and payment source quality against Admin reporting requirements."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

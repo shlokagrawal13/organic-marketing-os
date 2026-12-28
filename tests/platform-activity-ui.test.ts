@@ -1106,3 +1106,46 @@ test("monthly subscription prices use UTC month ends and one selected cutoff", (
     assert.throws(() => parsePriceHistory({ ...raw, months: invalid }, end));
   assert.throws(() => parsePriceHistory(raw, "2024-03-03"));
 });
+
+test("monthly coverage counts each paid invoice once and weights amounts across months", () => {
+  const query = { end: "0001-02-03", currency: "USD" };
+  const empty = { amount: 0, invoices: 0, other: 0, incomplete: 0 };
+  const trend = (first: typeof empty, last: typeof empty) =>
+    monthlyPaymentTrend(
+      {
+        ...query,
+        readOnly: true,
+        months: [
+          { day: "0001-01-01", ...first },
+          { day: "0001-02-01", ...last },
+        ],
+      },
+      query,
+    ).coverage;
+  assert.deepEqual(
+    trend(
+      { ...empty, invoices: 1, amount: 100, other: 2 },
+      { ...empty, invoices: 3, amount: 60, incomplete: 1 },
+    ),
+    {
+      total: 7,
+      included: 4,
+      amount: 160,
+      average: "40.00",
+      other: 2,
+      incomplete: 1,
+      monthsWithPayments: 2,
+    },
+  );
+  assert.equal(trend(empty, empty).average, "Unavailable");
+  assert.equal(trend(empty, { ...empty, other: 1 }).included, 0);
+  assert.equal(trend(empty, { ...empty, invoices: 1 }).average, "0.00");
+  assert.throws(
+    () =>
+      trend(
+        { ...empty, invoices: Number.MAX_SAFE_INTEGER },
+        { ...empty, other: 1 },
+      ),
+    /precision/,
+  );
+});
