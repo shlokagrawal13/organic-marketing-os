@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { RotateCcw } from "lucide-react";
-import { diffContentSnapshots } from "../../../packages/core/video-studio";
+import { buildRevisionScopeKey } from "./revision-comparison-helpers";
+import { RevisionComparisonView } from "./revision-comparison-view";
 import styles from "./revision-history-panel.module.css";
 
 type VersionEntry = {
@@ -29,6 +30,25 @@ export function RevisionHistoryPanel({
   dirty: boolean;
   onRestore: (version: number) => void;
 }) {
+  const scopeKey = useMemo(
+    () =>
+      buildRevisionScopeKey({
+        organizationId: currentItem?.organizationId,
+        itemId: currentItem?.id,
+        itemStatus: currentItem?.status,
+        currentRevision,
+        versionKeys: versions.map((v) => `${v.id}:${v.revision}`),
+      }),
+    [currentItem, currentRevision, versions],
+  );
+
+  // React-documented synchronous derived-state reset so workspace/item/revision
+  // replacement or mid-session edit-access loss clears stale comparisons and
+  // restore confirmations immediately without changing content-workspace.tsx.
+  const [trackedScope, setTrackedScope] = useState(() => ({
+    scopeKey,
+    editable,
+  }));
   const [inspectingVersion, setInspectingVersion] = useState<number | null>(
     null,
   );
@@ -36,18 +56,33 @@ export function RevisionHistoryPanel({
     null,
   );
 
+  if (
+    trackedScope.scopeKey !== scopeKey ||
+    (trackedScope.editable && !editable)
+  ) {
+    setTrackedScope({ scopeKey, editable });
+    if (inspectingVersion !== null) setInspectingVersion(null);
+    if (confirmingVersion !== null) setConfirmingVersion(null);
+  } else if (!trackedScope.editable && editable) {
+    setTrackedScope({ scopeKey, editable });
+  }
+
+  const effectiveInspecting =
+    trackedScope.scopeKey === scopeKey && !(trackedScope.editable && !editable)
+      ? inspectingVersion
+      : null;
+  const effectiveConfirming =
+    editable && !dirty && trackedScope.scopeKey === scopeKey
+      ? confirmingVersion
+      : null;
+
   const inspected = useMemo(
     () =>
-      inspectingVersion !== null
-        ? (versions.find((v) => v.revision === inspectingVersion) ?? null)
+      effectiveInspecting !== null
+        ? (versions.find((v) => v.revision === effectiveInspecting) ?? null)
         : null,
-    [inspectingVersion, versions],
+    [effectiveInspecting, versions],
   );
-
-  const diff = useMemo(() => {
-    if (!inspected) return null;
-    return diffContentSnapshots(inspected.snapshot || {}, currentItem || {});
-  }, [inspected, currentItem]);
 
   if (!versions.length) return null;
 
@@ -64,8 +99,8 @@ export function RevisionHistoryPanel({
       <div className={styles.list}>
         {versions.map((v) => {
           const isCurrent = v.revision === currentRevision;
-          const isOpen = inspectingVersion === v.revision;
-          const isConfirming = confirmingVersion === v.revision;
+          const isOpen = effectiveInspecting === v.revision;
+          const isConfirming = effectiveConfirming === v.revision;
           return (
             <div className={styles.row} key={v.id}>
               <div className={styles.rowTop}>
@@ -104,50 +139,15 @@ export function RevisionHistoryPanel({
                   )}
                 </div>
               </div>
-              {isOpen && inspected && diff && (
-                <div
-                  className={styles.diffPanel}
-                  aria-label={`Comparison for revision ${v.revision}`}
-                >
-                  <strong>
-                    {diff.totalChanges === 0
-                      ? "Identical to the current saved revision."
-                      : `${diff.totalChanges} difference${diff.totalChanges === 1 ? "" : "s"} vs current saved revision ${currentRevision}:`}
-                  </strong>
-                  {diff.fieldDiffs.length > 0 && (
-                    <ul className={styles.diffList}>
-                      {diff.fieldDiffs.map((f) => (
-                        <li key={f.field}>
-                          <b>{f.label}:</b> {f.before.slice(0, 80)} →{" "}
-                          {f.after.slice(0, 80)}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {diff.sceneDiffs.filter((s) => s.status !== "unchanged")
-                    .length > 0 && (
-                    <ul className={styles.diffList}>
-                      {diff.sceneDiffs
-                        .filter((s) => s.status !== "unchanged")
-                        .map((s) => (
-                          <li key={s.id}>
-                            <b>
-                              Scene{" "}
-                              {s.newIndex !== null
-                                ? s.newIndex + 1
-                                : (s.oldIndex ?? 0) + 1}{" "}
-                              ({s.status}):
-                            </b>{" "}
-                            {s.changedFields.length
-                              ? s.changedFields.join(", ")
-                              : s.status === "reordered"
-                                ? `moved from #${(s.oldIndex ?? 0) + 1} to #${(s.newIndex ?? 0) + 1}`
-                                : s.status}
-                          </li>
-                        ))}
-                    </ul>
-                  )}
-                </div>
+              {isOpen && inspected && (
+                <RevisionComparisonView
+                  key={`${scopeKey}:${v.id}`}
+                  olderRevision={v.revision}
+                  olderSnapshot={inspected.snapshot}
+                  currentRevision={currentRevision}
+                  currentSavedItem={currentItem}
+                  dirty={dirty}
+                />
               )}
               {isConfirming && (
                 <div

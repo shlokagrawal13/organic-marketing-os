@@ -1,0 +1,58 @@
+{
+  "batch": "Batch C — Saved revision comparison for editors",
+  "branch": "studio-revision-comparison",
+  "baseSha": "a47f98c7934bae93af4c26a9a7045a248a4c6b01",
+  "ownedFiles": [
+    "apps/web/app/revision-comparison-helpers.ts",
+    "apps/web/app/revision-comparison-view.tsx",
+    "apps/web/app/revision-comparison-view.module.css",
+    "apps/web/app/revision-history-panel.tsx",
+    "tests/revision-comparison.test.ts",
+    "tests/ui/revision-comparison.spec.ts",
+    "docs/qa/revision-comparison-evidence.json"
+  ],
+  "capabilities": [
+    "Allowlisted presentation-only revision comparison over historical snapshots vs current saved revision, never rendering raw snapshots, storage keys, signed URLs, or private UUIDs (campaign/visual/audio/scene IDs).",
+    "Stable scene-identity diffing covering added, removed, changed, reordered-only, unchanged, and unavailable scenes without double-counting moved+changed scenes; separates moved count clearly.",
+    "Structured per-field before/after values (including duration, scene purpose, timed caption cue text/timing diffs, and audio asset/volume/mute/offset changes) with honest 'Not recorded in snapshot' and 'comparison unavailable' states for missing fields, malformed legacy scene arrays, mismatched content/workspace IDs, and duplicate or missing scene identities.",
+    "Changed scenes only filter (default true), expandable scene detail (<details>), Previous change / Next change navigation with focus movement and visible active border, clear current-saved vs historical disclosure, unsaved local draft warning, and preserved restore confirmations.",
+    "Synchronous scope-key reset clears open comparisons and restore confirmations on workspace/item/status/revision/version-list replacement and edit-access downgrade (without modifying content-workspace.tsx or shared persistence)."
+  ],
+  "verification": {
+    "unitTests": {
+      "command": "node --import tsx --test tests/revision-comparison.test.ts tests/video-studio-completion.test.ts",
+      "passed": 11,
+      "failed": 0
+    },
+    "builds": {
+      "buildApi": "passed",
+      "webTypecheck": "passed",
+      "buildWeb": "passed"
+    },
+    "playwright": {
+      "harness": "run-worktree-render-ui.mjs (isolated PGlite, Redis 5, S3Proxy, Chrome)",
+      "suites": {
+        "tests/ui/accessibility.spec.ts": "passed (4/4)",
+        "tests/ui/video-studio-completion.spec.ts": "passed (2/2)",
+        "tests/ui/revision-comparison.spec.ts": "passed (2/2)"
+      }
+    },
+    "checks": [
+      "320px viewport (no horizontal overflow)",
+      "dark theme (data-theme='dark')",
+      "forced-colors: active",
+      "prefers-reduced-motion: reduce",
+      "raw scene/campaign/asset UUIDs, storageKey, and signedUrl absent from rendered HTML",
+      "archive (DRAFT -> ARCHIVED) and new revision save reset stale open comparison",
+      "unsaved draft edits excluded from comparison and keep restore button disabled"
+    ]
+  },
+  "missingSnapshotMetadataForCodex": [
+    "ContentVersion.snapshot stores campaignId, visualAssetId, and audioAssetId UUIDs without display names/titles; comparison intentionally reports opaque 'Assigned / Previous / Different (name unavailable in snapshot)' labels without exposing raw UUIDs.",
+    "ContentVersion.snapshot does not store a per-version actor display name or contentId/organizationId envelope on all historical rows; identity mismatch protection runs whenever those fields are present."
+  ],
+  "limitations": [
+    "content-workspace.tsx, shared persistence, packages/core/video-studio.ts, API, schema, and migrations were left untouched per assignment scope.",
+    "No physical mobile device or assistive-technology screen-reader acceptance was performed."
+  ]
+}
