@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "taskId": "video-studio-asset-selection",
+  "baseSha": "baa7a926303c40c10b6f0fa1798255cc517d27ee",
+  "recordedAtUtc": "2026-12-28T18:35:00.000Z",
+  "scope": {
+    "summary": "Fixes Video Studio SceneAssetPicker visual library pagination using an optional backward-compatible server visualOnly filter inside a RepeatableRead snapshot, separates typed vs applied search criteria (while keeping Search/Clear search active to cancel stalled reads), resets tab to library on close/mode/workspace change, validates library/reuse/single-asset responses, handles archive-between-pages and single-asset 404 vs workspace denial honestly, restores dialog opener focus, adds roving-tab keyboard navigation and retries outside role=alert, and verifies 320px multilingual reflow.",
+    "changedFiles": [
+      "apps/api/src/assets.ts",
+      "apps/web/app/scene-asset-picker-helpers.ts",
+      "apps/web/app/scene-asset-picker.tsx",
+      "apps/web/app/scene-asset-picker.module.css",
+      "tests/scene-asset-picker-helpers.test.ts",
+      "tests/integration/scene-asset-picker.test.ts",
+      "tests/ui/scene-asset-picker.spec.ts",
+      "docs/qa/scene-asset-picker-evidence.json"
+    ],
+    "excludedBoundaries": [
+      "No edits to generated-media*, Growth, shell, content-workspace.tsx, media-workspace.tsx, global CSS, dependencies, workflows, schema, migrations, or shared docs."
+    ]
+  },
+  "redReproduction": {
+    "test": "tests/integration/scene-asset-picker.test.ts",
+    "observedFailureOnBase": "Expected 400 for ?visualOnly=yes, got 200 (GET /assets ignored visualOnly completely, returning mixed AUDIO/IMAGE/VIDEO pages and mixed totals)."
+  },
+  "localVerification": {
+    "host": "Windows (Node v22.22.2, npm 10.9.7, PGlite, Redis 5, S3Proxy 4.1.1, Chrome)",
+    "status": "passed",
+    "unitTests": "21/21 passed (scene-asset-picker-helpers.test.ts 4/4, asset-intelligence.test.ts 5/5, asset-intelligence-access.test.ts 3/3, asset-reuse-history.test.ts 9/9)",
+    "httpIntegrationTests": "4/4 passed (scene-asset-picker.test.ts 1/1, asset-library-pages.test.ts 1/1, asset-intelligence.test.ts 1/1, asset-reuse-history.test.ts 1/1)",
+    "playwrightTests": [
+      "scene-asset-picker.spec.ts: 2/2 passed (15.0s, re-run after final Search/Clear search edit)",
+      "asset-library-pages.spec.ts: 3/3 passed",
+      "asset-reuse-history.spec.ts: 3/3 passed",
+      "video-studio-completion.spec.ts: 1/1 passed",
+      "asset-intelligence.spec.ts: 3/3 passed",
+      "asset-intelligence-access-review.spec.ts: 1/1 passed",
+      "accessibility.spec.ts: 5/5 passed",
+      "media.spec.ts: 1/1 passed"
+    ],
+    "buildsAndTypecheck": "db:generate, build:api, web tsc --noEmit, next build apps/web (via isolated runner), prettier --check, git diff --check: all passed",
+    "verifyUpgrade": "passed (29 migrations, archiveBytes 5070090, sha256 edb5857d5ef4146a58d2010e1f59882bb75bd5c00dee250ad1a5061d07de4185)",
+    "audits": "npm audit --omit=dev: 0 vulnerabilities; npm audit: 0 vulnerabilities",
+    "notRunLocally": [
+      "tests/ui/generated-media.spec.ts requires test-generation-provider.mjs + media-generation-worker.js provider harness and runs on Linux GitHub Actions CI."
+    ]
+  },
+  "knownDisclosures": [
+    "All checks use disposable synthetic fixtures; live providers, real footage, physical devices, and screen-reader AT walkthroughs remain open."
+  ]
+}

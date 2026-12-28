@@ -28,6 +28,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
 import {
   AssetIntelligenceController,
   AssetIntelligenceService,
@@ -195,33 +196,52 @@ export class AssetsController {
       .object({
         q: z.string().max(200).default(""),
         kind: z.enum(["IMAGE", "VIDEO", "AUDIO"]).optional(),
+        visualOnly: z.enum(["true", "false"]).optional(),
         archived: z.enum(["true", "false"]).default("false"),
         skip: z.coerce.number().int().min(0).default(0),
         take: z.coerce.number().int().min(1).max(100).default(50),
       })
       .parse(query);
-    const where: any = {
+    if (q.visualOnly === "true" && q.kind === "AUDIO") {
+      throw new BadRequestException(
+        "visualOnly cannot be combined with kind=AUDIO.",
+      );
+    }
+    const trimmedQuery = q.q.trim();
+    const where: Prisma.AssetWhereInput = {
       organizationId: req.organizationId,
       archivedAt: q.archived === "true" ? { not: null } : null,
-      ...(q.kind ? { kind: q.kind } : {}),
-      ...(q.q
+      ...(q.kind
+        ? { kind: q.kind }
+        : q.visualOnly === "true"
+          ? { kind: { in: ["IMAGE", "VIDEO"] } }
+          : {}),
+      ...(trimmedQuery
         ? {
             OR: [
-              { name: { contains: q.q, mode: "insensitive" } },
-              { tags: { has: q.q.toLowerCase() } },
+              { name: { contains: trimmedQuery, mode: "insensitive" } },
+              { tags: { has: trimmedQuery.toLowerCase() } },
             ],
           }
         : {}),
     };
-    const [items, total] = await Promise.all([
-      this.db.asset.findMany({
-        where,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        skip: q.skip,
-        take: q.take,
-      }),
-      this.db.asset.count({ where }),
-    ]);
+    const [items, total] = await this.db.$transaction(
+      async (tx) => {
+        const rows = await tx.asset.findMany({
+          where,
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          skip: q.skip,
+          take: q.take,
+        });
+        const count = await tx.asset.count({ where });
+        return [rows, count] as const;
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+        maxWait: 5000,
+        timeout: 30000,
+      },
+    );
     return { items: items.map(publicAsset), total };
   }
   @Get(":id") async get(@Req() req: AuthedRequest, @Param("id") id: string) {
