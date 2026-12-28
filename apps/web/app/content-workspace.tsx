@@ -46,6 +46,8 @@ import { createWriteTracker } from "./workspace-switch-guards";
 import { RenderPanel } from "./media-workspace";
 import YoutubePolicyReview from "./youtube-policy-review";
 import { CaptionEditor } from "./caption-editor";
+import { serializeCueState } from "./caption-editor-helpers";
+import type { SceneSubtitleBinding } from "./scene-subtitle-helpers";
 import StrategyResearch from "./strategy-research";
 import StrategyRecommendations from "./strategy-recommendations";
 import {
@@ -2349,6 +2351,73 @@ export default function ContentWorkspace({
                             duration={s.duration}
                             cues={s.captionCues || []}
                             onChange={(cues) => change("captionCues", cues)}
+                            subtitleContext={{
+                              workspaceScope: base,
+                              contentScopeKey: detail.item.id
+                                ? `item:${detail.item.id}`
+                                : `draft:${draftInstanceId}`,
+                              sceneId: s.id,
+                              sceneNumber: index + 1,
+                              contentRevision: detail.item.revision ?? 0,
+                              authorized:
+                                editable && detail.item.status !== "ARCHIVED",
+                              disabled:
+                                !editable ||
+                                busy ||
+                                detail.item.status === "ARCHIVED",
+                              onApplyImportedCues: (
+                                cues,
+                                expectedSource: SceneSubtitleBinding,
+                              ) => {
+                                const liveDetail = detailRef.current;
+                                const liveScopeKey = liveDetail?.item?.id
+                                  ? `item:${liveDetail.item.id}`
+                                  : `draft:${draftInstanceIdRef.current}`;
+                                const liveScene = draftRef.current.scenes.find(
+                                  (item: Any) =>
+                                    item.id === expectedSource.sceneId,
+                                );
+                                if (
+                                  !expectedSource.authorized ||
+                                  !editable ||
+                                  expectedSource.workspaceScope !==
+                                    baseRef.current ||
+                                  expectedSource.contentScopeKey !==
+                                    liveScopeKey ||
+                                  expectedSource.contentRevision !==
+                                    (liveDetail?.item?.revision ?? 0) ||
+                                  !liveScene ||
+                                  !Object.is(
+                                    liveScene.duration,
+                                    expectedSource.duration,
+                                  ) ||
+                                  serializeCueState(
+                                    liveScene.duration,
+                                    liveScene.captionCues || [],
+                                  ) !== expectedSource.cuesSignature ||
+                                  liveDetail?.item?.status === "ARCHIVED"
+                                ) {
+                                  setError(
+                                    "Scene source changed before subtitle cues could be applied. Preview the subtitles again and confirm.",
+                                  );
+                                  return false;
+                                }
+                                edit(
+                                  "scenes",
+                                  draftRef.current.scenes.map((old: Any) =>
+                                    old.id === expectedSource.sceneId
+                                      ? { ...old, captionCues: cues }
+                                      : old,
+                                  ),
+                                  {
+                                    forceNewEntry: true,
+                                    label: `Import timed subtitle cues into scene ${index + 1}`,
+                                    selectedSceneId: expectedSource.sceneId,
+                                  },
+                                );
+                                return true;
+                              },
+                            }}
                           />
                           <AsrTranscriptPanel
                             key={`asr:${base}:${detail.item.id ? `item:${detail.item.id}` : `draft:${draftInstanceId}`}:${s.id}`}
