@@ -29,10 +29,11 @@
     "packages/core/platform-billing.ts",
     "tests/integration/platform-admin.test.ts",
     "tests/platform-billing-ui.test.ts",
+    "tests/research-lineage.test.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
   "evidence": "docs/qa/admin-failure-pages-evidence.json",
-  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-failure-pages-source.zip",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-failure-pages-v2-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-failure-pages-final-ci-receipt.json",
   "title": "Bind billing failure histories to the selected page",
   "scope": "Admin payment and webhook failure histories reject missing, mismatched and repeated page anchors. The server checks the cursor and reads records in the same read-only snapshot. Keyboard retry requests the selected page again.",
@@ -40,7 +41,7 @@
   "local": {
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 19,
+    "unitPassed": 22,
     "httpPassed": 1,
     "browserPassed": 40,
     "flows": [
@@ -56,13 +57,15 @@
     "unit": [
       "platform-billing-ui.test.ts",
       "platform-admin.test.ts",
-      "platform-credit-review-ui.test.ts"
+      "platform-credit-review-ui.test.ts",
+      "research-lineage.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
-    "fullAuditVulnerabilities": 0
+    "fullAuditVulnerabilities": 0,
+    "ciFollowup": "CI #786 passed both recovery jobs but failed one of 883 unit tests. A historical research fixture used the system date. The test now checks approval at capture and one millisecond before expiry, then rejection at expiry. Production checks are unchanged."
   },
   "nextAction": "Check the admin-failure-pages receipt. Review Growth #90 and #93 and generated media #89, #91 and #92 when handed off. Leave #69 untouched. Inspect plan history and credit reversal pagination separately.",
   "prior": [

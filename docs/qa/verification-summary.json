@@ -844,7 +844,7 @@
     "taskId": "ADMIN-FAILURE-PAGES",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 19,
+    "unitPassed": 22,
     "httpPassed": 1,
     "browserPassed": 40,
     "flows": [
@@ -860,14 +860,16 @@
     "unit": [
       "platform-billing-ui.test.ts",
       "platform-admin.test.ts",
-      "platform-credit-review-ui.test.ts"
+      "platform-credit-review-ui.test.ts",
+      "research-lineage.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/admin-failure-pages-evidence.json"
+    "evidence": "docs/qa/admin-failure-pages-evidence.json",
+    "ciFollowup": "CI #786 passed both recovery jobs but failed one of 883 unit tests. A historical research fixture used the system date. The test now checks approval at capture and one millisecond before expiry, then rejection at expiry. Production checks are unchanged."
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -15283,7 +15285,7 @@
     "taskId": "ADMIN-FAILURE-PAGES",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 19,
+    "unitPassed": 22,
     "httpPassed": 1,
     "browserPassed": 40,
     "flows": [
@@ -15299,14 +15301,16 @@
     "unit": [
       "platform-billing-ui.test.ts",
       "platform-admin.test.ts",
-      "platform-credit-review-ui.test.ts"
+      "platform-credit-review-ui.test.ts",
+      "research-lineage.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/admin-failure-pages-evidence.json"
+    "evidence": "docs/qa/admin-failure-pages-evidence.json",
+    "ciFollowup": "CI #786 passed both recovery jobs but failed one of 883 unit tests. A historical research fixture used the system date. The test now checks approval at capture and one millisecond before expiry, then rejection at expiry. Production checks are unchanged."
   },
   "currentLocalIncrement": {
     "taskId": "ADMIN-FAILURE-PAGES",

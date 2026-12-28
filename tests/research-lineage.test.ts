@@ -67,7 +67,7 @@ describe("RESEARCH-01J Strategy Recommendation Lineage & Stale Context - Unit & 
     }
   });
 
-  test("extractStrategyResearchState, classifyLiveResearchSource, and buildStrategyLineageRecord distinguish current, stale, seasonal, revised, withdrawn, historical, legacy, tampered, and assumption states", () => {
+  test("extractStrategyResearchState, classifyLiveResearchSource, and buildStrategyLineageRecord distinguish current, stale, seasonal, revised, withdrawn, historical, legacy, tampered, and assumption states", (t) => {
     const orgId = randomUUID();
     const otherOrgId = randomUUID();
     const t0 = new Date("2026-12-01T10:00:00.000Z");
@@ -196,6 +196,8 @@ describe("RESEARCH-01J Strategy Recommendation Lineage & Stale Context - Unit & 
       ],
     };
 
+    // Review at capture time, then exercise expiration independently of the host clock.
+    t.mock.timers.enable({ apis: ["Date"], now: t0.getTime() });
     const finalReview = reviewAgentOutput(
       "strategy",
       strategyOutput,
@@ -203,6 +205,28 @@ describe("RESEARCH-01J Strategy Recommendation Lineage & Stale Context - Unit & 
       orgId,
     );
     assert.equal(finalReview.passed, true);
+    const expiry = Math.min(
+      ...snapshot.evidence.map((row) => Date.parse(row.expiresAt)),
+    );
+    t.mock.timers.setTime(expiry - 1);
+    assert.equal(
+      reviewAgentOutput("strategy", strategyOutput, research, orgId).passed,
+      true,
+    );
+    t.mock.timers.setTime(expiry);
+    const expired = reviewAgentOutput(
+      "strategy",
+      strategyOutput,
+      research,
+      orgId,
+    );
+    assert.equal(expired.passed, false);
+    assert.ok(
+      expired.citationReview?.recommendations.some((row) =>
+        row.issues.includes("EXPIRED_SOURCE"),
+      ),
+    );
+    t.mock.timers.reset();
 
     const baseBuildInput = {
       organizationId: orgId,
@@ -424,7 +448,7 @@ describe("RESEARCH-01J Strategy Recommendation Lineage & Stale Context - Unit & 
       await pg?.close();
     });
 
-    test("evaluates live revision/rejection/age drift, filters staleOnly/agentState, paginates safely, isolates tenants, and redacts sensitive blobs", async () => {
+    test("evaluates live revision/rejection/age drift, filters staleOnly/agentState, paginates safely, isolates tenants, and redacts sensitive blobs", async (t) => {
       const t0 = new Date("2026-12-02T10:00:00.000Z");
 
       const owner = await prisma.user.create({
@@ -538,7 +562,9 @@ describe("RESEARCH-01J Strategy Recommendation Lineage & Stale Context - Unit & 
         ],
       };
 
+      t.mock.timers.enable({ apis: ["Date"], now: t0.getTime() });
       const reviewA = reviewAgentOutput("strategy", outputA, contextA, orgA.id);
+      t.mock.timers.reset();
       assert.equal(reviewA.passed, true);
 
       const strategyJob1 = await prisma.aIJob.create({
