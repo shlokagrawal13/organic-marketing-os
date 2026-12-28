@@ -28,6 +28,19 @@ import {
   type MediaGenerationStateFilter,
 } from "../../../packages/core/generated-media-history";
 import historyStyles from "./generated-media-history.module.css";
+import {
+  reconcileSourceSelection,
+  reconcileTargetAfterSelfAttach,
+  reconcileTargetSelection,
+  type MediaPickerSourceSelection,
+  type MediaPickerTargetSelection,
+  type PickerAssetItem,
+  type PickerContentItem,
+} from "./generated-media-picker-helpers";
+import {
+  ReferenceImagePicker,
+  TargetContentScenePicker,
+} from "./generated-media-source-picker";
 type RecordData = Record<string, any>;
 const stateLabels: Record<string, string> = {
   QUEUED: "Queued",
@@ -53,10 +66,14 @@ export default function GeneratedMediaPanel({
 }) {
   const [status, setStatus] = useState<RecordData | null>(null),
     [jobs, setJobs] = useState<RecordData[]>([]),
-    [content, setContent] = useState<RecordData[]>([]),
-    [images, setImages] = useState<RecordData[]>([]);
+    [content, setContent] = useState<PickerContentItem[]>([]),
+    [contentTotal, setContentTotal] = useState<number | null>(null),
+    [images, setImages] = useState<PickerAssetItem[]>([]),
+    [imagesTotal, setImagesTotal] = useState<number | null>(null);
   const [kind, setKind] = useState("image"),
-    [sourceAssetIds, setSourceAssetIds] = useState<string[]>([]),
+    [selectedSources, setSelectedSources] = useState<
+      MediaPickerSourceSelection[]
+    >([]),
     [imageSize, setImageSize] = useState("1024x1024"),
     [imageQuality, setImageQuality] = useState("medium"),
     [imageBackground, setImageBackground] = useState("opaque"),
@@ -67,8 +84,8 @@ export default function GeneratedMediaPanel({
     [rightsNote, setRightsNote] = useState(""),
     [rights, setRights] = useState(false),
     [acceptedCost, setAcceptedCost] = useState(false);
-  const [contentId, setContentId] = useState(""),
-    [sceneId, setSceneId] = useState("");
+  const [targetSelection, setTargetSelection] =
+    useState<MediaPickerTargetSelection | null>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
@@ -94,11 +111,33 @@ export default function GeneratedMediaPanel({
     activeFiltersRef = useRef<MediaHistoryFilters>(EMPTY_MEDIA_HISTORY_FILTERS),
     loadedOlderRef = useRef(false),
     historyFailedRef = useRef(false),
+    targetSelectionRef = useRef<MediaPickerTargetSelection | null>(null),
+    targetEditGenRef = useRef(0),
+    errorRef = useRef(""),
     lock = useRef(false),
     pending = useRef<{ payload: string; key: string } | null>(null),
     seenAssets = useRef(new Set<string>());
   activeBaseRef.current = base;
   activeFiltersRef.current = historyFilters;
+  targetSelectionRef.current = targetSelection;
+  errorRef.current = error;
+  const updateTargetSelection = useCallback(
+    (next: MediaPickerTargetSelection | null) => {
+      const prevStale = targetSelectionRef.current?.staleReason;
+      targetEditGenRef.current += 1;
+      targetSelectionRef.current = next;
+      setTargetSelection(next);
+      if (
+        prevStale &&
+        prevStale !== next?.staleReason &&
+        errorRef.current === prevStale
+      ) {
+        errorRef.current = "";
+        setError("");
+      }
+    },
+    [],
+  );
   const onAssetsChangedRef = useRef(onAssetsChanged);
   onAssetsChangedRef.current = onAssetsChanged;
   const expectedOrgId = orgIdFromBase(base);
@@ -113,10 +152,14 @@ export default function GeneratedMediaPanel({
     });
   }
   const canWrite = ["OWNER", "ADMIN", "EDITOR", "CREATOR"].includes(role);
+  const sourceAssetIds = selectedSources.map((s) => s.id);
+  const sourceIdsKey = sourceAssetIds.join(",");
+  const hasStaleSelection =
+    (kind === "image" && selectedSources.some((s) => Boolean(s.staleReason))) ||
+    Boolean(targetSelection?.staleReason);
   const model = status?.models.find((m: RecordData) => m.kind === kind);
   const pricing =
     sourceAssetIds.length && kind === "image" ? model?.imageEdit : model;
-  const selectedContent = content.find((c) => c.id === contentId);
   const denied = useRef(false);
   const clearPrivateData = useCallback(() => {
     loadGenRef.current++;
@@ -141,14 +184,17 @@ export default function GeneratedMediaPanel({
     setHistoryFilters(EMPTY_MEDIA_HISTORY_FILTERS);
     activeFiltersRef.current = EMPTY_MEDIA_HISTORY_FILTERS;
     setContent([]);
+    setContentTotal(null);
     setImages([]);
+    setImagesTotal(null);
     setPrompt("");
     setRightsNote("");
     setRights(false);
     setAcceptedCost(false);
-    setContentId("");
-    setSceneId("");
-    setSourceAssetIds([]);
+    targetEditGenRef.current += 1;
+    targetSelectionRef.current = null;
+    setTargetSelection(null);
+    setSelectedSources([]);
     setNotice("");
   }, []);
   const denyAccess = useCallback(() => {
@@ -215,8 +261,12 @@ export default function GeneratedMediaPanel({
           }
           setTotalHistoryCount(validated.totalCount);
         }
-        setContent(drafts.items);
-        setImages(assets.items);
+        setContent(Array.isArray(drafts?.items) ? drafts.items : []);
+        setContentTotal(
+          typeof drafts?.total === "number" ? drafts.total : null,
+        );
+        setImages(Array.isArray(assets?.items) ? assets.items : []);
+        setImagesTotal(typeof assets?.total === "number" ? assets.total : null);
         const newAssets = validated.items.filter(
           (j: RecordData) => j.assetId && !seenAssets.current.has(j.assetId),
         );
@@ -442,7 +492,7 @@ export default function GeneratedMediaPanel({
     setAcceptedCost(false);
   }, [
     kind,
-    sourceAssetIds,
+    sourceIdsKey,
     pricing?.estimatedCostUsd,
     pricing?.credits,
     model?.model,
@@ -455,13 +505,129 @@ export default function GeneratedMediaPanel({
       !model ||
       !pricing ||
       !rights ||
-      !acceptedCost
+      !acceptedCost ||
+      hasStaleSelection
     )
       return;
     lock.current = true;
     setBusy(true);
     setError("");
     setNotice("");
+    const scopeGen = scopeGenRef.current;
+    const reqBase = base;
+    if (
+      (kind === "image" && selectedSources.length > 0) ||
+      (targetSelection && targetSelection.sceneId)
+    ) {
+      let blocked = false;
+      try {
+        if (kind === "image" && selectedSources.length > 0) {
+          const checkedSources: MediaPickerSourceSelection[] = [];
+          for (const sel of selectedSources) {
+            try {
+              const fresh = await api(`${reqBase}/assets/${sel.id}`);
+              checkedSources.push(
+                reconcileSourceSelection(sel, fresh, orgIdFromBase(reqBase)),
+              );
+            } catch (err) {
+              const statusCode = (err as { status?: number })?.status;
+              if (statusCode === 404) {
+                checkedSources.push({
+                  ...sel,
+                  staleReason:
+                    "This reference image is no longer available. Remove or reselect it.",
+                });
+                continue;
+              }
+              throw err;
+            }
+          }
+          if (
+            !mounted.current ||
+            scopeGen !== scopeGenRef.current ||
+            reqBase !== activeBaseRef.current
+          ) {
+            lock.current = false;
+            return;
+          }
+          setSelectedSources(checkedSources);
+          const staleSource = checkedSources.find((s) => s.staleReason);
+          if (staleSource) {
+            setError(staleSource.staleReason!);
+            blocked = true;
+          }
+        }
+        if (targetSelection && targetSelection.sceneId) {
+          try {
+            const freshTarget = await api(
+              `${reqBase}/content/${targetSelection.contentId}`,
+            );
+            if (
+              !mounted.current ||
+              scopeGen !== scopeGenRef.current ||
+              reqBase !== activeBaseRef.current
+            ) {
+              lock.current = false;
+              return;
+            }
+            const nextTarget = reconcileTargetSelection(
+              targetSelection,
+              freshTarget,
+              orgIdFromBase(reqBase),
+            );
+            targetSelectionRef.current = nextTarget;
+            setTargetSelection(nextTarget);
+            if (nextTarget.staleReason) {
+              if (!blocked) {
+                errorRef.current = nextTarget.staleReason;
+                setError(nextTarget.staleReason);
+              }
+              blocked = true;
+            }
+          } catch (err) {
+            const statusCode = (err as { status?: number })?.status;
+            if (statusCode === 404) {
+              const msg =
+                "Target content is no longer available. Clear or reselect it before generating.";
+              const next = { ...targetSelection, staleReason: msg };
+              targetSelectionRef.current = next;
+              setTargetSelection(next);
+              if (!blocked) {
+                errorRef.current = msg;
+                setError(msg);
+              }
+              blocked = true;
+            } else {
+              throw err;
+            }
+          }
+        }
+      } catch (e) {
+        if (
+          mounted.current &&
+          scopeGen === scopeGenRef.current &&
+          reqBase === activeBaseRef.current
+        ) {
+          if (accessDenied(e)) {
+            lock.current = false;
+            setBusy(false);
+            denyAccess();
+            return;
+          }
+          setError(
+            "Could not verify selected source or target before submitting. No generation was started.",
+          );
+        }
+        lock.current = false;
+        if (mounted.current) setBusy(false);
+        return;
+      }
+      if (blocked) {
+        lock.current = false;
+        if (mounted.current) setBusy(false);
+        return;
+      }
+    }
     const request = {
       kind,
       model: model.model,
@@ -491,12 +657,12 @@ export default function GeneratedMediaPanel({
             }
           : {}),
       ...(sourceAssetIds.length && kind === "image" ? { sourceAssetIds } : {}),
-      ...(selectedContent && sceneId
+      ...(targetSelection && targetSelection.sceneId
         ? {
             target: {
-              contentId,
-              revision: selectedContent.revision,
-              sceneId,
+              contentId: targetSelection.contentId,
+              revision: targetSelection.revision,
+              sceneId: targetSelection.sceneId,
               component: kind === "voice" ? "narration" : "visual",
             },
           }
@@ -505,8 +671,6 @@ export default function GeneratedMediaPanel({
     const payload = JSON.stringify({ request, maxCredits: pricing.credits });
     if (pending.current?.payload !== payload)
       pending.current = { payload, key: crypto.randomUUID() };
-    const scopeGen = scopeGenRef.current;
-    const reqBase = base;
     const releaseWrite = writeTrackerRef.current!.begin();
     try {
       const created = (await api(`${reqBase}/media-generations`, "POST", {
@@ -575,6 +739,18 @@ export default function GeneratedMediaPanel({
     setNotice("");
     const scopeGen = scopeGenRef.current;
     const reqBase = base;
+    const attachStartTargetGen = targetEditGenRef.current;
+    const attachStartTarget = targetSelectionRef.current;
+    const jobTargetContentId =
+      action === "attach" && typeof job.request?.target?.contentId === "string"
+        ? job.request.target.contentId
+        : null;
+    const jobTargetRevision =
+      action === "attach" &&
+      typeof job.request?.target?.revision === "number" &&
+      Number.isInteger(job.request.target.revision)
+        ? job.request.target.revision
+        : null;
     const releaseWrite = writeTrackerRef.current!.begin();
     try {
       const result = (await api(
@@ -590,6 +766,73 @@ export default function GeneratedMediaPanel({
         reqBase !== activeBaseRef.current
       )
         return;
+      if (
+        action === "attach" &&
+        result?.alreadyAttached === false &&
+        jobTargetContentId &&
+        jobTargetRevision !== null &&
+        attachStartTarget &&
+        attachStartTarget.contentId === jobTargetContentId &&
+        attachStartTarget.revision === jobTargetRevision &&
+        attachStartTargetGen === targetEditGenRef.current
+      ) {
+        try {
+          const freshTarget = await api(
+            `${reqBase}/content/${jobTargetContentId}`,
+          );
+          if (
+            denied.current ||
+            !mounted.current ||
+            scopeGen !== scopeGenRef.current ||
+            reqBase !== activeBaseRef.current
+          ) {
+            return;
+          }
+          if (attachStartTargetGen === targetEditGenRef.current) {
+            const reconciled = reconcileTargetAfterSelfAttach({
+              currentSelection: attachStartTarget,
+              attachTargetContentId: jobTargetContentId,
+              attachExpectedPriorRevision: jobTargetRevision,
+              attachResult: result,
+              freshRaw: freshTarget,
+              expectedOrgId: orgIdFromBase(reqBase),
+            });
+            if (
+              reconciled.updated ||
+              reconciled.selection.staleReason !== attachStartTarget.staleReason
+            ) {
+              targetSelectionRef.current = reconciled.selection;
+              setTargetSelection(reconciled.selection);
+            }
+          }
+        } catch (verifyErr) {
+          if (
+            denied.current ||
+            !mounted.current ||
+            scopeGen !== scopeGenRef.current ||
+            reqBase !== activeBaseRef.current
+          ) {
+            return;
+          }
+          if (accessDenied(verifyErr)) {
+            const statusCode = (verifyErr as { status?: number })?.status;
+            if (statusCode === 404) {
+              if (attachStartTargetGen === targetEditGenRef.current) {
+                const next = {
+                  ...attachStartTarget,
+                  staleReason:
+                    "Target content is no longer available. Clear or reselect it before generating.",
+                };
+                targetSelectionRef.current = next;
+                setTargetSelection(next);
+              }
+            } else {
+              return denyAccess();
+            }
+          }
+          // Transient verify failure leaves prior revision frozen so pre-submit check still protects.
+        }
+      }
       setNotice(
         action === "attach"
           ? "Media attached to the saved scene. Review and approve the new draft revision."
@@ -682,7 +925,7 @@ export default function GeneratedMediaPanel({
                     disabled={busy}
                     onChange={(e) => {
                       setKind(e.target.value);
-                      setSourceAssetIds([]);
+                      setSelectedSources([]);
                     }}
                   >
                     <option
@@ -822,36 +1065,17 @@ export default function GeneratedMediaPanel({
                 </div>
               )}
               {kind === "image" && model?.imageEdit && (
-                <label>
-                  Reference images (optional, up to{" "}
-                  {model.imageEdit.maxSourceImages})
-                  <select
-                    multiple
-                    value={sourceAssetIds}
-                    size={Math.min(5, Math.max(2, images.length))}
-                    onChange={(e) => {
-                      const selected = Array.from(e.target.selectedOptions).map(
-                        (option) => option.value,
-                      );
-                      setSourceAssetIds(
-                        selected.slice(0, model.imageEdit.maxSourceImages),
-                      );
-                    }}
-                    disabled={busy}
-                  >
-                    {images
-                      .filter((asset) => asset.bytes <= 8 * 1024 * 1024)
-                      .map((asset) => (
-                        <option key={asset.id} value={asset.id}>
-                          {asset.name}
-                        </option>
-                      ))}
-                  </select>
-                  <span className="field-help">
-                    Select none for text-only generation. Reference order is
-                    preserved in the provider request.
-                  </span>
-                </label>
+                <ReferenceImagePicker
+                  base={base}
+                  expectedOrgId={expectedOrgId}
+                  maxSourceImages={model.imageEdit.maxSourceImages}
+                  initialItems={images}
+                  initialTotal={imagesTotal}
+                  selectedSources={selectedSources}
+                  onChangeSelected={setSelectedSources}
+                  onAccessDenied={denyAccess}
+                  disabled={busy}
+                />
               )}
               <label>
                 {kind === "voice" ? "Narration text" : "Describe your media"}
@@ -869,55 +1093,17 @@ export default function GeneratedMediaPanel({
                   }
                 />
               </label>
-              <div className="form-grid">
-                <label>
-                  Target content (optional)
-                  <select
-                    value={contentId}
-                    onChange={(e) => {
-                      setContentId(e.target.value);
-                      setSceneId("");
-                    }}
-                    disabled={busy}
-                  >
-                    <option value="">Save to asset library</option>
-                    {content
-                      .filter((c) => c.scenes?.length)
-                      .map((c) => (
-                        <option value={c.id} key={c.id}>
-                          {c.title}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                {selectedContent && (
-                  <label>
-                    Target scene
-                    <select
-                      value={sceneId}
-                      onChange={(e) => setSceneId(e.target.value)}
-                      required
-                      disabled={busy}
-                    >
-                      <option value="">Choose a scene</option>
-                      {selectedContent.scenes.map(
-                        (s: RecordData, i: number) => (
-                          <option key={s.id} value={s.id}>
-                            {i + 1}. {s.purpose || "Scene"}
-                          </option>
-                        ),
-                      )}
-                    </select>
-                  </label>
-                )}
-              </div>
-              {selectedContent && (
-                <p className="field-help">
-                  Targets revision {selectedContent.revision}. Only this scene’s{" "}
-                  {kind === "voice" ? "narration" : "visual"} changes when you
-                  choose Attach. Later edits are protected.
-                </p>
-              )}
+              <TargetContentScenePicker
+                base={base}
+                expectedOrgId={expectedOrgId}
+                kind={kind}
+                initialItems={content}
+                initialTotal={contentTotal}
+                targetSelection={targetSelection}
+                onChangeTarget={updateTargetSelection}
+                onAccessDenied={denyAccess}
+                disabled={busy}
+              />
               <label>
                 Generation rights note
                 <input
@@ -979,7 +1165,8 @@ export default function GeneratedMediaPanel({
                     !prompt.trim() ||
                     !rightsNote.trim() ||
                     !status.workerOnline ||
-                    !status.storageConfigured
+                    !status.storageConfigured ||
+                    hasStaleSelection
                   }
                 >
                   <Sparkles size={17} />
