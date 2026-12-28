@@ -2,6 +2,7 @@ import {
   parseMonthlyPayments,
   parseOpeningPrices,
   parseActivePrices,
+  parsePriceHistory,
   parseActivity,
   parseCancellationActivity,
   parseCreditActivity,
@@ -339,5 +340,21 @@ export function activePriceCsv(raw: unknown, end: string) {
       row.monthlyMinor,
     ]),
     [report.end, "UNPRICED", report.unpriced, ""],
+  ]);
+}
+
+export function priceHistoryCsv(raw: unknown, end: string) {
+  const months = parsePriceHistory(raw, end);
+  return csv([
+    ["through_utc", "currency", "active_workspaces", "monthly_list_minor"],
+    ...months.flatMap((month) => [
+      ...month.items.map((row) => [
+        month.end,
+        row.currency,
+        row.workspaces,
+        row.monthlyMinor,
+      ]),
+      [month.end, "UNPRICED", month.unpriced, ""],
+    ]),
   ]);
 }

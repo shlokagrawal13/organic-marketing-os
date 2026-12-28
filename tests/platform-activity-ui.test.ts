@@ -1,6 +1,8 @@
 import { monthlyListPrice } from "../packages/core/billing";
 import {
   parseActivePrices,
+  priceCutoffs,
+  parsePriceHistory,
   parseOpeningPrices,
 } from "../packages/core/platform-activity";
 import {
@@ -12,6 +14,7 @@ import {
 import {
   monthlyPaymentsCsv,
   activePriceCsv,
+  priceHistoryCsv,
   openingPriceCsv,
   dailyActivityCsv,
   paymentCsv,
@@ -1069,4 +1072,37 @@ test("active price coverage binds the UTC cutoff and separates zero from unprice
     { items: [], active: 0 },
   ])
     assert.throws(() => parseActivePrices({ ...report, ...bad }, end));
+});
+
+test("monthly subscription prices use UTC month ends and one selected cutoff", () => {
+  const end = "2024-03-04",
+    dates = priceCutoffs(end);
+  assert.equal(dates.length, 12);
+  assert.deepEqual(dates.slice(-4), [
+    "2023-12-31",
+    "2024-01-31",
+    "2024-02-29",
+    end,
+  ]);
+  assert.deepEqual(priceCutoffs("0001-02-28"), ["0001-01-31", "0001-02-28"]);
+  const months = dates.map((end) => ({
+    end,
+    readOnly: true,
+    active: 2,
+    unpriced: 1,
+    items: [{ currency: "EUR", workspaces: 1, monthlyMinor: 0 }],
+  }));
+  const raw = { readOnly: true, end, months };
+  assert.deepEqual(parsePriceHistory(raw, end), months);
+  assert.match(priceHistoryCsv(raw, end), /2024-02-29,EUR,1,0/);
+  assert.match(priceHistoryCsv(raw, end), /2024-03-04,UNPRICED,1,/);
+  for (const invalid of [
+    months.slice(1),
+    months.concat(months[0]),
+    [...months].reverse(),
+    [months[1], ...months.slice(1)],
+    [{ ...months[0], active: 3 }, ...months.slice(1)],
+  ])
+    assert.throws(() => parsePriceHistory({ ...raw, months: invalid }, end));
+  assert.throws(() => parsePriceHistory(raw, "2024-03-03"));
 });

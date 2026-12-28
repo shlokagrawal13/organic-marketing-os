@@ -1919,6 +1919,19 @@ suite(
       await expect(prices).toContainText("Higher (1): +500");
       await button(page, "Show active prices").click();
       await expect(activePrices).toContainText("USD 3000 minor units");
+      const monthlyPrices = page.getByRole("region", {
+        name: "Monthly list price history",
+      });
+      await button(page, "Show monthly prices").click();
+      await expect(monthlyPrices).toContainText("USD 2500 minor units");
+      await expect(monthlyPrices).toContainText("USD 3000 minor units");
+      const seriesExport = await activityCsv(
+        page,
+        "monthly-prices-2001-02-04.csv",
+        "Export monthly prices CSV",
+      );
+      expect(seriesExport).toContain("2001-01-31,USD,1,2500");
+      expect(seriesExport).toContain("2001-02-04,USD,1,3000");
       const activeCsv = await activityCsv(
         page,
         "active-prices-2001-02-04.csv",
@@ -1986,6 +1999,7 @@ suite(
       await expect(prices).toContainText(
         "Missing or invalid prices: 1. Different currencies: 0.",
       );
+      await expect(monthlyPrices).not.toContainText("USD 3000");
       await expect(activePrices).not.toContainText("USD 3000");
       await expect(prices).not.toContainText("Net list price change");
       await expect(prices).not.toContainText("Comparable monthly totals");

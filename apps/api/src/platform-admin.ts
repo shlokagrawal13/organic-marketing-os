@@ -40,6 +40,7 @@ import {
   parseOpeningPrices,
   activePriceQuery,
   parseActivePrices,
+  priceCutoffs,
 } from "../../../packages/core/platform-activity";
 import { Db, idSchema, parse } from "./common";
 import {
@@ -236,57 +237,78 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
 
   async activePrices(raw: Record<string, unknown>) {
     const { end } = parse(activePriceQuery, raw);
+    return (await this.priceSnapshots([end]))[0];
+  }
+
+  async priceHistory(raw: Record<string, unknown>) {
+    const { end } = parse(activePriceQuery, raw);
+    return {
+      readOnly: true,
+      end,
+      months: await this.priceSnapshots(priceCutoffs(end)),
+    };
+  }
+
+  private async priceSnapshots(dates: string[]) {
+    const end = dates[dates.length - 1];
     // Rank before filtering. Never substitute a prior price for an unpriced or canceled latest event.
     const rows = await this.db.$queryRaw<
       {
+        cutoff: string;
         currency: string | null;
         workspaces: number;
         monthlyMinor: string | null;
       }[]
     >`
-      WITH latest AS (
-        SELECT DISTINCT ON ("organizationId") "organizationId",provider,type,payload,"externalId"
+      WITH cutoffs AS (
+        SELECT value AS cutoff, value::date+1 AS boundary FROM jsonb_array_elements_text(${JSON.stringify(dates)}::jsonb)
+      ), events AS (
+        SELECT "organizationId",provider,type,payload,"externalId","providerCreatedAt" AS ts,
+          lead("providerCreatedAt") OVER (PARTITION BY "organizationId" ORDER BY "providerCreatedAt","externalId" COLLATE "C",id) AS next_ts
         FROM "BillingEvent"
         WHERE status='PROCESSED' AND applied AND "organizationId" IS NOT NULL
           AND type IN ('subscription.upserted','subscription.canceled')
           AND "providerCreatedAt"<${end}::date+1
-        ORDER BY "organizationId","providerCreatedAt" DESC,"externalId" COLLATE "C" DESC,id DESC
       ), active AS (
-        SELECT CASE WHEN provider='stripe'
+        SELECT cutoff,CASE WHEN provider='stripe'
           AND payload->>'id'="externalId" AND payload->>'type'=type
           AND payload #>> '{data,organizationId}'="organizationId"
           AND jsonb_typeof(payload #> '{data,externalSubscriptionId}')='string'
           AND payload #>> '{data,externalSubscriptionId}' ~ '^[^[:space:]]+$'
           THEN payload #> '{data,monthlyPrice}' END price
-        FROM latest WHERE type='subscription.upserted' AND payload #>> '{data,status}'='ACTIVE'
+        FROM events JOIN cutoffs ON ts<boundary AND (next_ts IS NULL OR next_ts>=boundary) WHERE type='subscription.upserted' AND payload #>> '{data,status}'='ACTIVE'
       ), priced AS (
-        SELECT CASE WHEN jsonb_typeof(price->'currency')='string'
+        SELECT cutoff,CASE WHEN jsonb_typeof(price->'currency')='string'
           AND price->>'currency' ~ '^[A-Z]{3}$'
           AND jsonb_typeof(price->'minor')='number'
           AND price->>'minor' ~ '^[0-9]{1,16}$'
           THEN CASE WHEN (price->>'minor')::numeric<=9007199254740991 THEN price END END p
         FROM active
       )
-      SELECT p->>'currency' currency, count(*)::int workspaces,
+      SELECT cutoff,p->>'currency' currency, count(*)::int workspaces,
         sum((p->>'minor')::numeric)::text "monthlyMinor"
-      FROM priced GROUP BY 1 ORDER BY 1
+      FROM priced GROUP BY 1,2 ORDER BY 1,2
     `;
-    return parseActivePrices(
-      {
-        readOnly: true,
+    return dates.map((end) => {
+      const snapshot = rows.filter((row) => row.cutoff === end);
+      return parseActivePrices(
+        {
+          readOnly: true,
+          end,
+          active: snapshot.reduce((n, r) => n + r.workspaces, 0),
+          unpriced: snapshot.find((r) => r.currency === null)?.workspaces ?? 0,
+          items: snapshot
+            .filter((r) => r.currency !== null)
+            .map((r) => ({
+              currency: r.currency,
+              workspaces: r.workspaces,
+              monthlyMinor:
+                r.monthlyMinor === null ? null : Number(r.monthlyMinor),
+            })),
+        },
         end,
-        active: rows.reduce((n, r) => n + r.workspaces, 0),
-        unpriced: rows.find((r) => r.currency === null)?.workspaces ?? 0,
-        items: rows
-          .filter((r) => r.currency !== null)
-          .map((r) => ({
-            ...r,
-            monthlyMinor:
-              r.monthlyMinor === null ? null : Number(r.monthlyMinor),
-          })),
-      },
-      end,
-    );
+      );
+    });
   }
 
   async openingPrices(raw: Record<string, unknown>) {
@@ -1277,6 +1299,10 @@ export class PlatformAdminController {
     return this.service.storage(query);
   }
 
+  @Get("price-history")
+  priceHistory(@Query() query: Record<string, unknown>) {
+    return this.service.priceHistory(query);
+  }
   @Get("active-prices")
   activePrices(@Query() query: Record<string, unknown>) {
     return this.service.activePrices(query);

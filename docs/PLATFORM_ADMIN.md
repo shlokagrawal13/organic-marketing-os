@@ -597,3 +597,9 @@ Activity → Cancellations → Show active prices uses GET /api/platform/overvie
 Each currency has a separate subtotal in minor units. A recorded zero is included. Missing, unsupported and invalid Stripe prices and other providers count as unpriced. A later cancellation or missing price never inherits a previous price. The CSV checks fresh access and report equality before downloading. Its UNPRICED row has a blank amount.
 
 This is recorded monthly list value. Discounts, tax, fees, refunds, collections and unobserved subscriptions are outside this report. Do not use it as net MRR or recognized revenue.
+
+### Monthly list price history
+
+Activity → Cancellations → Show monthly prices reads GET /api/platform/overview/price-history?end=YYYY-MM-DD. It uses up to twelve UTC month ends, with the last month cut off at the selected end date. The start filter does not truncate this series. Each workspace contributes its last observed applied subscription state at each cutoff. An update at midnight belongs to the new day. All periods share one database statement.
+
+The screen lists newest first. The CSV lists oldest first with a separate UNPRICED count and blank amount each month. Each currency is independent. Differences can reflect new or canceled subscriptions, currency changes or missing prices. Do not interpret the difference as a change in collected revenue.

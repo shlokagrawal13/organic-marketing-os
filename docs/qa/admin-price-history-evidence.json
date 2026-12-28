@@ -1,0 +1,93 @@
+{
+  "regression": "February leap days and early years preserve exact UTC month ends. Missing, reordered and inconsistent snapshots fail validation. Browser checks include actual CSV amounts and clearing after a date change.",
+  "schemaVersion": 1,
+  "taskId": "ADMIN-PRICE-HISTORY",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "a47f98c7934bae93af4c26a9a7045a248a4c6b01",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-admin.ts",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin-price-history-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-activity.ts",
+    "packages/core/platform-report-csv.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/admin-price-history-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-price-history-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-price-history-final-ci-receipt.json",
+  "title": "Compare monthly list price history across UTC cutoffs",
+  "scope": "Admin Activity displays up to twelve monthly snapshots and exports verified currency totals with unpriced counts. One database query applies the same event history to every cutoff. Prices do not measure net MRR or collections.",
+  "recordedLocalDate": "2026-12-29",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 48,
+    "httpPassed": 1,
+    "browserPassed": 40,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 40
+      }
+    ],
+    "httpSpecs": [
+      "platform-admin.test.ts"
+    ],
+    "unit": [
+      "platform-billing-ui.test.ts",
+      "platform-admin.test.ts",
+      "platform-activity-ui.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the admin-price-history receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check monthly payment coverage and revenue evidence.",
+  "prior": [
+    {
+      "taskId": "ADMIN-ACTIVE-PRICES",
+      "commit": "a47f98c7934bae93af4c26a9a7045a248a4c6b01",
+      "tree": "880d97b0a1de1a06e5eb163681d007d42d72edb4",
+      "runId": 52399284181,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52399284181",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 905,
+        "http": 156,
+        "browser": 350,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-active-prices-final-ci-receipt.json",
+      "sourcePackageSha256": "af75f72025ac672c342421c7d8ccc9b55bf8621786b6627ac0c842e4f09cbca9"
+    }
+  ]
+}

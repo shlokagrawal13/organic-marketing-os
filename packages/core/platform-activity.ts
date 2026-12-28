@@ -655,3 +655,21 @@ export function parseActivePrices(raw: unknown, end: string) {
     throw new Error("Invalid active price report.");
   return report;
 }
+
+export function priceCutoffs(end: string) {
+  const starts = paymentMonthStarts(activePriceQuery.parse({ end }).end);
+  return starts.map((_, i) =>
+    i === starts.length - 1 ? end : utcDay(Date.parse(starts[i + 1]) - ms),
+  );
+}
+const priceHistory = activePriceQuery.extend({
+  readOnly: z.literal(true),
+  months: z.array(z.unknown()).min(1).max(12),
+});
+export function parsePriceHistory(raw: unknown, end: string) {
+  const report = priceHistory.parse(raw),
+    dates = priceCutoffs(end);
+  if (report.end !== end || report.months.length !== dates.length)
+    throw new Error("Invalid subscription history range.");
+  return report.months.map((month, i) => parseActivePrices(month, dates[i]));
+}

@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "admin-active-prices-20261229",
-  "savedAtUtc": "2026-12-28T22:28:17.733Z",
+  "checkpointRevision": "admin-price-history-20261229",
+  "savedAtUtc": "2026-12-28T23:08:10.770Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "ADMIN-ACTIVE-PRICES",
+  "activeTaskId": "ADMIN-PRICE-HISTORY",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "ADMIN-ACTIVE-PRICES",
-  "nextAction": "Check the admin-active-prices receipt. Review monthly price trends and remaining revenue evidence. Draft PRs #69, #91 and #92 have heads already in main. Preserve Antigravity Studio, Calendar and Localization work.",
+  "nextTaskId": "ADMIN-PRICE-HISTORY",
+  "nextAction": "Check the admin-price-history receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check monthly payment coverage and revenue evidence.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -103,7 +103,7 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin-active-prices-evidence.json",
+    "docs/qa/admin-price-history-evidence.json",
     "docs/qa/verification-summary.json",
     "packages/core/platform-activity.ts",
     "packages/core/platform-report-csv.ts",
@@ -6834,8 +6834,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "6df94986f933daae364519a7f888cee5a66aa8eb",
-    "status": "SCENE_ASSETS_94_VERIFIED_ADMIN_ACTIVE_PRICES_AWAITING_EXACT_CI",
+    "commit": "a47f98c7934bae93af4c26a9a7045a248a4c6b01",
+    "status": "ADMIN_ACTIVE_PRICES_VERIFIED_ADMIN_PRICE_HISTORY_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6850,9 +6850,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for ADMIN-ACTIVE-PRICES. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for ADMIN-PRICE-HISTORY. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "6df94986f933daae364519a7f888cee5a66aa8eb",
+    "lastLocalCheckpointCommit": "a47f98c7934bae93af4c26a9a7045a248a4c6b01",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7159,7 +7159,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-ACTIVE-PRICES. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-PRICE-HISTORY. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7877,20 +7877,20 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "6df94986f933daae364519a7f888cee5a66aa8eb",
+    "latestApplicationSourceCommit": "a47f98c7934bae93af4c26a9a7045a248a4c6b01",
     "localBranch": "main",
     "publication": {
-      "taskId": "SCENE-ASSETS-94",
-      "commit": "6df94986f933daae364519a7f888cee5a66aa8eb",
-      "tree": "ca63a3bd2dce80e15cb9210ba2e19de2d9bbc589",
-      "runId": 52381915396,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52381915396",
+      "taskId": "ADMIN-ACTIVE-PRICES",
+      "commit": "a47f98c7934bae93af4c26a9a7045a248a4c6b01",
+      "tree": "880d97b0a1de1a06e5eb163681d007d42d72edb4",
+      "runId": 52399284181,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52399284181",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 904,
+        "unit": 905,
         "http": 156,
         "browser": 350,
         "recovery": 5,
@@ -7898,21 +7898,21 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/scene-assets-94-final-ci-receipt.json",
-      "sourcePackageSha256": "dfb2fb2d5c65a51ec76067ad7fcb6fe2db1d36b833cf5c21e084c310db38de18"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-active-prices-final-ci-receipt.json",
+      "sourcePackageSha256": "af75f72025ac672c342421c7d8ccc9b55bf8621786b6627ac0c842e4f09cbca9"
     },
     "latestPublication": {
-      "taskId": "SCENE-ASSETS-94",
-      "commit": "6df94986f933daae364519a7f888cee5a66aa8eb",
-      "tree": "ca63a3bd2dce80e15cb9210ba2e19de2d9bbc589",
-      "runId": 52381915396,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52381915396",
+      "taskId": "ADMIN-ACTIVE-PRICES",
+      "commit": "a47f98c7934bae93af4c26a9a7045a248a4c6b01",
+      "tree": "880d97b0a1de1a06e5eb163681d007d42d72edb4",
+      "runId": 52399284181,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52399284181",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 904,
+        "unit": 905,
         "http": 156,
         "browser": 350,
         "recovery": 5,
@@ -7920,13 +7920,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/scene-assets-94-final-ci-receipt.json",
-      "sourcePackageSha256": "dfb2fb2d5c65a51ec76067ad7fcb6fe2db1d36b833cf5c21e084c310db38de18"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-active-prices-final-ci-receipt.json",
+      "sourcePackageSha256": "af75f72025ac672c342421c7d8ccc9b55bf8621786b6627ac0c842e4f09cbca9"
     },
     "currentUploadGate": {
-      "taskId": "ADMIN-ACTIVE-PRICES",
+      "taskId": "ADMIN-PRICE-HISTORY",
       "status": "awaiting_exact_ci",
-      "baseCommit": "6df94986f933daae364519a7f888cee5a66aa8eb",
+      "baseCommit": "a47f98c7934bae93af4c26a9a7045a248a4c6b01",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7947,7 +7947,7 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin-active-prices-evidence.json",
+        "docs/qa/admin-price-history-evidence.json",
         "docs/qa/verification-summary.json",
         "packages/core/platform-activity.ts",
         "packages/core/platform-report-csv.ts",
@@ -7955,14 +7955,14 @@
         "tests/platform-activity-ui.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/admin-active-prices-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-active-prices-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-active-prices-final-ci-receipt.json"
+      "evidence": "docs/qa/admin-price-history-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-price-history-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-price-history-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "ADMIN-ACTIVE-PRICES",
+      "taskId": "ADMIN-PRICE-HISTORY",
       "status": "awaiting_exact_ci",
-      "baseCommit": "6df94986f933daae364519a7f888cee5a66aa8eb",
+      "baseCommit": "a47f98c7934bae93af4c26a9a7045a248a4c6b01",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7983,7 +7983,7 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin-active-prices-evidence.json",
+        "docs/qa/admin-price-history-evidence.json",
         "docs/qa/verification-summary.json",
         "packages/core/platform-activity.ts",
         "packages/core/platform-report-csv.ts",
@@ -7991,19 +7991,26 @@
         "tests/platform-activity-ui.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/admin-active-prices-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-active-prices-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-active-prices-final-ci-receipt.json"
+      "evidence": "docs/qa/admin-price-history-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-price-history-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-price-history-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "ADMIN-ACTIVE-PRICES",
+      "id": "ADMIN-PRICE-HISTORY",
       "state": "awaiting_exact_ci",
+      "title": "Compare monthly list price history across UTC cutoffs",
+      "nextAction": "Check the admin-price-history receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check monthly payment coverage and revenue evidence.",
+      "currentEvidence": "docs/qa/admin-price-history-evidence.json"
+    },
+    {
+      "id": "ADMIN-ACTIVE-PRICES",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Report active monthly list prices through a selected date",
-      "nextAction": "Check the admin-active-prices receipt. Review monthly price trends and remaining revenue evidence. Draft PRs #69, #91 and #92 have heads already in main. Preserve Antigravity Studio, Calendar and Localization work.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/admin-active-prices-evidence.json"
     },
     {
@@ -9758,6 +9765,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-29 ADMIN-PRICE-HISTORY. Admin Activity displays up to twelve monthly snapshots and exports verified currency totals with unpriced counts. One database query applies the same event history to every cutoff. Prices do not measure net MRR or collections.",
     "2026-12-29 ADMIN-ACTIVE-PRICES. Admin Activity shows recorded active monthly prices by currency and counts unpriced workspaces separately. The CSV rechecks the report before download. This is not net MRR or collected revenue.",
     "2026-12-29 SCENE-ASSETS-94. Video Studio separates draft searches from applied results, checks the latest asset before selection and handles archived assets. The API filters visual assets before pagination and reads counts and rows in one snapshot. The picker rejects incomplete pages and restores keyboard focus on retry.",
     "2026-12-29 ADMIN-HISTORY-PAGES. Admin plan history and credit reversal responses include the applied page size and cursor. The browser checks both on empty and populated pages. Keyboard retry reads the same page without replaying a billing operation.",
@@ -10124,10 +10132,43 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/admin-active-prices-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/admin-price-history-evidence.json",
   "latestStatus": {
-    "taskId": "ADMIN-ACTIVE-PRICES",
+    "taskId": "ADMIN-PRICE-HISTORY",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/platform-admin.ts",
+      "apps/web/app/platform-activity.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/admin-price-history-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/platform-activity.ts",
+      "packages/core/platform-report-csv.ts",
+      "tests/integration/platform-admin.test.ts",
+      "tests/platform-activity-ui.test.ts",
+      "tests/ui/platform-operations.spec.ts"
+    ],
+    "nextAction": "Check the admin-price-history receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check monthly payment coverage and revenue evidence."
+  },
+  "previousLatestStatus": {
+    "taskId": "ADMIN-ACTIVE-PRICES",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10156,49 +10197,16 @@
       "tests/platform-activity-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Check the admin-active-prices receipt. Review monthly price trends and remaining revenue evidence. Draft PRs #69, #91 and #92 have heads already in main. Preserve Antigravity Studio, Calendar and Localization work."
-  },
-  "previousLatestStatus": {
-    "taskId": "SCENE-ASSETS-94",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/assets.ts",
-      "apps/web/app/scene-asset-picker-helpers.ts",
-      "apps/web/app/scene-asset-picker.module.css",
-      "apps/web/app/scene-asset-picker.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/scene-asset-picker-evidence.json",
-      "docs/qa/scene-assets-94-evidence.json",
-      "docs/qa/verification-summary.json",
-      "tests/integration/scene-asset-picker.test.ts",
-      "tests/scene-asset-picker-helpers.test.ts",
-      "tests/ui/scene-asset-picker.spec.ts"
-    ],
-    "nextAction": "Closed by #794",
-    "commit": "6df94986f933daae364519a7f888cee5a66aa8eb",
-    "tree": "ca63a3bd2dce80e15cb9210ba2e19de2d9bbc589",
-    "runId": 52381915396,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52381915396",
+    "nextAction": "Closed by #795",
+    "commit": "a47f98c7934bae93af4c26a9a7045a248a4c6b01",
+    "tree": "880d97b0a1de1a06e5eb163681d007d42d72edb4",
+    "runId": 52399284181,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52399284181",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 904,
+      "unit": 905,
       "http": 156,
       "browser": 350,
       "recovery": 5,
@@ -10206,12 +10214,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/scene-assets-94-final-ci-receipt.json",
-    "sourcePackageSha256": "dfb2fb2d5c65a51ec76067ad7fcb6fe2db1d36b833cf5c21e084c310db38de18"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-active-prices-final-ci-receipt.json",
+    "sourcePackageSha256": "af75f72025ac672c342421c7d8ccc9b55bf8621786b6627ac0c842e4f09cbca9"
   },
   "activeTask": {
-    "id": "ADMIN-ACTIVE-PRICES",
-    "title": "Report active monthly list prices through a selected date",
+    "id": "ADMIN-PRICE-HISTORY",
+    "title": "Compare monthly list price history across UTC cutoffs",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10225,9 +10233,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "ADMIN-ACTIVE-PRICES",
+    "taskId": "ADMIN-PRICE-HISTORY",
     "status": "awaiting_exact_ci",
-    "baseCommit": "6df94986f933daae364519a7f888cee5a66aa8eb",
+    "baseCommit": "a47f98c7934bae93af4c26a9a7045a248a4c6b01",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10248,7 +10256,7 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-active-prices-evidence.json",
+      "docs/qa/admin-price-history-evidence.json",
       "docs/qa/verification-summary.json",
       "packages/core/platform-activity.ts",
       "packages/core/platform-report-csv.ts",
@@ -10256,9 +10264,9 @@
       "tests/platform-activity-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/admin-active-prices-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-active-prices-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-active-prices-final-ci-receipt.json"
+    "evidence": "docs/qa/admin-price-history-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-price-history-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-price-history-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10889,11 +10897,11 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "regression": "A canceled subscription drops out. A later invalid price does not inherit an old amount. The UI rejects the wrong date and the download distinguishes zero from unpriced.",
+    "regression": "February leap days and early years preserve exact UTC month ends. Missing, reordered and inconsistent snapshots fail validation. Browser checks include actual CSV amounts and clearing after a date change.",
     "schemaVersion": 1,
-    "taskId": "ADMIN-ACTIVE-PRICES",
+    "taskId": "ADMIN-PRICE-HISTORY",
     "status": "awaiting_exact_ci",
-    "baseCommit": "6df94986f933daae364519a7f888cee5a66aa8eb",
+    "baseCommit": "a47f98c7934bae93af4c26a9a7045a248a4c6b01",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10914,7 +10922,7 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-active-prices-evidence.json",
+      "docs/qa/admin-price-history-evidence.json",
       "docs/qa/verification-summary.json",
       "packages/core/platform-activity.ts",
       "packages/core/platform-report-csv.ts",
@@ -10922,16 +10930,16 @@
       "tests/platform-activity-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/admin-active-prices-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-active-prices-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-active-prices-final-ci-receipt.json",
-    "title": "Report active monthly list prices through a selected date",
-    "scope": "Admin Activity shows recorded active monthly prices by currency and counts unpriced workspaces separately. The CSV rechecks the report before download. This is not net MRR or collected revenue.",
+    "evidence": "docs/qa/admin-price-history-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-price-history-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-price-history-final-ci-receipt.json",
+    "title": "Compare monthly list price history across UTC cutoffs",
+    "scope": "Admin Activity displays up to twelve monthly snapshots and exports verified currency totals with unpriced counts. One database query applies the same event history to every cutoff. Prices do not measure net MRR or collections.",
     "recordedLocalDate": "2026-12-29",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 47,
+      "unitPassed": 48,
       "httpPassed": 1,
       "browserPassed": 40,
       "flows": [
@@ -10955,20 +10963,20 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the admin-active-prices receipt. Review monthly price trends and remaining revenue evidence. Draft PRs #69, #91 and #92 have heads already in main. Preserve Antigravity Studio, Calendar and Localization work.",
+    "nextAction": "Check the admin-price-history receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check monthly payment coverage and revenue evidence.",
     "prior": [
       {
-        "taskId": "SCENE-ASSETS-94",
-        "commit": "6df94986f933daae364519a7f888cee5a66aa8eb",
-        "tree": "ca63a3bd2dce80e15cb9210ba2e19de2d9bbc589",
-        "runId": 52381915396,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52381915396",
+        "taskId": "ADMIN-ACTIVE-PRICES",
+        "commit": "a47f98c7934bae93af4c26a9a7045a248a4c6b01",
+        "tree": "880d97b0a1de1a06e5eb163681d007d42d72edb4",
+        "runId": 52399284181,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52399284181",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 904,
+          "unit": 905,
           "http": 156,
           "browser": 350,
           "recovery": 5,
@@ -10976,8 +10984,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/scene-assets-94-final-ci-receipt.json",
-        "sourcePackageSha256": "dfb2fb2d5c65a51ec76067ad7fcb6fe2db1d36b833cf5c21e084c310db38de18"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-active-prices-final-ci-receipt.json",
+        "sourcePackageSha256": "af75f72025ac672c342421c7d8ccc9b55bf8621786b6627ac0c842e4f09cbca9"
       }
     ]
   },
@@ -24423,7 +24431,7 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin-active-prices-evidence.json",
+    "docs/qa/admin-price-history-evidence.json",
     "docs/qa/verification-summary.json",
     "packages/core/platform-activity.ts",
     "packages/core/platform-report-csv.ts",
@@ -29302,12 +29310,12 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "ADMIN-ACTIVE-PRICES",
+    "taskId": "ADMIN-PRICE-HISTORY",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 47,
+      "unitPassed": 48,
       "httpPassed": 1,
       "browserPassed": 40,
       "flows": [
@@ -29331,7 +29339,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/admin-active-prices-evidence.json"
+    "evidence": "docs/qa/admin-price-history-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

@@ -4,6 +4,7 @@ import {
   monthlyPaymentsCsv,
   openingPriceCsv,
   activePriceCsv,
+  priceHistoryCsv,
   dailyActivityCsv,
   paymentCsv,
   providerCsv,
@@ -22,6 +23,7 @@ import {
   monthlyPaymentTrend,
   parseOpeningPrices,
   parseActivePrices,
+  parsePriceHistory,
   comparePaymentPeriods,
   paymentSummary,
   comparePaymentAverages,
@@ -186,6 +188,85 @@ function chart(
     ),
   };
 }
+function PriceHistory({
+  end,
+  onDenied,
+}: {
+  end: string;
+  onDenied: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const path =
+    "/platform/overview/price-history?" + new URLSearchParams({ end });
+  const serialize = (raw: unknown) => priceHistoryCsv(raw, end);
+  return (
+    <section aria-label="Monthly list price history">
+      <button
+        type="button"
+        className="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? "Hide monthly prices" : "Show monthly prices"}
+      </button>
+      {open && (
+        <PlatformRead
+          path={path}
+          onDenied={onDenied}
+          parse={(raw) => ({
+            months: parsePriceHistory(raw, end),
+            displayed: serialize(raw),
+          })}
+        >
+          {({ months, displayed }) => (
+            <>
+              <p>
+                Monthly snapshots through {end} UTC, newest first. The last
+                period stops at the selected date. Today is partial. Amounts
+                show active list prices in each currency’s minor units, before
+                discounts and tax. These are not payments or net MRR.
+              </p>
+              <VerifiedExport
+                label="Export monthly prices CSV"
+                filename={"monthly-prices-" + end + ".csv"}
+                path={path}
+                displayed={displayed}
+                serialize={serialize}
+                onDenied={onDenied}
+              />
+              <ol>
+                {[...months].reverse().map((month) => (
+                  <li key={month.end}>
+                    <strong>{month.end}</strong> · {month.active} active ·{" "}
+                    {month.unpriced} unpriced
+                    {month.items.length ? (
+                      <ul>
+                        {month.items.map((row) => (
+                          <li key={row.currency}>
+                            {row.currency} {row.monthlyMinor} minor units (
+                            {row.workspaces}{" "}
+                            {row.workspaces === 1 ? "workspace" : "workspaces"})
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p>
+                        {month.active
+                          ? "No verified price"
+                          : "No active subscription recorded"}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+        </PlatformRead>
+      )}
+    </section>
+  );
+}
+
 function ActivePrices({
   end,
   onDenied,
@@ -1403,6 +1484,13 @@ export function PlatformActivity({
                     {result.cohort.unclassified}
                   </p>
                 </div>
+              )}
+              {filtersApplied && result.cohort && (
+                <PriceHistory
+                  key={"history-" + range.end}
+                  end={range.end}
+                  onDenied={onDenied}
+                />
               )}
               {filtersApplied && result.cohort && (
                 <ActivePrices

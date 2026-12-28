@@ -264,6 +264,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     "/platform/billing/payment-failures",
     "/platform/billing/webhook-failures",
     "/platform/billing/webhook-attempts",
+    "/platform/overview/price-history?end=2001-02-03",
     "/platform/overview/active-prices?end=2001-02-03",
     "/platform/overview/opening-prices?start=2001-02-01&end=2001-02-03",
     "/platform/overview/cancellation-activity?start=2001-02-01&end=2001-02-03",
@@ -1715,6 +1716,29 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     end: "2001-02-13",
     active: 2,
     unpriced: 2,
+    items: [],
+  });
+  const priceSeries = await httpCall(
+    apiRoot,
+    unverifiedAdmin.cookie,
+    "/platform/overview/price-history?end=2001-02-11",
+  );
+  assert.equal(priceSeries.status, 200);
+  assert.equal(priceSeries.cacheControl, "private, no-store");
+  assert.equal(priceSeries.json.months.length, 12);
+  assert.deepEqual(priceSeries.json.months.at(-1), await activePricesAt("11"));
+  assert.deepEqual(priceSeries.json.months.at(-2), {
+    readOnly: true,
+    end: "2001-01-31",
+    active: 2,
+    unpriced: 1,
+    items: [{ currency: "USD", workspaces: 1, monthlyMinor: 2500 }],
+  });
+  assert.deepEqual(priceSeries.json.months.at(-3), {
+    readOnly: true,
+    end: "2000-12-31",
+    active: 0,
+    unpriced: 0,
     items: [],
   });
   const endings = [

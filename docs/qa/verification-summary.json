@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "ADMIN-ACTIVE-PRICES",
+    "taskId": "ADMIN-PRICE-HISTORY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-active-prices-evidence.json",
-    "scope": "Admin Activity shows recorded active monthly prices by currency and counts unpriced workspaces separately. The CSV rechecks the report before download. This is not net MRR or collected revenue.",
-    "nextAction": "Check the admin-active-prices receipt. Review monthly price trends and remaining revenue evidence. Draft PRs #69, #91 and #92 have heads already in main. Preserve Antigravity Studio, Calendar and Localization work."
+    "evidence": "docs/qa/admin-price-history-evidence.json",
+    "scope": "Admin Activity displays up to twelve monthly snapshots and exports verified currency totals with unpriced counts. One database query applies the same event history to every cutoff. Prices do not measure net MRR or collections.",
+    "nextAction": "Check the admin-price-history receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check monthly payment coverage and revenue evidence."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,10 +841,10 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "ADMIN-ACTIVE-PRICES",
+    "taskId": "ADMIN-PRICE-HISTORY",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 47,
+    "unitPassed": 48,
     "httpPassed": 1,
     "browserPassed": 40,
     "flows": [
@@ -867,7 +867,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/admin-active-prices-evidence.json"
+    "evidence": "docs/qa/admin-price-history-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7616,13 +7616,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/admin-active-prices-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/admin-price-history-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "ADMIN-ACTIVE-PRICES",
+    "taskId": "ADMIN-PRICE-HISTORY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-active-prices-evidence.json",
-    "scope": "Admin Activity shows recorded active monthly prices by currency and counts unpriced workspaces separately. The CSV rechecks the report before download. This is not net MRR or collected revenue.",
-    "nextAction": "Check the admin-active-prices receipt. Review monthly price trends and remaining revenue evidence. Draft PRs #69, #91 and #92 have heads already in main. Preserve Antigravity Studio, Calendar and Localization work."
+    "evidence": "docs/qa/admin-price-history-evidence.json",
+    "scope": "Admin Activity displays up to twelve monthly snapshots and exports verified currency totals with unpriced counts. One database query applies the same event history to every cutoff. Prices do not measure net MRR or collections.",
+    "nextAction": "Check the admin-price-history receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check monthly payment coverage and revenue evidence."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13321,13 +13321,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "ADMIN-ACTIVE-PRICES",
+  "taskId": "ADMIN-PRICE-HISTORY",
   "currentWork": {
-    "taskId": "ADMIN-ACTIVE-PRICES",
+    "taskId": "ADMIN-PRICE-HISTORY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-active-prices-evidence.json",
-    "scope": "Admin Activity shows recorded active monthly prices by currency and counts unpriced workspaces separately. The CSV rechecks the report before download. This is not net MRR or collected revenue.",
-    "nextAction": "Check the admin-active-prices receipt. Review monthly price trends and remaining revenue evidence. Draft PRs #69, #91 and #92 have heads already in main. Preserve Antigravity Studio, Calendar and Localization work."
+    "evidence": "docs/qa/admin-price-history-evidence.json",
+    "scope": "Admin Activity displays up to twelve monthly snapshots and exports verified currency totals with unpriced counts. One database query applies the same event history to every cutoff. Prices do not measure net MRR or collections.",
+    "nextAction": "Check the admin-price-history receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check monthly payment coverage and revenue evidence."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -15280,10 +15280,10 @@
     }
   },
   "currentLocal": {
-    "taskId": "ADMIN-ACTIVE-PRICES",
+    "taskId": "ADMIN-PRICE-HISTORY",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 47,
+    "unitPassed": 48,
     "httpPassed": 1,
     "browserPassed": 40,
     "flows": [
@@ -15306,14 +15306,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/admin-active-prices-evidence.json"
+    "evidence": "docs/qa/admin-price-history-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "ADMIN-ACTIVE-PRICES",
+    "taskId": "ADMIN-PRICE-HISTORY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-active-prices-evidence.json",
-    "scope": "Admin Activity shows recorded active monthly prices by currency and counts unpriced workspaces separately. The CSV rechecks the report before download. This is not net MRR or collected revenue.",
-    "nextAction": "Check the admin-active-prices receipt. Review monthly price trends and remaining revenue evidence. Draft PRs #69, #91 and #92 have heads already in main. Preserve Antigravity Studio, Calendar and Localization work."
+    "evidence": "docs/qa/admin-price-history-evidence.json",
+    "scope": "Admin Activity displays up to twelve monthly snapshots and exports verified currency totals with unpriced counts. One database query applies the same event history to every cutoff. Prices do not measure net MRR or collections.",
+    "nextAction": "Check the admin-price-history receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check monthly payment coverage and revenue evidence."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",
