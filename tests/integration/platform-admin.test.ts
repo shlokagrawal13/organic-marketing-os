@@ -1156,7 +1156,16 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     );
     assert.equal((await billingGet(path + "&outcome=INVALID")).status, 400);
     const timeline = path + "&eventId=" + assigned.id;
-    assert.deepEqual((await billingGet(timeline + "&take=1")).json, page.json);
+    assert.deepEqual((await billingGet(timeline + "&take=1")).json, {
+      ...page.json,
+      eventId: assigned.id,
+    });
+    const olderTimeline = await billingGet(timeline + "&cursor=" + second.id);
+    assert.equal(olderTimeline.json.cursor, second.id);
+    assert.equal(olderTimeline.json.eventId, assigned.id);
+    const noAttempts = await billingGet(timeline + "&outcome=IGNORED");
+    assert.equal(noAttempts.json.eventId, assigned.id);
+    assert.deepEqual(noAttempts.json.items, []);
     assert.deepEqual(
       (await billingGet(timeline + "&cursor=" + second.id)).json.items.map(
         (row: { id: string }) => row.id,
@@ -1318,6 +1327,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     const older = await billingGet(
       invoiceTrace + source.id + "&cursor=" + applied.id,
     );
+    assert.equal(older.json.cursor, applied.id);
     assert.equal(older.json.items[0].id, failed.id);
     assert.deepEqual(
       (await billingGet(invoiceTrace + billed[1].id)).json.items,

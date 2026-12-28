@@ -258,6 +258,29 @@ test("webhook history rejects foreign, leaked and inconsistent pages", () => {
     readFailed({ ...filtered, items: [], outcome: "IGNORED" }),
   );
   assert.throws(() => readWebhookAttempts(organizationId, filtered));
+  const empty = { ...page, items: [] };
+  assert.throws(() => readWebhookAttempts(organizationId, empty, item.eventId));
+  const eventPage = { ...page, eventId: item.eventId };
+  const cursor = randomUUID();
+  const older = { ...eventPage, cursor };
+  const readOlder = (raw: unknown) =>
+    readWebhookAttempts(
+      organizationId,
+      raw,
+      item.eventId,
+      undefined,
+      undefined,
+      cursor,
+    );
+  assert.deepEqual(readOlder(older), older);
+  for (const invalid of [
+    eventPage,
+    { ...older, cursor: randomUUID() },
+    { ...older, items: [], eventId: randomUUID() },
+    { ...older, items: [{ ...item, eventId: randomUUID() }] },
+  ])
+    assert.throws(() => readOlder(invalid));
+  assert.throws(() => readWebhookAttempts(organizationId, older, item.eventId));
   const bound = { ...page, invoiceId };
   const readInvoice = (value: unknown) =>
     readWebhookAttempts(organizationId, value, undefined, invoiceId);
@@ -276,8 +299,8 @@ test("webhook history rejects foreign, leaked and inconsistent pages", () => {
     assert.throws(() => readInvoice(invalid));
   assert.throws(() => readWebhookAttempts(null, page));
   assert.deepEqual(
-    readWebhookAttempts(organizationId, page, item.eventId),
-    page,
+    readWebhookAttempts(organizationId, eventPage, item.eventId),
+    eventPage,
   );
   assert.throws(() => readWebhookAttempts(organizationId, page, randomUUID()));
   for (const invalid of [

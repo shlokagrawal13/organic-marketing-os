@@ -2504,8 +2504,25 @@ suite(
       const viewTimeline = webhooks.getByRole("button", {
         name: "View event timeline",
       });
+      await page.route(
+        "**/api/platform/billing/webhook-attempts?**",
+        async (route) => {
+          const response = await route.fetch();
+          const body = await response.json();
+          body.items = [];
+          body.eventId = randomUUID();
+          await route.fulfill({ response, json: body });
+        },
+        { times: 1 },
+      );
       await viewTimeline.press("Enter");
       const timeline = webhooks.getByRole("region", { name: "Event timeline" });
+      await expect(timeline.getByRole("alert")).toContainText("Could not load");
+      await expect(timeline).not.toContainText("No attempts recorded");
+      await timeline.getByRole("button", { name: "Retry" }).press("Enter");
+      await expect(
+        timeline.getByRole("group", { name: "Platform results" }),
+      ).toBeFocused();
       await expect(timeline.getByRole("listitem")).toHaveCount(1);
       await expect(timeline.getByRole("listitem")).toContainText("Failed");
       await expect(timeline).not.toContainText(secret);

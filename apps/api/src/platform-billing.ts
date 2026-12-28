@@ -228,6 +228,8 @@ export class PlatformBillingController {
           },
         });
         return webhookAttemptPage.parse({
+          ...(eventId ? { eventId } : {}),
+          ...(cursor ? { cursor } : {}),
           ...(outcome ? { outcome } : {}),
           ...(invoiceId ? { invoiceId } : {}),
           organizationId,

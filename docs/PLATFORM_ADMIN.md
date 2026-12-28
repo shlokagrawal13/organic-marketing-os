@@ -575,3 +575,7 @@ Each reservation or ledger page includes appliedFilters from the validated query
 ## Keyboard recovery on paged reads
 
 Platform pages keep Retry and Previous page outside the error announcement. Retry focuses the persistent results group before reloading the same cursor. A denied platform read removes the panel and its controls. The credit ledger browser test covers a temporary failure followed by successful keyboard retry and subsequent loss of verified access.
+
+## Billing event history
+
+Webhook attempt pages return the requested event ID and cursor when supplied. Invoice lookups keep the invoice ID as their filter. The client checks the response against the request even when no attempts are listed. A mismatch offers a read-only retry and cannot trigger webhook processing.

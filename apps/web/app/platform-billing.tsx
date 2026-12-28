@@ -425,6 +425,8 @@ function EventTimeline(
                   raw,
                   "eventId" in props ? props.eventId : undefined,
                   "invoiceId" in props ? props.invoiceId : undefined,
+                  undefined,
+                  cursors.at(-1),
                 ),
                 cursors,
               )
@@ -524,6 +526,7 @@ function WebhookAttempts({
                   undefined,
                   undefined,
                   outcome || undefined,
+                  cursors.at(-1),
                 ),
                 cursors,
               )

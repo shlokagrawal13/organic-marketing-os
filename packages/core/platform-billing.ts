@@ -149,6 +149,8 @@ export const webhookAttemptQuery = webhookFailureQuery
   });
 
 export const webhookAttemptPage = z.strictObject({
+  eventId: z.uuid().optional(),
+  cursor: z.uuid().optional(),
   outcome: webhookOutcome.optional(),
   invoiceId: z.uuid().optional(),
   organizationId: z.uuid().nullable(),
@@ -172,8 +174,15 @@ export function readWebhookAttempts(
   eventId?: string,
   invoiceId?: string,
   outcome?: z.infer<typeof webhookOutcome>,
+  cursor?: string,
 ) {
   const page = webhookAttemptPage.parse(raw);
+  if (
+    page.cursor !== cursor ||
+    page.eventId !== eventId ||
+    page.items.some((item) => item.id === cursor)
+  )
+    throw new Error("Unexpected webhook attempt scope.");
   if (
     page.outcome !== outcome ||
     (outcome && page.items.some((item) => item.outcome !== outcome))
