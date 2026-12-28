@@ -264,6 +264,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     "/platform/billing/payment-failures",
     "/platform/billing/webhook-failures",
     "/platform/billing/webhook-attempts",
+    "/platform/overview/active-prices?end=2001-02-03",
     "/platform/overview/opening-prices?start=2001-02-01&end=2001-02-03",
     "/platform/overview/cancellation-activity?start=2001-02-01&end=2001-02-03",
     "/platform/overview/monthly-payments?end=2015-01-03&currency=USD",
@@ -1678,6 +1679,43 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     ...unchanged,
     upgrades: 1,
     missingPrices: 1,
+  });
+  const activePricesAt = async (day: string) => {
+    const res = await httpCall(
+      apiRoot,
+      unverifiedAdmin.cookie,
+      "/platform/overview/active-prices?end=2001-02-" + day,
+    );
+    assert.equal(res.status, 200);
+    assert.equal(res.cacheControl, "private, no-store");
+    assert.doesNotMatch(
+      JSON.stringify(res.json),
+      /organizationId|externalId|payload|subscriptionId/i,
+    );
+    return res.json;
+  };
+  assert.deepEqual(await activePricesAt("03"), {
+    readOnly: true,
+    end: "2001-02-03",
+    active: 1,
+    unpriced: 1,
+    items: [],
+  });
+  assert.deepEqual((await activePricesAt("04")).items, [
+    { currency: "USD", workspaces: 1, monthlyMinor: 3000 },
+  ]);
+  assert.deepEqual((await activePricesAt("10")).items, [
+    { currency: "USD", workspaces: 1, monthlyMinor: 0 },
+  ]);
+  assert.deepEqual((await activePricesAt("11")).items, [
+    { currency: "EUR", workspaces: 1, monthlyMinor: 1200 },
+  ]);
+  assert.deepEqual(await activePricesAt("13"), {
+    readOnly: true,
+    end: "2001-02-13",
+    active: 2,
+    unpriced: 2,
+    items: [],
   });
   const endings = [
     history.event(8, "2001-02-05T00:00:00", "PAST_DUE", false, orgPage2.id),

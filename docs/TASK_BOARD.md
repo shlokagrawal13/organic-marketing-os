@@ -1,3 +1,9 @@
+## ADMIN-ACTIVE-PRICES - 2026-12-29
+
+Admin Activity shows recorded active monthly prices by currency and counts unpriced workspaces separately. The CSV rechecks the report before download. This is not net MRR or collected revenue.
+
+Production builds, 47 focused tests, 1 HTTP test, 40 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin-active-prices-evidence.json. SCENE-ASSETS-94 at 6df94986 passed all 41 steps of #794 with a paired receipt. Check the admin-active-prices receipt. Review monthly price trends and remaining revenue evidence. Draft PRs #69, #91 and #92 have heads already in main. Preserve Antigravity Studio, Calendar and Localization work. Live providers, devices, deployment and full acceptance remain open.
+
 ## SCENE-ASSETS-94 - 2026-12-29
 
 Video Studio separates draft searches from applied results, checks the latest asset before selection and handles archived assets. The API filters visual assets before pagination and reads counts and rows in one snapshot. The picker rejects incomplete pages and restores keyboard focus on retry.
@@ -1669,7 +1675,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| SCENE-ASSETS-94 | awaiting_exact_ci | Video Studio | Scene asset selection | Check exact CI | docs/qa/scene-assets-94-evidence.json |
+| ADMIN-ACTIVE-PRICES | awaiting_exact_ci | Admin | Active monthly list prices | Check exact CI | docs/qa/admin-active-prices-evidence.json |
+| SCENE-ASSETS-94 | completed_published_exact_ci_verified_package_receipt_paired | Video Studio | Scene asset selection | Closed by #794 | docs/qa/scene-assets-94-evidence.json |
 | ADMIN-HISTORY-PAGES | completed_published_exact_ci_verified_package_receipt_paired | Admin | Plan and reversal history pagination | Closed by #793 | docs/qa/admin-history-pages-evidence.json |
 | INTEGRATION-89-93 | completed_published_exact_ci_verified_package_receipt_paired | Studio and Growth | Media history, selection and experiment recovery | Closed by #788 | docs/qa/integration-89-93-evidence.json |
 | ADMIN-FAILURE-PAGES | completed_published_exact_ci_verified_package_receipt_paired | Admin | Payment and webhook failure history | Closed by #787 | docs/qa/admin-failure-pages-evidence.json |

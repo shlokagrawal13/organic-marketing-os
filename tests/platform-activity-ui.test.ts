@@ -1,5 +1,8 @@
 import { monthlyListPrice } from "../packages/core/billing";
-import { parseOpeningPrices } from "../packages/core/platform-activity";
+import {
+  parseActivePrices,
+  parseOpeningPrices,
+} from "../packages/core/platform-activity";
 import {
   compareProviderCosts,
   compareProviderFailures,
@@ -8,6 +11,7 @@ import {
 } from "../packages/core/platform-providers";
 import {
   monthlyPaymentsCsv,
+  activePriceCsv,
   openingPriceCsv,
   dailyActivityCsv,
   paymentCsv,
@@ -1036,4 +1040,33 @@ test("provider charts weight recorded outcomes within each workload and keep unr
     },
   ]);
   assert.equal(providerOutcomeTotals([other])[0].failureRate, 0);
+});
+
+test("active price coverage binds the UTC cutoff and separates zero from unpriced", () => {
+  const end = "2001-02-10";
+  const usd = { currency: "USD", workspaces: 1, monthlyMinor: 0 };
+  const eur = { currency: "EUR", workspaces: 1, monthlyMinor: 1200 };
+  const report = {
+    readOnly: true,
+    end,
+    active: 3,
+    unpriced: 1,
+    items: [eur, usd],
+  };
+  assert.deepEqual(parseActivePrices(report, end), report);
+  assert.match(activePriceCsv(report, end), /USD,1,0/);
+  assert.match(activePriceCsv(report, end), /EUR,1,1200/);
+  assert.match(activePriceCsv(report, end), /UNPRICED,1,\s*$/);
+  for (const bad of [
+    { active: 2 },
+    { unpriced: -1 },
+    { end: "2001-02-09" },
+    { items: [usd, usd] },
+    { items: [eur, { ...usd, monthlyMinor: 2 ** 53 }] },
+    { items: [eur, { ...usd, monthlyMinor: -1 }] },
+    { items: [usd, { ...eur, organizationId: "private" }] },
+    { items: [eur, { ...usd, currency: "usd" }] },
+    { items: [], active: 0 },
+  ])
+    assert.throws(() => parseActivePrices({ ...report, ...bad }, end));
 });

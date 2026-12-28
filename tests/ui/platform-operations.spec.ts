@@ -1847,6 +1847,34 @@ suite(
       await expect(
         table.getByRole("row", { name: /Total/ }).getByRole("cell"),
       ).toHaveText(["2", "1", "1"]);
+      const activePrices = page.getByRole("region", {
+        name: "Active monthly list prices",
+      });
+      await page.route(
+        "**/platform/overview/active-prices?*",
+        (route) =>
+          route.fulfill({
+            json: {
+              readOnly: true,
+              end: "2001-02-04",
+              active: 1,
+              unpriced: 0,
+              items: [{ currency: "USD", workspaces: 1, monthlyMinor: 9999 }],
+            },
+          }),
+        { times: 1 },
+      );
+      await button(page, "Show active prices").click();
+      await expect(activePrices.getByRole("alert")).toBeVisible();
+      await expect(activePrices).not.toContainText("9999");
+      await activePrices.getByRole("button", { name: "Retry" }).press("Enter");
+      await expect(activePrices).toContainText(
+        "Active subscriptions through 2001-02-03 UTC",
+      );
+      await expect(activePrices).toContainText(
+        "No active workspaces in recorded subscription history.",
+      );
+      await button(page, "Hide active prices").click();
       await button(page, "Show opening prices").click();
       const prices = page.getByRole("region", {
         name: "Subscription price history",
@@ -1889,6 +1917,18 @@ suite(
       await expect(page.getByText("Workspace churn 0 of 1 (0%)")).toBeVisible();
       await button(page, "Show opening prices").click();
       await expect(prices).toContainText("Higher (1): +500");
+      await button(page, "Show active prices").click();
+      await expect(activePrices).toContainText("USD 3000 minor units");
+      const activeCsv = await activityCsv(
+        page,
+        "active-prices-2001-02-04.csv",
+        "Export active prices CSV",
+      );
+      expect(activeCsv.split("\r\n").slice(1, 3)).toEqual([
+        "2001-02-04,USD,1,3000",
+        "2001-02-04,UNPRICED,0,",
+      ]);
+
       const exported = await activityCsv(
         page,
         "subscription-prices-2001-02-01-2001-02-04.csv",
@@ -1946,6 +1986,7 @@ suite(
       await expect(prices).toContainText(
         "Missing or invalid prices: 1. Different currencies: 0.",
       );
+      await expect(activePrices).not.toContainText("USD 3000");
       await expect(prices).not.toContainText("Net list price change");
       await expect(prices).not.toContainText("Comparable monthly totals");
       const missingCsv = await activityCsv(

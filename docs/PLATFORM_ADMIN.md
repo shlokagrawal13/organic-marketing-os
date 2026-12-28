@@ -589,3 +589,11 @@ Both lists return appliedFilters with the validated workspace, dates, status, pa
 ## Payment and webhook failure pages
 
 Each request checks the cursor against the selected workspace and event type or status in the same read-only snapshot as the returned rows. Unassigned webhook failures keep a null workspace. The browser verifies the requested cursor even for an empty page. A mismatched response offers a read-only retry without processing a payment or webhook.
+
+### Active monthly list prices
+
+Activity → Cancellations → Show active prices uses GET /api/platform/overview/active-prices?end=YYYY-MM-DD. The report uses the latest applied, processed subscription event per workspace through the selected UTC date, including workspaces that joined after the start date. Today is partial. An ACTIVE subscription scheduled to cancel remains active until its state changes.
+
+Each currency has a separate subtotal in minor units. A recorded zero is included. Missing, unsupported and invalid Stripe prices and other providers count as unpriced. A later cancellation or missing price never inherits a previous price. The CSV checks fresh access and report equality before downloading. Its UNPRICED row has a blank amount.
+
+This is recorded monthly list value. Discounts, tax, fees, refunds, collections and unobserved subscriptions are outside this report. Do not use it as net MRR or recognized revenue.

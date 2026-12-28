@@ -38,6 +38,8 @@ import {
   parseUserActivity,
   activityRange,
   parseOpeningPrices,
+  activePriceQuery,
+  parseActivePrices,
 } from "../../../packages/core/platform-activity";
 import { Db, idSchema, parse } from "./common";
 import {
@@ -230,6 +232,61 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
     for (const kind of storageKinds)
       groups[kind] ??= { references: 0, unknown: 0, bytes: "0" };
     return storageReport.parse({ readOnly: true, groups });
+  }
+
+  async activePrices(raw: Record<string, unknown>) {
+    const { end } = parse(activePriceQuery, raw);
+    // Rank before filtering. Never substitute a prior price for an unpriced or canceled latest event.
+    const rows = await this.db.$queryRaw<
+      {
+        currency: string | null;
+        workspaces: number;
+        monthlyMinor: string | null;
+      }[]
+    >`
+      WITH latest AS (
+        SELECT DISTINCT ON ("organizationId") "organizationId",provider,type,payload,"externalId"
+        FROM "BillingEvent"
+        WHERE status='PROCESSED' AND applied AND "organizationId" IS NOT NULL
+          AND type IN ('subscription.upserted','subscription.canceled')
+          AND "providerCreatedAt"<${end}::date+1
+        ORDER BY "organizationId","providerCreatedAt" DESC,"externalId" COLLATE "C" DESC,id DESC
+      ), active AS (
+        SELECT CASE WHEN provider='stripe'
+          AND payload->>'id'="externalId" AND payload->>'type'=type
+          AND payload #>> '{data,organizationId}'="organizationId"
+          AND jsonb_typeof(payload #> '{data,externalSubscriptionId}')='string'
+          AND payload #>> '{data,externalSubscriptionId}' ~ '^[^[:space:]]+$'
+          THEN payload #> '{data,monthlyPrice}' END price
+        FROM latest WHERE type='subscription.upserted' AND payload #>> '{data,status}'='ACTIVE'
+      ), priced AS (
+        SELECT CASE WHEN jsonb_typeof(price->'currency')='string'
+          AND price->>'currency' ~ '^[A-Z]{3}$'
+          AND jsonb_typeof(price->'minor')='number'
+          AND price->>'minor' ~ '^[0-9]{1,16}$'
+          THEN CASE WHEN (price->>'minor')::numeric<=9007199254740991 THEN price END END p
+        FROM active
+      )
+      SELECT p->>'currency' currency, count(*)::int workspaces,
+        sum((p->>'minor')::numeric)::text "monthlyMinor"
+      FROM priced GROUP BY 1 ORDER BY 1
+    `;
+    return parseActivePrices(
+      {
+        readOnly: true,
+        end,
+        active: rows.reduce((n, r) => n + r.workspaces, 0),
+        unpriced: rows.find((r) => r.currency === null)?.workspaces ?? 0,
+        items: rows
+          .filter((r) => r.currency !== null)
+          .map((r) => ({
+            ...r,
+            monthlyMinor:
+              r.monthlyMinor === null ? null : Number(r.monthlyMinor),
+          })),
+      },
+      end,
+    );
   }
 
   async openingPrices(raw: Record<string, unknown>) {
@@ -1218,6 +1275,11 @@ export class PlatformAdminController {
   @Get("storage")
   storage(@Query() query: Record<string, unknown>) {
     return this.service.storage(query);
+  }
+
+  @Get("active-prices")
+  activePrices(@Query() query: Record<string, unknown>) {
+    return this.service.activePrices(query);
   }
 
   @Get("opening-prices")

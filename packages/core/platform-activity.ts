@@ -627,3 +627,31 @@ export function parseOpeningPrices(raw: unknown, expected: ActivityRange) {
     throw new Error("Invalid opening price report.");
   return report.items;
 }
+
+export const activePriceQuery = z.strictObject({
+  end: day.refine((value) => value <= utcDay()),
+});
+const activePriceReport = activePriceQuery.extend({
+  readOnly: z.literal(true),
+  active: count,
+  unpriced: count,
+  items: z.array(
+    z.strictObject({
+      currency: z.string().regex(/^[A-Z]{3}$/),
+      workspaces: z.int().positive(),
+      monthlyMinor: count,
+    }),
+  ),
+});
+export function parseActivePrices(raw: unknown, end: string) {
+  const report = activePriceReport.parse(raw);
+  if (
+    report.end !== end ||
+    new Set(report.items.map((row) => row.currency)).size !==
+      report.items.length ||
+    report.items.reduce((n, row) => n + row.workspaces, report.unpriced) !==
+      report.active
+  )
+    throw new Error("Invalid active price report.");
+  return report;
+}

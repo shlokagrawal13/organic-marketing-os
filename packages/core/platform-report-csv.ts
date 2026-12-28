@@ -1,6 +1,7 @@
 import {
   parseMonthlyPayments,
   parseOpeningPrices,
+  parseActivePrices,
   parseActivity,
   parseCancellationActivity,
   parseCreditActivity,
@@ -324,5 +325,19 @@ export function monthlyPaymentsCsv(
         m.other,
         m.incomplete,
       ]),
+  ]);
+}
+
+export function activePriceCsv(raw: unknown, end: string) {
+  const report = parseActivePrices(raw, end);
+  return csv([
+    ["through_utc", "currency", "active_workspaces", "monthly_list_minor"],
+    ...report.items.map((row) => [
+      report.end,
+      row.currency,
+      row.workspaces,
+      row.monthlyMinor,
+    ]),
+    [report.end, "UNPRICED", report.unpriced, ""],
   ]);
 }

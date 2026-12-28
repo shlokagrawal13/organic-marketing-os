@@ -3,6 +3,7 @@ import { VerifiedExport } from "./platform-verified-export";
 import {
   monthlyPaymentsCsv,
   openingPriceCsv,
+  activePriceCsv,
   dailyActivityCsv,
   paymentCsv,
   providerCsv,
@@ -20,6 +21,7 @@ import {
   parsePaymentActivity,
   monthlyPaymentTrend,
   parseOpeningPrices,
+  parseActivePrices,
   comparePaymentPeriods,
   paymentSummary,
   comparePaymentAverages,
@@ -184,6 +186,83 @@ function chart(
     ),
   };
 }
+function ActivePrices({
+  end,
+  onDenied,
+}: {
+  end: string;
+  onDenied: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const path =
+    "/platform/overview/active-prices?" + new URLSearchParams({ end });
+  const serialize = (raw: unknown) => activePriceCsv(raw, end);
+  return (
+    <section aria-label="Active monthly list prices">
+      <button
+        className="button"
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? "Hide active prices" : "Show active prices"}
+      </button>
+      {open && (
+        <PlatformRead
+          path={path}
+          onDenied={onDenied}
+          parse={(raw) => parseActivePrices(raw, end)}
+        >
+          {(report) => (
+            <>
+              <p>
+                <strong>Active subscriptions through {report.end} UTC</strong>
+              </p>
+              <p>
+                Monthly price recorded for {report.active - report.unpriced} of{" "}
+                {report.active} active workspaces. Price unavailable for{" "}
+                {report.unpriced}.
+              </p>
+              <p>
+                Includes workspaces that joined during the period. These are
+                list prices before discounts and tax. They do not measure
+                payments or net monthly recurring revenue.
+              </p>
+              {report.active === 0 ? (
+                <p>No active workspaces in recorded subscription history.</p>
+              ) : report.items.length === 0 ? (
+                <p>No verified monthly prices available.</p>
+              ) : (
+                <ul>
+                  {report.items.map((row) => (
+                    <li key={row.currency}>
+                      <strong>
+                        {row.currency} {row.monthlyMinor} minor units
+                      </strong>{" "}
+                      across {row.workspaces}{" "}
+                      {row.workspaces === 1 ? "workspace" : "workspaces"}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {report.active > 0 && (
+                <VerifiedExport
+                  label="Export active prices CSV"
+                  path={path}
+                  filename={"active-prices-" + end + ".csv"}
+                  displayed={serialize(report)}
+                  serialize={serialize}
+                  onDenied={onDenied}
+                />
+              )}
+            </>
+          )}
+        </PlatformRead>
+      )}
+    </section>
+  );
+}
+
 function OpeningPrices({
   range,
   onDenied,
@@ -1324,6 +1403,13 @@ export function PlatformActivity({
                     {result.cohort.unclassified}
                   </p>
                 </div>
+              )}
+              {filtersApplied && result.cohort && (
+                <ActivePrices
+                  key={range.end}
+                  end={range.end}
+                  onDenied={onDenied}
+                />
               )}
               {filtersApplied && result.cohort && (
                 <OpeningPrices
