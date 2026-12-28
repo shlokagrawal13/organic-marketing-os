@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "taskId": "generated-media-source-picker",
+  "baseSha": "ded596d9d7718beb468c58d9b1880c5637513e9c",
+  "stackedOnPr": 89,
+  "recordedAtUtc": "2026-12-28T00:25:30.000Z",
+  "scope": {
+    "summary": "Adds bounded, independently paged and searchable Reference Image and Target Content/Scene pickers to Generated Media (reaching 101+ records across zero-match pages), preserves off-page ordered selections, verifies selected sources/targets before submission (blocking archived images, oversized files, stale revisions, and deleted scenes with 0 mutation POSTs), and fixes a latent stale-nextCursor race inside reloadHistoryPage.",
+    "changedFiles": [
+      "apps/web/app/generated-media-picker-helpers.ts",
+      "apps/web/app/generated-media-source-picker.module.css",
+      "apps/web/app/generated-media-source-picker.tsx",
+      "apps/web/app/generated-media-panel.tsx",
+      "tests/generated-media-source-picker.test.ts",
+      "tests/ui/generated-media-source-picker.spec.ts",
+      "docs/qa/generated-media-source-picker-evidence.json"
+    ],
+    "excludedBoundaries": [
+      "No backend API (assets.ts, content.ts, generated-media.ts), editor, upload, worker, provider, pricing, schema, migration, lockfile, workflow, global CSS, or shared shell edits.",
+      "Preserves exact accessible combobox names 'Target content (optional)' and 'Target scene' for existing generated-media.spec.ts compatibility.",
+      "Initial panel load keeps identical /assets?kind=IMAGE&take=100 and /content?take=100 calls with 0 extra initial requests."
+    ]
+  },
+  "redBaselineBeforeFix": {
+    "command": "tests/ui/generated-media-source-picker.spec.ts against ded596d9",
+    "result": "0/1 passed (No eligible images ... on this page absent; 101st eligible image and 101st draft with scene unreachable past take=100)"
+  },
+  "additionalBugFixed": {
+    "location": "apps/web/app/generated-media-panel.tsx (reloadHistoryPage + load)",
+    "detail": "Reset nextCursor/hasMoreHistory before starting a new filtered first-page request and guard background polling from overwriting historyFailedRef error state so a failed filter switch always shows 'Retry history' instead of a stale 'Retry older page' button."
+  },
+  "localVerification": {
+    "host": "Windows (Node v22.22.2, npm 10.9.7, PGlite, Redis 5, S3Proxy 4.1.1, Chrome)",
+    "unitTests": "21/21 passed (generated-media-source-picker, generated-media-history, generated-media, openai-media)",
+    "playwrightTests": [
+      "generated-media-source-picker.spec.ts: 1/1 passed (101+ oversized images + eligible #101, 101+ sceneless drafts + scene draft #101, off-page selection stability across search, archived image + stale rev 2 blocking submit with 0 POST mutations, 320px, access-loss clear)",
+      "generated-media-history.spec.ts: 1/1 passed (0 extra /assets or /content calls on Load older)",
+      "media-analytics-access.spec.ts: 6/6 passed",
+      "asset-library-pages.spec.ts: 3/3 passed",
+      "workspace-switch-media-social.spec.ts: passed (23/23 total across Batch 3 runs)"
+    ],
+    "notRunLocally": [
+      "tests/ui/generated-media.spec.ts requires test-generation-provider.mjs + media-generation-worker.js and runs on Linux GitHub Actions CI."
+    ]
+  },
+  "knownDisclosures": [
+    "Pre-submit verification performs bounded read-only GET /assets/:id and GET /content/:id checks only for actively selected sources/target immediately before POST /media-generations.",
+    "All tests use isolated synthetic fixtures; no live provider quality, pricing, or production billing is certified."
+  ]
+}
