@@ -8,6 +8,26 @@ import {
   GENERATED_MEDIA_SAFE_ERRORS,
   sanitizeUserFacingError,
 } from "./workspace-switch-guards";
+import {
+  EMPTY_MEDIA_HISTORY_FILTERS,
+  MediaHistoryClientError,
+  appendMediaOlderPage,
+  buildMediaHistoryQuery,
+  buildMediaHistoryScopeKey,
+  formatMediaStateLabel,
+  jobMatchesHistoryFilters,
+  mergeMediaHeadPage,
+  orgIdFromBase,
+  validateMediaHistoryPage,
+  type MediaHistoryFilters,
+} from "./generated-media-history-helpers";
+import {
+  MEDIA_GENERATION_KINDS,
+  MEDIA_GENERATION_STATES,
+  type MediaGenerationKindFilter,
+  type MediaGenerationStateFilter,
+} from "../../../packages/core/generated-media-history";
+import historyStyles from "./generated-media-history.module.css";
 type RecordData = Record<string, any>;
 const stateLabels: Record<string, string> = {
   QUEUED: "Queued",
@@ -52,14 +72,36 @@ export default function GeneratedMediaPanel({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
+  const [historyFilters, setHistoryFilters] = useState<MediaHistoryFilters>(
+    EMPTY_MEDIA_HISTORY_FILTERS,
+  );
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMoreHistory, setHasMoreHistory] = useState(false);
+  const [totalHistoryCount, setTotalHistoryCount] = useState<number | null>(
+    null,
+  );
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const [staleCursorError, setStaleCursorError] = useState(false);
+  const [hiddenCreatedNotice, setHiddenCreatedNotice] = useState(false);
   const mounted = useRef(true),
     scopeGenRef = useRef(0),
     loadGenRef = useRef(0),
+    historyGenRef = useRef(0),
+    historyCtrlRef = useRef<AbortController | null>(null),
+    olderCtrlRef = useRef<AbortController | null>(null),
     activeBaseRef = useRef(base),
+    activeFiltersRef = useRef<MediaHistoryFilters>(EMPTY_MEDIA_HISTORY_FILTERS),
+    loadedOlderRef = useRef(false),
+    historyFailedRef = useRef(false),
     lock = useRef(false),
     pending = useRef<{ payload: string; key: string } | null>(null),
     seenAssets = useRef(new Set<string>());
   activeBaseRef.current = base;
+  activeFiltersRef.current = historyFilters;
+  const onAssetsChangedRef = useRef(onAssetsChanged);
+  onAssetsChangedRef.current = onAssetsChanged;
+  const expectedOrgId = orgIdFromBase(base);
   const writePendingCbRef = useRef(onWritePendingChange);
   writePendingCbRef.current = onWritePendingChange;
   const writeTrackerRef = useRef<ReturnType<typeof createWriteTracker> | null>(
@@ -78,10 +120,26 @@ export default function GeneratedMediaPanel({
   const denied = useRef(false);
   const clearPrivateData = useCallback(() => {
     loadGenRef.current++;
+    historyGenRef.current++;
+    historyCtrlRef.current?.abort();
+    historyCtrlRef.current = null;
+    olderCtrlRef.current?.abort();
+    olderCtrlRef.current = null;
+    loadedOlderRef.current = false;
+    historyFailedRef.current = false;
     pending.current = null;
     seenAssets.current.clear();
     setStatus(null);
     setJobs([]);
+    setNextCursor(null);
+    setHasMoreHistory(false);
+    setTotalHistoryCount(null);
+    setLoadingOlder(false);
+    setHistoryError("");
+    setStaleCursorError(false);
+    setHiddenCreatedNotice(false);
+    setHistoryFilters(EMPTY_MEDIA_HISTORY_FILTERS);
+    activeFiltersRef.current = EMPTY_MEDIA_HISTORY_FILTERS;
     setContent([]);
     setImages([]);
     setPrompt("");
@@ -106,11 +164,14 @@ export default function GeneratedMediaPanel({
       const scopeGen = scopeGenRef.current;
       const reqGen = ++loadGenRef.current;
       const reqBase = base;
+      const reqFilters = activeFiltersRef.current;
+      const reqFilterKey = buildMediaHistoryScopeKey(reqBase, reqFilters);
+      const historyQuery = buildMediaHistoryQuery({ filters: reqFilters });
       try {
-        const [configuration, history, drafts, assets] =
+        const [configuration, rawHistory, drafts, assets] =
           await readProtectedSnapshot([
             api(`${reqBase}/media-generations/status`),
-            api(`${reqBase}/media-generations?take=50`),
+            api(`${reqBase}/media-generations${historyQuery}`),
             api(`${reqBase}/content?take=100`),
             api(`${reqBase}/assets?kind=IMAGE&take=100`),
           ]);
@@ -121,19 +182,48 @@ export default function GeneratedMediaPanel({
           reqBase !== activeBaseRef.current
         )
           return;
+        const validated = validateMediaHistoryPage<RecordData>(
+          rawHistory,
+          orgIdFromBase(reqBase),
+          reqFilters,
+        );
+        if (
+          reqFilterKey !==
+          buildMediaHistoryScopeKey(
+            activeBaseRef.current,
+            activeFiltersRef.current,
+          )
+        )
+          return;
         if (denied.current) setError("");
         denied.current = false;
         setStatus(configuration);
-        setJobs(history.items);
+        if (retry) {
+          historyFailedRef.current = false;
+          setHistoryError("");
+          setStaleCursorError(false);
+        }
+        if (!historyFailedRef.current || retry) {
+          setJobs((prev) =>
+            loadedOlderRef.current
+              ? mergeMediaHeadPage(prev, validated.items, reqFilters)
+              : validated.items,
+          );
+          if (!loadedOlderRef.current) {
+            setNextCursor(validated.nextCursor);
+            setHasMoreHistory(validated.hasMore);
+          }
+          setTotalHistoryCount(validated.totalCount);
+        }
         setContent(drafts.items);
         setImages(assets.items);
-        const newAssets = history.items.filter(
+        const newAssets = validated.items.filter(
           (j: RecordData) => j.assetId && !seenAssets.current.has(j.assetId),
         );
-        history.items.forEach((j: RecordData) => {
+        validated.items.forEach((j: RecordData) => {
           if (j.assetId) seenAssets.current.add(j.assetId);
         });
-        if (newAssets.length) await onAssetsChanged();
+        if (newAssets.length) await onAssetsChangedRef.current();
       } catch (e) {
         if (
           mounted.current &&
@@ -143,17 +233,188 @@ export default function GeneratedMediaPanel({
         ) {
           if (accessDenied(e)) return denyAccess();
           setError(
-            sanitizeUserFacingError(
-              (e as Error).message,
-              "Could not load media generations. Please try again.",
-              GENERATED_MEDIA_SAFE_ERRORS,
-            ),
+            e instanceof MediaHistoryClientError
+              ? e.message
+              : sanitizeUserFacingError(
+                  (e as Error).message,
+                  "Could not load media generations. Please try again.",
+                  GENERATED_MEDIA_SAFE_ERRORS,
+                ),
           );
         }
       }
     },
-    [base, onAssetsChanged, denyAccess],
+    [base, denyAccess],
   );
+  const reloadHistoryPage = useCallback(
+    async (filtersOverride?: MediaHistoryFilters) => {
+      if (denied.current) return;
+      const targetFilters = filtersOverride ?? activeFiltersRef.current;
+      historyCtrlRef.current?.abort();
+      olderCtrlRef.current?.abort();
+      olderCtrlRef.current = null;
+      const controller = new AbortController();
+      historyCtrlRef.current = controller;
+      const scopeGen = scopeGenRef.current;
+      const hGen = ++historyGenRef.current;
+      const reqBase = base;
+      loadedOlderRef.current = false;
+      historyFailedRef.current = false;
+      setNextCursor(null);
+      setHasMoreHistory(false);
+      setLoadingOlder(false);
+      setHistoryError("");
+      setStaleCursorError(false);
+      try {
+        const query = buildMediaHistoryQuery({ filters: targetFilters });
+        const raw = await api(
+          `${reqBase}/media-generations${query}`,
+          "GET",
+          undefined,
+          controller.signal,
+        );
+        if (
+          !mounted.current ||
+          controller.signal.aborted ||
+          scopeGen !== scopeGenRef.current ||
+          hGen !== historyGenRef.current ||
+          reqBase !== activeBaseRef.current
+        ) {
+          return;
+        }
+        const validated = validateMediaHistoryPage<RecordData>(
+          raw,
+          orgIdFromBase(reqBase),
+          targetFilters,
+        );
+        setJobs(validated.items);
+        setNextCursor(validated.nextCursor);
+        setHasMoreHistory(validated.hasMore);
+        setTotalHistoryCount(validated.totalCount);
+        if (!targetFilters.state && !targetFilters.kind) {
+          setHiddenCreatedNotice(false);
+        }
+      } catch (e) {
+        if (
+          !mounted.current ||
+          controller.signal.aborted ||
+          (e instanceof Error && e.name === "AbortError") ||
+          scopeGen !== scopeGenRef.current ||
+          hGen !== historyGenRef.current ||
+          reqBase !== activeBaseRef.current
+        ) {
+          return;
+        }
+        if (accessDenied(e)) return denyAccess();
+        historyFailedRef.current = true;
+        setHistoryError(
+          e instanceof MediaHistoryClientError
+            ? e.message
+            : sanitizeUserFacingError(
+                (e as Error).message,
+                "Could not load generation history. Please try again.",
+                GENERATED_MEDIA_SAFE_ERRORS,
+              ),
+        );
+      } finally {
+        if (historyCtrlRef.current === controller) {
+          historyCtrlRef.current = null;
+        }
+      }
+    },
+    [base, denyAccess],
+  );
+  const loadOlderHistory = useCallback(async () => {
+    if (denied.current || !hasMoreHistory || !nextCursor || loadingOlder)
+      return;
+    olderCtrlRef.current?.abort();
+    const controller = new AbortController();
+    olderCtrlRef.current = controller;
+    const scopeGen = scopeGenRef.current;
+    const hGen = historyGenRef.current;
+    const reqBase = base;
+    const reqFilters = activeFiltersRef.current;
+    setLoadingOlder(true);
+    setHistoryError("");
+    setStaleCursorError(false);
+    try {
+      const query = buildMediaHistoryQuery({
+        filters: reqFilters,
+        cursor: nextCursor,
+      });
+      const raw = await api(
+        `${reqBase}/media-generations${query}`,
+        "GET",
+        undefined,
+        controller.signal,
+      );
+      if (
+        !mounted.current ||
+        controller.signal.aborted ||
+        scopeGen !== scopeGenRef.current ||
+        hGen !== historyGenRef.current ||
+        reqBase !== activeBaseRef.current
+      ) {
+        return;
+      }
+      const validated = validateMediaHistoryPage<RecordData>(
+        raw,
+        expectedOrgId,
+        reqFilters,
+      );
+      loadedOlderRef.current = true;
+      setJobs((prev) => appendMediaOlderPage(prev, validated.items));
+      setNextCursor(validated.nextCursor);
+      setHasMoreHistory(validated.hasMore);
+      if (validated.totalCount !== null) {
+        setTotalHistoryCount(validated.totalCount);
+      }
+    } catch (e) {
+      if (
+        !mounted.current ||
+        controller.signal.aborted ||
+        (e instanceof Error && e.name === "AbortError") ||
+        scopeGen !== scopeGenRef.current ||
+        hGen !== historyGenRef.current ||
+        reqBase !== activeBaseRef.current
+      ) {
+        return;
+      }
+      if (accessDenied(e)) return denyAccess();
+      const httpStatus =
+        typeof e === "object" && e !== null && "status" in e
+          ? (e as { status?: unknown }).status
+          : undefined;
+      if (httpStatus === 400) {
+        setNextCursor(null);
+        setHasMoreHistory(false);
+        setStaleCursorError(true);
+        setHistoryError(
+          "This history page expired or no longer matches your filters. Reload the first page.",
+        );
+        return;
+      }
+      if (e instanceof MediaHistoryClientError) {
+        setHistoryError(e.message);
+        return;
+      }
+      setHistoryError(
+        "Could not load older generations. Previous results are kept; retry when ready.",
+      );
+    } finally {
+      if (olderCtrlRef.current === controller) {
+        olderCtrlRef.current = null;
+        if (mounted.current) setLoadingOlder(false);
+      }
+    }
+  }, [
+    base,
+    expectedOrgId,
+    hasMoreHistory,
+    nextCursor,
+    loadingOlder,
+    denyAccess,
+  ]);
   useEffect(() => {
     scopeGenRef.current += 1;
     lock.current = false;
@@ -270,6 +531,11 @@ export default function GeneratedMediaPanel({
       )
         return;
       pending.current = null;
+      const excludedByFilter = !jobMatchesHistoryFilters(
+        { state: String(created.state || "QUEUED"), kind },
+        activeFiltersRef.current,
+      );
+      setHiddenCreatedNotice(excludedByFilter);
       setNotice(
         "Generation queued. You can leave this page; progress is saved.",
       );
@@ -734,9 +1000,145 @@ export default function GeneratedMediaPanel({
       )}
       <div className="generation-history">
         <h3>Recent generations</h3>
+        <div className={historyStyles.filterBar}>
+          <label>
+            Generation status
+            <select
+              value={historyFilters.state}
+              disabled={busy}
+              onChange={(e) => {
+                const next: MediaHistoryFilters = {
+                  ...historyFilters,
+                  state: e.target.value as MediaGenerationStateFilter | "",
+                };
+                activeFiltersRef.current = next;
+                setHistoryFilters(next);
+                setHiddenCreatedNotice(false);
+                void reloadHistoryPage(next);
+              }}
+            >
+              <option value="">All statuses</option>
+              {MEDIA_GENERATION_STATES.map((state) => (
+                <option key={state} value={state}>
+                  {formatMediaStateLabel(state)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Generation type
+            <select
+              value={historyFilters.kind}
+              disabled={busy}
+              onChange={(e) => {
+                const next: MediaHistoryFilters = {
+                  ...historyFilters,
+                  kind: e.target.value as MediaGenerationKindFilter | "",
+                };
+                activeFiltersRef.current = next;
+                setHistoryFilters(next);
+                setHiddenCreatedNotice(false);
+                void reloadHistoryPage(next);
+              }}
+            >
+              <option value="">All types</option>
+              {MEDIA_GENERATION_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {k === "image"
+                    ? "Image"
+                    : k === "video"
+                      ? "Video clip"
+                      : "AI voice"}
+                </option>
+              ))}
+            </select>
+          </label>
+          {(historyFilters.state || historyFilters.kind) && (
+            <button
+              type="button"
+              className="button"
+              disabled={busy}
+              onClick={() => {
+                activeFiltersRef.current = EMPTY_MEDIA_HISTORY_FILTERS;
+                setHistoryFilters(EMPTY_MEDIA_HISTORY_FILTERS);
+                setHiddenCreatedNotice(false);
+                void reloadHistoryPage(EMPTY_MEDIA_HISTORY_FILTERS);
+              }}
+            >
+              Reset history filters
+            </button>
+          )}
+        </div>
+        <div className={historyStyles.metaRow}>
+          <span role="status" aria-live="polite">
+            {totalHistoryCount !== null
+              ? `Showing ${jobs.length} of ${totalHistoryCount} generation${totalHistoryCount === 1 ? "" : "s"}`
+              : `Showing ${jobs.length} generation${jobs.length === 1 ? "" : "s"}`}
+          </span>
+          {(historyFilters.state || historyFilters.kind) && (
+            <span>
+              Items that change status may move between filtered pages on
+              refresh.
+            </span>
+          )}
+        </div>
+        {hiddenCreatedNotice && (
+          <div className="inline-notice" role="status">
+            <span>
+              Generation queued, hidden by your current history filters.
+            </span>{" "}
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                activeFiltersRef.current = EMPTY_MEDIA_HISTORY_FILTERS;
+                setHistoryFilters(EMPTY_MEDIA_HISTORY_FILTERS);
+                setHiddenCreatedNotice(false);
+                void reloadHistoryPage(EMPTY_MEDIA_HISTORY_FILTERS);
+              }}
+            >
+              Show all generations
+            </button>
+          </div>
+        )}
+        {historyError && (
+          <div className="alert error" role="alert">
+            <span>{historyError}</span>
+            <div className={historyStyles.actions}>
+              {staleCursorError ? (
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => void reloadHistoryPage()}
+                >
+                  Reload first page
+                </button>
+              ) : nextCursor ? (
+                <button
+                  type="button"
+                  className="button"
+                  disabled={loadingOlder}
+                  onClick={() => void loadOlderHistory()}
+                >
+                  Retry older page
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => void reloadHistoryPage()}
+                >
+                  Retry history
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         {!jobs.length ? (
           <p className="muted">
-            No generations yet. Your saved jobs will appear here.
+            {historyFilters.state || historyFilters.kind
+              ? "No generations matched your selected filters."
+              : "No generations yet. Your saved jobs will appear here."}
           </p>
         ) : (
           jobs.map((job) => (
@@ -850,6 +1252,21 @@ export default function GeneratedMediaPanel({
               </div>
             </article>
           ))
+        )}
+        {hasMoreHistory && nextCursor && (
+          <div className={historyStyles.pagerRow}>
+            <button
+              type="button"
+              className="button"
+              disabled={loadingOlder || busy}
+              onClick={() => void loadOlderHistory()}
+            >
+              {loadingOlder ? "Loading older…" : "Load older generations"}
+            </button>
+          </div>
+        )}
+        {!hasMoreHistory && jobs.length > 0 && totalHistoryCount !== null && (
+          <p className="field-help">End of generation history.</p>
         )}
       </div>
     </section>
