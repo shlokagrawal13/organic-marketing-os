@@ -73,3 +73,7 @@ An active 401, 403 or 404 from the experiment, options, observation, comparison 
 ## Accepted recommendation notifications
 
 A transition to ACCEPTED records a notification for the recommendation author in the same transaction as the review and audit entry. The notification opens the current workspace's Growth view and follows existing notification permissions. Review remains a human decision. No Brand Brain or publishing change is triggered. See [Notifications](NOTIFICATIONS.md).
+
+## Read snapshot consistency (`growth-snapshot-consistency`)
+
+All multi-query Growth read endpoints (`listExperiments`, `getExperiment`, `listExperimentHistory`, `listInternalSources`, `searchInternalSources`, `listObservations`, `getComparison`, `listRecommendations`, and `getRecommendationEvidence`) execute inside one read-only `RepeatableRead` Prisma transaction (`withReadSnapshot`). This prevents torn snapshots under concurrent observation, experiment, or recommendation review writes while preserving all existing HTTP status contracts (including `404` for foreign/missing cursors on list endpoints and `400` for invalid/expired encoded cursors on history and internal source search). `apps/api/src/growth-export.ts` remains strictly scoped to the privileged workspace NDJSON export pipeline.

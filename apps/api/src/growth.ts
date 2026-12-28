@@ -196,6 +196,16 @@ type ExperimentWithVariants = Prisma.GrowthExperimentGetPayload<{
 export class GrowthService {
   constructor(private db: Db) {}
 
+  private withReadSnapshot<T>(
+    fn: (tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    return this.db.$transaction(fn, {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+      maxWait: 5000,
+      timeout: 30000,
+    });
+  }
+
   private assertSafeOutput<T>(payload: T, label: string): T {
     const hits = findForbiddenGrowthFields(payload);
     if (hits.length > 0) {
@@ -340,39 +350,41 @@ export class GrowthService {
 
   async listExperiments(organizationId: string, rawQuery: unknown) {
     const query = parse(growthListQuerySchema, rawQuery ?? {});
-    if (query.cursor) {
-      const owned = await this.db.growthExperiment.findFirst({
-        where: { id: query.cursor, organizationId },
-        select: { id: true },
-      });
-      if (!owned) {
-        throw new NotFoundException("Growth pagination cursor was not found.");
+    const pageRows = await this.withReadSnapshot(async (tx) => {
+      if (query.cursor) {
+        const owned = await tx.growthExperiment.findFirst({
+          where: { id: query.cursor, organizationId },
+          select: { id: true },
+        });
+        if (!owned) {
+          throw new NotFoundException(
+            "Growth pagination cursor was not found.",
+          );
+        }
       }
-    }
-    const where: Prisma.GrowthExperimentWhereInput = {
-      organizationId,
-      ...(query.status
-        ? { status: query.status as GrowthExperimentStatus }
-        : {}),
-      ...(query.type ? { type: query.type as GrowthExperimentType } : {}),
-      ...(query.campaignId ? { campaignId: query.campaignId } : {}),
-    };
-    const rows = await this.db.growthExperiment.findMany({
-      where,
-      include: experimentInclude,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: query.take + 1,
-      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      const where: Prisma.GrowthExperimentWhereInput = {
+        organizationId,
+        ...(query.status
+          ? { status: query.status as GrowthExperimentStatus }
+          : {}),
+        ...(query.type ? { type: query.type as GrowthExperimentType } : {}),
+        ...(query.campaignId ? { campaignId: query.campaignId } : {}),
+      };
+      return tx.growthExperiment.findMany({
+        where,
+        include: experimentInclude,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: query.take + 1,
+        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      });
     });
-    const hasMore = rows.length > query.take;
-    const pageRows = hasMore ? rows.slice(0, query.take) : rows;
-    const nextCursor = hasMore
-      ? (pageRows[pageRows.length - 1]?.id ?? null)
-      : null;
+    const hasMore = pageRows.length > query.take;
+    const rows = hasMore ? pageRows.slice(0, query.take) : pageRows;
+    const nextCursor = hasMore ? (rows[rows.length - 1]?.id ?? null) : null;
 
     return this.assertSafeOutput(
       {
-        items: pageRows.map((row) => this.serializeExperiment(row)),
+        items: rows.map((row) => this.serializeExperiment(row)),
         hasMore,
         nextCursor,
         templates: GROWTH_EXPERIMENT_TYPE_METADATA,
@@ -384,28 +396,31 @@ export class GrowthService {
 
   async getExperiment(organizationId: string, rawId: string) {
     const id = parse(idSchema, rawId);
-    const experiment = await this.db.growthExperiment.findFirst({
-      where: { id, organizationId },
-      include: experimentInclude,
-    });
-    if (!experiment) {
-      throw new NotFoundException("Growth experiment not found.");
-    }
-    const history = await this.db.auditLog.findMany({
-      where: {
-        organizationId,
-        entityId: id,
-        action: { startsWith: "growth." },
-      },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: 30,
-      select: {
-        id: true,
-        actorId: true,
-        action: true,
-        detail: true,
-        createdAt: true,
-      },
+    const { experiment, history } = await this.withReadSnapshot(async (tx) => {
+      const exp = await tx.growthExperiment.findFirst({
+        where: { id, organizationId },
+        include: experimentInclude,
+      });
+      if (!exp) {
+        throw new NotFoundException("Growth experiment not found.");
+      }
+      const entries = await tx.auditLog.findMany({
+        where: {
+          organizationId,
+          entityId: id,
+          action: { startsWith: "growth." },
+        },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 30,
+        select: {
+          id: true,
+          actorId: true,
+          action: true,
+          detail: true,
+          createdAt: true,
+        },
+      });
+      return { experiment: exp, history: entries };
     });
     return this.assertSafeOutput(
       {
@@ -437,80 +452,82 @@ export class GrowthService {
       throw new BadRequestException((error as Error).message);
     }
 
-    const experiment = await this.db.growthExperiment.findFirst({
-      where: { id: experimentId, organizationId },
-      select: { id: true },
-    });
-    if (!experiment) {
-      throw new NotFoundException("Growth experiment not found.");
-    }
-
-    let cursor: { createdAt: Date; id: string } | null = null;
-    if (query.cursor) {
-      cursor = decodeGrowthHistoryCursor(query.cursor, {
-        experimentId,
-        action: query.action,
-        from: query.from,
-        to: query.to,
-      });
-      if (!cursor) {
-        throw new BadRequestException(
-          "Audit history pagination cursor is invalid or expired. Reload from the first page.",
-        );
-      }
-      const owned = await this.db.auditLog.findFirst({
-        where: {
-          id: cursor.id,
-          organizationId,
-          entityId: experimentId,
-          createdAt: cursor.createdAt,
-          action: query.action ?? { startsWith: "growth." },
-        },
+    const rows = await this.withReadSnapshot(async (tx) => {
+      const experiment = await tx.growthExperiment.findFirst({
+        where: { id: experimentId, organizationId },
         select: { id: true },
       });
-      if (!owned) {
-        throw new BadRequestException(
-          "Audit history pagination cursor is invalid or expired. Reload from the first page.",
-        );
+      if (!experiment) {
+        throw new NotFoundException("Growth experiment not found.");
       }
-    }
 
-    // Use explicit UTC timestamp casting so cursor and range boundaries remain
-    // identical regardless of PostgreSQL session timezone.
-    const actionClause = query.action
-      ? Prisma.sql`AND a.action = ${query.action}`
-      : Prisma.sql`AND a.action LIKE 'growth.%'`;
-    const fromClause = query.from
-      ? Prisma.sql`AND a."createdAt" >= (${query.from}::timestamptz AT TIME ZONE 'UTC')`
-      : Prisma.empty;
-    const toClause = query.to
-      ? Prisma.sql`AND a."createdAt" <= (${query.to}::timestamptz AT TIME ZONE 'UTC')`
-      : Prisma.empty;
-    const cursorIso = cursor ? cursor.createdAt.toISOString() : null;
-    const cursorClause =
-      cursor && cursorIso
-        ? Prisma.sql`AND (a."createdAt" < (${cursorIso}::timestamptz AT TIME ZONE 'UTC') OR (a."createdAt" = (${cursorIso}::timestamptz AT TIME ZONE 'UTC') AND a.id < ${cursor.id}))`
+      let cursor: { createdAt: Date; id: string } | null = null;
+      if (query.cursor) {
+        cursor = decodeGrowthHistoryCursor(query.cursor, {
+          experimentId,
+          action: query.action,
+          from: query.from,
+          to: query.to,
+        });
+        if (!cursor) {
+          throw new BadRequestException(
+            "Audit history pagination cursor is invalid or expired. Reload from the first page.",
+          );
+        }
+        const owned = await tx.auditLog.findFirst({
+          where: {
+            id: cursor.id,
+            organizationId,
+            entityId: experimentId,
+            createdAt: cursor.createdAt,
+            action: query.action ?? { startsWith: "growth." },
+          },
+          select: { id: true },
+        });
+        if (!owned) {
+          throw new BadRequestException(
+            "Audit history pagination cursor is invalid or expired. Reload from the first page.",
+          );
+        }
+      }
+
+      // Use explicit UTC timestamp casting so cursor and range boundaries remain
+      // identical regardless of PostgreSQL session timezone.
+      const actionClause = query.action
+        ? Prisma.sql`AND a.action = ${query.action}`
+        : Prisma.sql`AND a.action LIKE 'growth.%'`;
+      const fromClause = query.from
+        ? Prisma.sql`AND a."createdAt" >= (${query.from}::timestamptz AT TIME ZONE 'UTC')`
         : Prisma.empty;
+      const toClause = query.to
+        ? Prisma.sql`AND a."createdAt" <= (${query.to}::timestamptz AT TIME ZONE 'UTC')`
+        : Prisma.empty;
+      const cursorIso = cursor ? cursor.createdAt.toISOString() : null;
+      const cursorClause =
+        cursor && cursorIso
+          ? Prisma.sql`AND (a."createdAt" < (${cursorIso}::timestamptz AT TIME ZONE 'UTC') OR (a."createdAt" = (${cursorIso}::timestamptz AT TIME ZONE 'UTC') AND a.id < ${cursor.id}))`
+          : Prisma.empty;
 
-    const rows = await this.db.$queryRaw<
-      Array<{
-        id: string;
-        action: string;
-        detail: Prisma.JsonValue;
-        ts: Date;
-      }>
-    >`
-      SELECT a.id, a.action, a.detail, (a."createdAt" AT TIME ZONE 'UTC') AS ts
-      FROM "AuditLog" a
-      WHERE a."organizationId" = ${organizationId}
-        AND a."entityId" = ${experimentId}
-        ${actionClause}
-        ${fromClause}
-        ${toClause}
-        ${cursorClause}
-      ORDER BY a."createdAt" DESC, a.id DESC
-      LIMIT ${query.take + 1}
-    `;
+      return tx.$queryRaw<
+        Array<{
+          id: string;
+          action: string;
+          detail: Prisma.JsonValue;
+          ts: Date;
+        }>
+      >`
+        SELECT a.id, a.action, a.detail, (a."createdAt" AT TIME ZONE 'UTC') AS ts
+        FROM "AuditLog" a
+        WHERE a."organizationId" = ${organizationId}
+          AND a."entityId" = ${experimentId}
+          ${actionClause}
+          ${fromClause}
+          ${toClause}
+          ${cursorClause}
+        ORDER BY a."createdAt" DESC, a.id DESC
+        LIMIT ${query.take + 1}
+      `;
+    });
 
     const hasMore = rows.length > query.take;
     const pageRows = hasMore ? rows.slice(0, query.take) : rows;
@@ -924,14 +941,18 @@ export class GrowthService {
   }
 
   async listInternalSources(organizationId: string) {
-    const [confirmedPublications, succeededRenders, contentItems] =
-      await Promise.all([
-        // Apply the same intent/content checks before LIMIT as the paged picker.
-        this.searchInternalSources(organizationId, {
-          kind: "publication_attempt",
-          take: 25,
-        }),
-        this.db.renderJob.findMany({
+    const { confirmedPublications, succeededRenders, contentItems } =
+      await this.withReadSnapshot(async (tx) => {
+        // Apply the same intent/content checks before LIMIT as the paged picker in one snapshot.
+        const pubs = await this.searchInternalSourcesWithClient(
+          tx,
+          organizationId,
+          {
+            kind: "publication_attempt",
+            take: 25,
+          },
+        );
+        const renders = await tx.renderJob.findMany({
           where: {
             organizationId,
             status: "SUCCEEDED",
@@ -945,14 +966,19 @@ export class GrowthService {
             completedAt: true,
             content: { select: { organizationId: true, title: true } },
           },
-        }),
-        this.db.contentItem.findMany({
+        });
+        const items = await tx.contentItem.findMany({
           where: { organizationId },
           orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
           take: 25,
           select: { id: true, title: true, platform: true, status: true },
-        }),
-      ]);
+        });
+        return {
+          confirmedPublications: pubs,
+          succeededRenders: renders,
+          contentItems: items,
+        };
+      });
 
     return this.assertSafeOutput(
       {
@@ -974,6 +1000,16 @@ export class GrowthService {
   }
 
   async searchInternalSources(organizationId: string, rawQuery: unknown) {
+    return this.withReadSnapshot((tx) =>
+      this.searchInternalSourcesWithClient(tx, organizationId, rawQuery),
+    );
+  }
+
+  private async searchInternalSourcesWithClient(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    rawQuery: unknown,
+  ) {
     const query = parse(growthInternalSourceSearchQuerySchema, rawQuery ?? {});
     const normalizedQ = query.q.trim();
     const likePattern = normalizedQ
@@ -994,7 +1030,7 @@ export class GrowthService {
         );
       }
       if (query.kind === "publication_attempt") {
-        const owned = await this.db.publicationAttempt.findFirst({
+        const owned = await tx.publicationAttempt.findFirst({
           where: {
             id: cursor.id,
             organizationId,
@@ -1014,7 +1050,7 @@ export class GrowthService {
           );
         }
       } else if (query.kind === "render_job") {
-        const owned = await this.db.renderJob.findFirst({
+        const owned = await tx.renderJob.findFirst({
           where: {
             id: cursor.id,
             organizationId,
@@ -1030,7 +1066,7 @@ export class GrowthService {
           );
         }
       } else {
-        const owned = await this.db.contentItem.findFirst({
+        const owned = await tx.contentItem.findFirst({
           where: { id: cursor.id, organizationId, updatedAt: cursor.timestamp },
           select: { id: true },
         });
@@ -1060,7 +1096,7 @@ export class GrowthService {
         cursor && cursorIso
           ? Prisma.sql`AND (p."completedAt" < (${cursorIso}::timestamptz AT TIME ZONE 'UTC') OR (p."completedAt" = (${cursorIso}::timestamptz AT TIME ZONE 'UTC') AND p.id < ${cursor.id}))`
           : Prisma.empty;
-      rows = await this.db.$queryRaw<SourceRow[]>`
+      rows = await tx.$queryRaw<SourceRow[]>`
         SELECT p.id, c.title, i.platform, p.status::text AS status, (p."completedAt" AT TIME ZONE 'UTC') AS ts
         FROM "PublicationAttempt" p
         INNER JOIN "PublicationIntent" i ON i.id = p."intentId"
@@ -1084,7 +1120,7 @@ export class GrowthService {
         cursor && cursorIso
           ? Prisma.sql`AND (r."completedAt" < (${cursorIso}::timestamptz AT TIME ZONE 'UTC') OR (r."completedAt" = (${cursorIso}::timestamptz AT TIME ZONE 'UTC') AND r.id < ${cursor.id}))`
           : Prisma.empty;
-      rows = await this.db.$queryRaw<SourceRow[]>`
+      rows = await tx.$queryRaw<SourceRow[]>`
         SELECT r.id, c.title, c.platform, r.status::text AS status, (r."completedAt" AT TIME ZONE 'UTC') AS ts
         FROM "RenderJob" r
         INNER JOIN "ContentItem" c ON c.id = r."contentId"
@@ -1105,7 +1141,7 @@ export class GrowthService {
         cursor && cursorIso
           ? Prisma.sql`AND (c."updatedAt" < (${cursorIso}::timestamptz AT TIME ZONE 'UTC') OR (c."updatedAt" = (${cursorIso}::timestamptz AT TIME ZONE 'UTC') AND c.id < ${cursor.id}))`
           : Prisma.empty;
-      rows = await this.db.$queryRaw<SourceRow[]>`
+      rows = await tx.$queryRaw<SourceRow[]>`
         SELECT c.id, c.title, c.platform, c.status::text AS status, (c."updatedAt" AT TIME ZONE 'UTC') AS ts
         FROM "ContentItem" c
         WHERE c."organizationId" = ${organizationId}
@@ -1171,71 +1207,78 @@ export class GrowthService {
     const experimentId = parse(idSchema, rawExperimentId);
     const query = parse(growthObservationsListQuerySchema, rawQuery ?? {});
 
-    const experiment = await this.db.growthExperiment.findFirst({
-      where: { id: experimentId, organizationId },
-      include: {
-        variants: {
-          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-          select: { id: true, key: true, label: true, isControl: true },
-        },
-      },
-    });
-    if (!experiment) {
-      throw new NotFoundException("Growth experiment not found.");
-    }
-
-    if (query.cursor) {
-      const cursorRow = await this.db.growthObservation.findFirst({
-        where: { id: query.cursor, organizationId, experimentId },
-        select: { id: true },
-      });
-      if (!cursorRow) {
-        throw new NotFoundException("Observation cursor was not found.");
-      }
-    }
-
-    const where: Prisma.GrowthObservationWhereInput = {
-      organizationId,
-      experimentId,
-      ...(query.variantId ? { variantId: query.variantId } : {}),
-      ...(query.metricKey ? { metricKey: query.metricKey } : {}),
-      ...(query.provenance
-        ? { provenance: query.provenance as GrowthObservationProvenance }
-        : {}),
-    };
-
-    const [rows, allSummaryRows] = await Promise.all([
-      this.db.growthObservation.findMany({
-        where,
-        include: {
-          variant: {
-            select: { id: true, key: true, label: true, isControl: true },
+    const { experiment, rows, allSummaryRows } = await this.withReadSnapshot(
+      async (tx) => {
+        const exp = await tx.growthExperiment.findFirst({
+          where: { id: experimentId, organizationId },
+          include: {
+            variants: {
+              orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+              select: { id: true, key: true, label: true, isControl: true },
+            },
           },
-        },
-        orderBy: [
-          { observedAt: "desc" },
-          { createdAt: "desc" },
-          { id: "desc" },
-        ],
-        take: query.take + 1,
-        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-      }),
-      this.db.growthObservation.findMany({
-        where: { organizationId, experimentId },
-        select: {
-          variantId: true,
-          metricKey: true,
-          provenance: true,
-          verified: true,
-          sampleSize: true,
-          isPartial: true,
-          windowStart: true,
-          windowEnd: true,
-          observedAt: true,
-          sourceRef: true,
-        },
-      }),
-    ]);
+        });
+        if (!exp) {
+          throw new NotFoundException("Growth experiment not found.");
+        }
+
+        if (query.cursor) {
+          const cursorRow = await tx.growthObservation.findFirst({
+            where: { id: query.cursor, organizationId, experimentId },
+            select: { id: true },
+          });
+          if (!cursorRow) {
+            throw new NotFoundException("Observation cursor was not found.");
+          }
+        }
+
+        const where: Prisma.GrowthObservationWhereInput = {
+          organizationId,
+          experimentId,
+          ...(query.variantId ? { variantId: query.variantId } : {}),
+          ...(query.metricKey ? { metricKey: query.metricKey } : {}),
+          ...(query.provenance
+            ? { provenance: query.provenance as GrowthObservationProvenance }
+            : {}),
+        };
+
+        const pagedRows = await tx.growthObservation.findMany({
+          where,
+          include: {
+            variant: {
+              select: { id: true, key: true, label: true, isControl: true },
+            },
+          },
+          orderBy: [
+            { observedAt: "desc" },
+            { createdAt: "desc" },
+            { id: "desc" },
+          ],
+          take: query.take + 1,
+          ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+        });
+        const summaryRows = await tx.growthObservation.findMany({
+          where: { organizationId, experimentId },
+          select: {
+            variantId: true,
+            metricKey: true,
+            provenance: true,
+            verified: true,
+            sampleSize: true,
+            isPartial: true,
+            windowStart: true,
+            windowEnd: true,
+            observedAt: true,
+            sourceRef: true,
+          },
+        });
+        return {
+          experiment: exp,
+          rows: pagedRows,
+          allSummaryRows: summaryRows,
+        };
+      },
+    );
 
     const hasMore = rows.length > query.take;
     const pageRows = hasMore ? rows.slice(0, query.take) : rows;
@@ -1534,60 +1577,66 @@ export class GrowthService {
     const experimentId = parse(idSchema, rawExperimentId);
     const query = parse(growthComparisonQuerySchema, rawQuery ?? {});
 
-    const experiment = await this.db.growthExperiment.findFirst({
-      where: { id: experimentId, organizationId },
-      include: {
-        variants: {
-          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-          select: {
-            id: true,
-            key: true,
-            label: true,
-            isControl: true,
-            sortOrder: true,
+    const { experiment, secondaryMetrics, targetMetric, observations } =
+      await this.withReadSnapshot(async (tx) => {
+        const exp = await tx.growthExperiment.findFirst({
+          where: { id: experimentId, organizationId },
+          include: {
+            variants: {
+              orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+              select: {
+                id: true,
+                key: true,
+                label: true,
+                isControl: true,
+                sortOrder: true,
+              },
+            },
           },
-        },
-      },
-    });
-    if (!experiment) {
-      throw new NotFoundException("Growth experiment not found.");
-    }
+        });
+        if (!exp) {
+          throw new NotFoundException("Growth experiment not found.");
+        }
 
-    const secondaryMetrics = Array.isArray(experiment.secondaryMetrics)
-      ? (experiment.secondaryMetrics as string[])
-      : [];
-    const targetMetric = query.metricKey ?? experiment.primaryMetric;
-    if (
-      targetMetric !== experiment.primaryMetric &&
-      !secondaryMetrics.includes(targetMetric)
-    ) {
-      throw new BadRequestException(
-        `Metric "${targetMetric}" is not configured on this experiment.`,
-      );
-    }
+        const secMetrics = Array.isArray(exp.secondaryMetrics)
+          ? (exp.secondaryMetrics as string[])
+          : [];
+        const metric = query.metricKey ?? exp.primaryMetric;
+        if (metric !== exp.primaryMetric && !secMetrics.includes(metric)) {
+          throw new BadRequestException(
+            `Metric "${metric}" is not configured on this experiment.`,
+          );
+        }
 
-    const observations = await this.db.growthObservation.findMany({
-      where: {
-        organizationId,
-        experimentId,
-        metricKey: targetMetric,
-      },
-      select: {
-        variantId: true,
-        metricKey: true,
-        provenance: true,
-        verified: true,
-        numerator: true,
-        denominator: true,
-        value: true,
-        sampleSize: true,
-        windowStart: true,
-        windowEnd: true,
-        observedAt: true,
-        sourceRef: true,
-        isPartial: true,
-      },
-    });
+        const obsRows = await tx.growthObservation.findMany({
+          where: {
+            organizationId,
+            experimentId,
+            metricKey: metric,
+          },
+          select: {
+            variantId: true,
+            metricKey: true,
+            provenance: true,
+            verified: true,
+            numerator: true,
+            denominator: true,
+            value: true,
+            sampleSize: true,
+            windowStart: true,
+            windowEnd: true,
+            observedAt: true,
+            sourceRef: true,
+            isPartial: true,
+          },
+        });
+        return {
+          experiment: exp,
+          secondaryMetrics: secMetrics,
+          targetMetric: metric,
+          observations: obsRows,
+        };
+      });
 
     // All persisted user-entered observations (including historical rows) remain
     // measurement-unverified until an independent metrics pipeline derives counts.
@@ -1647,6 +1696,7 @@ export class GrowthService {
       createdAt: Date;
       updatedAt: Date;
     }>,
+    client: Prisma.TransactionClient | Db = this.db,
   ) {
     const obsIdSet = new Set<string>();
     for (const row of rows) {
@@ -1670,7 +1720,7 @@ export class GrowthService {
       }
     >();
     if (obsIdSet.size > 0) {
-      const obsRows = await this.db.growthObservation.findMany({
+      const obsRows = await client.growthObservation.findMany({
         where: {
           organizationId,
           experimentId,
@@ -1736,52 +1786,58 @@ export class GrowthService {
     const experimentId = parse(idSchema, rawExperimentId);
     const query = parse(growthRecommendationsListQuerySchema, rawQuery ?? {});
 
-    const experiment = await this.db.growthExperiment.findFirst({
-      where: { id: experimentId, organizationId },
-      select: { id: true },
-    });
-    if (!experiment) {
-      throw new NotFoundException("Growth experiment not found.");
-    }
+    const { items, hasMore, nextCursor } = await this.withReadSnapshot(
+      async (tx) => {
+        const experiment = await tx.growthExperiment.findFirst({
+          where: { id: experimentId, organizationId },
+          select: { id: true },
+        });
+        if (!experiment) {
+          throw new NotFoundException("Growth experiment not found.");
+        }
 
-    if (query.cursor) {
-      const cursorRow = await this.db.growthRecommendation.findFirst({
-        where: { id: query.cursor, organizationId, experimentId },
-        select: { id: true },
-      });
-      if (!cursorRow) {
-        throw new NotFoundException("Recommendation cursor was not found.");
-      }
-    }
+        if (query.cursor) {
+          const cursorRow = await tx.growthRecommendation.findFirst({
+            where: { id: query.cursor, organizationId, experimentId },
+            select: { id: true },
+          });
+          if (!cursorRow) {
+            throw new NotFoundException("Recommendation cursor was not found.");
+          }
+        }
 
-    const where: Prisma.GrowthRecommendationWhereInput = {
-      organizationId,
-      experimentId,
-      ...(query.status
-        ? { status: query.status as GrowthRecommendationStatus }
-        : {}),
-      ...(query.target
-        ? { target: query.target as GrowthRecommendationTarget }
-        : {}),
-    };
+        const where: Prisma.GrowthRecommendationWhereInput = {
+          organizationId,
+          experimentId,
+          ...(query.status
+            ? { status: query.status as GrowthRecommendationStatus }
+            : {}),
+          ...(query.target
+            ? { target: query.target as GrowthRecommendationTarget }
+            : {}),
+        };
 
-    const rows = await this.db.growthRecommendation.findMany({
-      where,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: query.take + 1,
-      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-    });
+        const rows = await tx.growthRecommendation.findMany({
+          where,
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          take: query.take + 1,
+          ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+        });
 
-    const hasMore = rows.length > query.take;
-    const pageRows = hasMore ? rows.slice(0, query.take) : rows;
-    const nextCursor = hasMore
-      ? (pageRows[pageRows.length - 1]?.id ?? null)
-      : null;
+        const more = rows.length > query.take;
+        const pageRows = more ? rows.slice(0, query.take) : rows;
+        const cursor = more
+          ? (pageRows[pageRows.length - 1]?.id ?? null)
+          : null;
 
-    const items = await this.serializeRecommendations(
-      organizationId,
-      experimentId,
-      pageRows,
+        const serialized = await this.serializeRecommendations(
+          organizationId,
+          experimentId,
+          pageRows,
+          tx,
+        );
+        return { items: serialized, hasMore: more, nextCursor: cursor };
+      },
     );
 
     return this.assertSafeOutput(
@@ -2004,68 +2060,72 @@ export class GrowthService {
     const experimentId = parse(idSchema, rawExperimentId);
     const recId = parse(idSchema, rawRecId);
 
-    const experiment = await this.db.growthExperiment.findFirst({
-      where: { id: experimentId, organizationId },
-      include: {
-        variants: {
-          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-          select: {
-            id: true,
-            key: true,
-            label: true,
-            isControl: true,
-            sortOrder: true,
-          },
-        },
-      },
-    });
-    if (!experiment) {
-      throw new NotFoundException("Growth experiment not found.");
-    }
-
-    const rec = await this.db.growthRecommendation.findFirst({
-      where: { id: recId, experimentId, organizationId },
-    });
-    if (!rec) {
-      throw new NotFoundException("Growth recommendation not found.");
-    }
-
-    const linkedIds = Array.isArray(rec.linkedObservationIds)
-      ? Array.from(
-          new Set(
-            rec.linkedObservationIds.filter(
-              (id): id is string => typeof id === "string",
-            ),
-          ),
-        )
-      : [];
-
-    const [
+    const {
+      experiment,
+      rec,
+      linkedIds,
       linkedRows,
       primaryMetricObs,
       addedAfterProposalCount,
       addedAfterDecisionCount,
-    ] = await Promise.all([
-      linkedIds.length > 0
-        ? this.db.growthObservation.findMany({
-            where: {
-              organizationId,
-              experimentId,
-              id: { in: linkedIds },
+    } = await this.withReadSnapshot(async (tx) => {
+      const exp = await tx.growthExperiment.findFirst({
+        where: { id: experimentId, organizationId },
+        include: {
+          variants: {
+            orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+            select: {
+              id: true,
+              key: true,
+              label: true,
+              isControl: true,
+              sortOrder: true,
             },
-            include: {
-              variant: {
-                select: { id: true, key: true, label: true, isControl: true },
+          },
+        },
+      });
+      if (!exp) {
+        throw new NotFoundException("Growth experiment not found.");
+      }
+
+      const recommendation = await tx.growthRecommendation.findFirst({
+        where: { id: recId, experimentId, organizationId },
+      });
+      if (!recommendation) {
+        throw new NotFoundException("Growth recommendation not found.");
+      }
+
+      const ids = Array.isArray(recommendation.linkedObservationIds)
+        ? Array.from(
+            new Set(
+              recommendation.linkedObservationIds.filter(
+                (id): id is string => typeof id === "string",
+              ),
+            ),
+          )
+        : [];
+
+      const lRows =
+        ids.length > 0
+          ? await tx.growthObservation.findMany({
+              where: {
+                organizationId,
+                experimentId,
+                id: { in: ids },
               },
-            },
-            orderBy: [{ observedAt: "desc" }, { id: "desc" }],
-          })
-        : Promise.resolve([]),
-      this.db.growthObservation.findMany({
+              include: {
+                variant: {
+                  select: { id: true, key: true, label: true, isControl: true },
+                },
+              },
+              orderBy: [{ observedAt: "desc" }, { id: "desc" }],
+            })
+          : [];
+      const pObs = await tx.growthObservation.findMany({
         where: {
           organizationId,
           experimentId,
-          metricKey: experiment.primaryMetric,
+          metricKey: exp.primaryMetric,
         },
         select: {
           variantId: true,
@@ -2082,24 +2142,34 @@ export class GrowthService {
           sourceRef: true,
           isPartial: true,
         },
-      }),
-      this.db.growthObservation.count({
+      });
+      const afterProposal = await tx.growthObservation.count({
         where: {
           organizationId,
           experimentId,
-          createdAt: { gt: rec.createdAt },
+          createdAt: { gt: recommendation.createdAt },
         },
-      }),
-      rec.decidedAt
-        ? this.db.growthObservation.count({
+      });
+      const afterDecision = recommendation.decidedAt
+        ? await tx.growthObservation.count({
             where: {
               organizationId,
               experimentId,
-              createdAt: { gt: rec.decidedAt },
+              createdAt: { gt: recommendation.decidedAt },
             },
           })
-        : Promise.resolve(null),
-    ]);
+        : null;
+
+      return {
+        experiment: exp,
+        rec: recommendation,
+        linkedIds: ids,
+        linkedRows: lRows,
+        primaryMetricObs: pObs,
+        addedAfterProposalCount: afterProposal,
+        addedAfterDecisionCount: afterDecision,
+      };
+    });
 
     const foundById = new Map(linkedRows.map((obs) => [obs.id, obs]));
     const missingObservationIds = linkedIds.filter((id) => !foundById.has(id));

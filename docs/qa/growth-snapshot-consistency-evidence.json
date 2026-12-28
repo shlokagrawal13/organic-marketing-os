@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "taskId": "growth-snapshot-consistency",
+  "baseSha": "4644778914140f2a9d1171ff9634cdbd044d016d",
+  "recordedAtUtc": "2026-12-28T01:46:00.000Z",
+  "scope": {
+    "summary": "Wraps all nine multi-query Growth Service read methods in RepeatableRead Prisma transactions (withReadSnapshot) so concurrent observation, experiment, or recommendation review writes cannot produce torn snapshots within one HTTP response. Zero overlap with open Draft PR #90 (growth-recovery-safety).",
+    "changedFiles": [
+      "apps/api/src/growth.ts",
+      "tests/integration/growth-snapshot-consistency.test.ts",
+      "docs/GROWTH_ENGINE.md",
+      "docs/qa/growth-snapshot-consistency-evidence.json"
+    ],
+    "excludedBoundaries": [
+      "Does not modify apps/api/src/growth-export.ts (remains privileged NDJSON workspace export pipeline).",
+      "Does not touch any web UI file owned by open Draft PR #90 (growth-recovery-safety).",
+      "Preserves existing HTTP status codes (404 for foreign/missing cursors on listExperiments/listObservations/listRecommendations; 400 for invalid/expired encoded cursors on listExperimentHistory/searchInternalSources).",
+      "Does not fabricate external analytics, engagement, conversion, revenue, or provider data."
+    ]
+  },
+  "localVerification": {
+    "host": "Windows (Node v22.22.2, npm 10.9.7, PGlite)",
+    "status": "passed",
+    "unitTests": "15/15 passed (growth.test.ts, growth-evidence-review.test.ts, growth-ui.test.ts)",
+    "httpIntegrationTests": "5/5 passed (growth.test.ts 1/1, growth-evidence-review.test.ts 3/3, growth-snapshot-consistency.test.ts 1/1 verifying all 9 multi-query reads use RepeatableRead with 0 non-transactional model calls and preserved 404/400 cursor contracts)",
+    "buildAndFormat": "npm run build:api, prettier --check, git diff --check: all passed",
+    "verifyUpgrade": "passed (29 migrations, archiveBytes 5069530, sha256 afd20572429cea0ffdf3e9a9d33dc65463d3935e8a8fa06df7c2886fd60efd10)",
+    "audits": "npm audit --omit=dev: 0 vulnerabilities; npm audit: 0 vulnerabilities"
+  },
+  "knownDisclosures": [
+    "Single-connection PGlite verifies transaction isolation wiring via a strict Proxy rejecting non-transactional reads; concurrent multi-connection PostgreSQL MVCC behavior relies on PostgreSQL RepeatableRead semantics and Linux CI native PostgreSQL verification."
+  ]
+}
