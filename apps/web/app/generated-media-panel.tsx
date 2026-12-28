@@ -93,6 +93,7 @@ export default function GeneratedMediaPanel({
     activeBaseRef = useRef(base),
     activeFiltersRef = useRef<MediaHistoryFilters>(EMPTY_MEDIA_HISTORY_FILTERS),
     loadedOlderRef = useRef(false),
+    historyFailedRef = useRef(false),
     lock = useRef(false),
     pending = useRef<{ payload: string; key: string } | null>(null),
     seenAssets = useRef(new Set<string>());
@@ -125,6 +126,7 @@ export default function GeneratedMediaPanel({
     olderCtrlRef.current?.abort();
     olderCtrlRef.current = null;
     loadedOlderRef.current = false;
+    historyFailedRef.current = false;
     pending.current = null;
     seenAssets.current.clear();
     setStatus(null);
@@ -197,19 +199,22 @@ export default function GeneratedMediaPanel({
         denied.current = false;
         setStatus(configuration);
         if (retry) {
+          historyFailedRef.current = false;
           setHistoryError("");
           setStaleCursorError(false);
         }
-        setJobs((prev) =>
-          loadedOlderRef.current
-            ? mergeMediaHeadPage(prev, validated.items, reqFilters)
-            : validated.items,
-        );
-        if (!loadedOlderRef.current) {
-          setNextCursor(validated.nextCursor);
-          setHasMoreHistory(validated.hasMore);
+        if (!historyFailedRef.current || retry) {
+          setJobs((prev) =>
+            loadedOlderRef.current
+              ? mergeMediaHeadPage(prev, validated.items, reqFilters)
+              : validated.items,
+          );
+          if (!loadedOlderRef.current) {
+            setNextCursor(validated.nextCursor);
+            setHasMoreHistory(validated.hasMore);
+          }
+          setTotalHistoryCount(validated.totalCount);
         }
-        setTotalHistoryCount(validated.totalCount);
         setContent(drafts.items);
         setImages(assets.items);
         const newAssets = validated.items.filter(
@@ -254,6 +259,9 @@ export default function GeneratedMediaPanel({
       const hGen = ++historyGenRef.current;
       const reqBase = base;
       loadedOlderRef.current = false;
+      historyFailedRef.current = false;
+      setNextCursor(null);
+      setHasMoreHistory(false);
       setLoadingOlder(false);
       setHistoryError("");
       setStaleCursorError(false);
@@ -298,6 +306,7 @@ export default function GeneratedMediaPanel({
           return;
         }
         if (accessDenied(e)) return denyAccess();
+        historyFailedRef.current = true;
         setHistoryError(
           e instanceof MediaHistoryClientError
             ? e.message
