@@ -175,6 +175,7 @@ test("Growth recovery safety: suppresses raw server error sentinels across all s
   });
   // Trigger detail reload via Reload detail after Save 503 uncertain write
   let putCalls = 0;
+  let failRefresh = true;
   await page.route(`**/growth/experiments/${expId}`, async (route) => {
     if (route.request().method() === "PUT") {
       putCalls += 1;
@@ -182,6 +183,11 @@ test("Growth recovery safety: suppresses raw server error sentinels across all s
         status: 503,
         json: { error: { message: sentinel("SAVE") } },
       });
+      return;
+    }
+    if (failRefresh && route.request().method() === "GET") {
+      failRefresh = false;
+      await route.fulfill({ status: 503, json: {} });
       return;
     }
     await route.continue();
@@ -197,13 +203,31 @@ test("Growth recovery safety: suppresses raw server error sentinels across all s
   await expect(page.getByLabel("Methodology notes")).toHaveValue(
     "Unsaved safe draft note",
   );
-  await page.unroute(`**/growth/experiments/${expId}`);
+  const saveChanges = page.getByRole("button", {
+    name: "Save experiment changes",
+    exact: true,
+  });
+  await expect(saveChanges).toBeDisabled();
+  await page
+    .getByRole("button", { name: "Refresh latest status", exact: true })
+    .click();
+  await expect(
+    page.getByText(/Could not load experiment detail/i),
+  ).toBeVisible();
+  await expect(saveChanges).toBeDisabled();
+  await expect(page.getByLabel("Methodology notes")).toHaveValue(
+    "Unsaved safe draft note",
+  );
   await page
     .getByRole("button", { name: "Refresh latest status", exact: true })
     .click();
   await expect(page.getByLabel("Methodology notes")).toHaveValue(
     "Original saved note",
   );
+
+  await expect(saveChanges).toBeEnabled();
+  expect(putCalls).toBe(1);
+  await page.unroute(`**/growth/experiments/${expId}`);
 
   // 3) Audit history 503 hides raw sentinel
   await page.route(`**/growth/experiments/${expId}/history?*`, (route) =>

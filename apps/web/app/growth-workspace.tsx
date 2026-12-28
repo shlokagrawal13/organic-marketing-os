@@ -419,6 +419,8 @@ function GrowthView({
           controller.signal,
         );
         if (generation !== detailGenRef.current) return;
+        if (res.experiment?.id !== id) throw new Error("Unexpected experiment");
+        setActionError("");
         setSelectedExperiment(res.experiment);
         setHistoryRefreshKey((n) => n + 1);
         setDraft(experimentToDraft(res.experiment));
@@ -509,6 +511,7 @@ function GrowthView({
     setMode("CREATE");
     setSelectedExperiment(null);
     setTransitionNote("");
+    setActionUncertain(false);
     setActionError("");
     setActionNotice("");
     setDraft(createInitialExperimentDraft(presetType));
@@ -521,6 +524,7 @@ function GrowthView({
     setMode("VIEW_OR_EDIT");
     setSelectedId(id);
     setTransitionNote("");
+    setActionUncertain(false);
     setActionError("");
     setActionNotice("");
     setDirty(false);
@@ -616,9 +620,16 @@ function GrowthView({
     setActionError("");
   }
 
+  const needsRefresh = mode === "VIEW_OR_EDIT" && actionUncertain;
+  const writeBlocked =
+    saving ||
+    needsRefresh ||
+    (mode === "VIEW_OR_EDIT" &&
+      (loadingDetail || selectedExperiment?.id !== selectedId));
+
   async function handleSave(e: FormEvent) {
     e.preventDefault();
-    if (!editable || saving || submitLockRef.current) return;
+    if (!editable || writeBlocked || submitLockRef.current) return;
     const validationError = validateExperimentDraft(draft);
     if (validationError) {
       setActionError(validationError);
@@ -682,7 +693,12 @@ function GrowthView({
   }
 
   async function handleTransition(nextStatus: GrowthExperimentStatus) {
-    if (!selectedExperiment || !approvable || saving || submitLockRef.current) {
+    if (
+      !selectedExperiment ||
+      !approvable ||
+      writeBlocked ||
+      submitLockRef.current
+    ) {
       return;
     }
     submitLockRef.current = true;
@@ -732,7 +748,7 @@ function GrowthView({
     mode === "VIEW_OR_EDIT" &&
     selectedExperiment !== null &&
     expStatus !== "DRAFT";
-  const formDisabled = !editable || isTerminal || saving;
+  const formDisabled = !editable || isTerminal || writeBlocked;
   const lifecycleActions =
     mode === "VIEW_OR_EDIT" && selectedExperiment
       ? getLifecycleActions(selectedExperiment.status, approvable)
@@ -961,8 +977,7 @@ function GrowthView({
                     className="button secondary"
                     disabled={loadingDetail}
                     onClick={() => {
-                      setActionError("");
-                      setActionUncertain(false);
+                      if (!actionUncertain) setActionError("");
                       void loadExperimentDetail(selectedId);
                     }}
                   >
@@ -1001,7 +1016,7 @@ function GrowthView({
               <div className="alert error" role="alert">
                 <span>{detailError}</span>
               </div>
-              {selectedId && (
+              {selectedId && !needsRefresh && (
                 <div className={styles.actionsGroup}>
                   <button
                     type="button"
@@ -1577,7 +1592,7 @@ function GrowthView({
                         <button
                           type="submit"
                           className="button"
-                          disabled={saving}
+                          disabled={writeBlocked}
                         >
                           {saving
                             ? "Saving…"
@@ -1589,7 +1604,7 @@ function GrowthView({
                           <button
                             type="button"
                             className="button secondary"
-                            disabled={saving}
+                            disabled={writeBlocked}
                             onClick={() => {
                               setDraft(experimentToDraft(selectedExperiment));
                               setDirty(false);
@@ -1635,7 +1650,7 @@ function GrowthView({
                                 key={act.nextStatus}
                                 type="button"
                                 className={`button ${act.variant === "secondary" ? "secondary" : ""}`}
-                                disabled={saving}
+                                disabled={writeBlocked}
                                 onClick={() =>
                                   void handleTransition(act.nextStatus)
                                 }
