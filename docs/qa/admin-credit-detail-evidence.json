@@ -1,0 +1,92 @@
+{
+  "regression": "The original parser accepted foreign history. Tests cover malformed rows, mismatched AI usage and browser rejection followed by successful read-only retry.",
+  "schemaVersion": 1,
+  "taskId": "ADMIN-CREDIT-DETAIL",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "c83eea661424d59db91837ebd35d0bf5cccf324f",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-credits.ts",
+    "apps/web/app/platform-credit-model.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin-credit-detail-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/integration/platform-credits.test.ts",
+    "tests/platform-credit-review-ui.test.ts",
+    "tests/platform-credits.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/admin-credit-detail-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-credit-detail-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-detail-final-ci-receipt.json",
+  "title": "Validate Admin credit reservation details",
+  "scope": "Admin credit detail reads the reservation, ledger and resolution audits in one read-only snapshot. The API rejects linked work or usage from another workspace. The UI verifies nested workspace and reservation IDs, duplicate IDs, ledger sequence, source, amounts and settlement state before display.",
+  "recordedLocalDate": "2026-12-28",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 10,
+    "httpPassed": 1,
+    "browserPassed": 39,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 39
+      }
+    ],
+    "httpSpecs": [
+      "platform-credits.test.ts"
+    ],
+    "unit": [
+      "platform-credit-review-ui.test.ts",
+      "platform-credits.test.ts",
+      "credit-history.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic credit history.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the admin-credit-detail receipt. Review credit list summaries and applied filters. Check handoff for Generated Media PRs #89 and #91 and Growth #90. Leave #69 untouched.",
+  "prior": [
+    {
+      "taskId": "RETENTION-88",
+      "commit": "c83eea661424d59db91837ebd35d0bf5cccf324f",
+      "tree": "3ebada33d707ec3237761c2b1f2c8790071876e5",
+      "runId": 52197543187,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52197543187",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 882,
+        "http": 153,
+        "browser": 342,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/retention-88-final-ci-receipt.json",
+      "sourcePackageSha256": "234767b8b86572ffcef02e1d78d274e6766421e1c717b2c4c0db9c060bbf0c56"
+    }
+  ]
+}

@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "RETENTION-88",
+    "taskId": "ADMIN-CREDIT-DETAIL",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/retention-88-evidence.json",
-    "scope": "Retention review adds read-only status, paged history, a verified NDJSON report and CLI. One SQL query computes batch and total archived bytes without loading names. Unsafe estimates fail instead of showing zero. Manual cleanup is unchanged. Policy approval, scheduling and private object deletion remain open.",
-    "nextAction": "Check the retention-88 receipt. Review Admin credit detail scope and verify handoffs before reviewing PRs #89, #90 and dependent #91. Keep #69 untouched."
+    "evidence": "docs/qa/admin-credit-detail-evidence.json",
+    "scope": "Admin credit detail reads the reservation, ledger and resolution audits in one read-only snapshot. The API rejects linked work or usage from another workspace. The UI verifies nested workspace and reservation IDs, duplicate IDs, ledger sequence, source, amounts and settlement state before display.",
+    "nextAction": "Check the admin-credit-detail receipt. Review credit list summaries and applied filters. Check handoff for Generated Media PRs #89 and #91 and Growth #90. Leave #69 untouched."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,52 +841,33 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "RETENTION-88",
+    "taskId": "ADMIN-CREDIT-DETAIL",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 53,
-    "httpPassed": 30,
-    "browserPassed": 7,
+    "unitPassed": 10,
+    "httpPassed": 1,
+    "browserPassed": 39,
     "flows": [
       {
-        "spec": "retention-review",
-        "http": 5,
-        "browser": 1
-      },
-      {
-        "spec": "operations-governance",
-        "http": 4,
-        "browser": 3
-      },
-      {
-        "spec": "operations-export",
-        "http": 21,
-        "browser": 2
-      },
-      {
-        "spec": "operations",
-        "http": 0,
-        "browser": 1
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 39
       }
     ],
     "httpSpecs": [
-      "retention-review.test.ts",
-      "data-governance-cleanup-regression.test.ts",
-      "data-export.test.ts"
+      "platform-credits.test.ts"
     ],
     "unit": [
-      "retention-review.test.ts",
-      "retention-review-cli.test.ts",
-      "operations-governance-ui.test.ts",
-      "data-governance.test.ts",
-      "ndjson-export-verifier.test.ts"
+      "platform-credit-review-ui.test.ts",
+      "platform-credits.test.ts",
+      "credit-history.test.ts"
     ],
-    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic workspaces and archived assets. Windows permissions differ from POSIX.",
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic credit history.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/retention-88-evidence.json"
+    "evidence": "docs/qa/admin-credit-detail-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7635,13 +7616,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/retention-88-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/admin-credit-detail-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "RETENTION-88",
+    "taskId": "ADMIN-CREDIT-DETAIL",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/retention-88-evidence.json",
-    "scope": "Retention review adds read-only status, paged history, a verified NDJSON report and CLI. One SQL query computes batch and total archived bytes without loading names. Unsafe estimates fail instead of showing zero. Manual cleanup is unchanged. Policy approval, scheduling and private object deletion remain open.",
-    "nextAction": "Check the retention-88 receipt. Review Admin credit detail scope and verify handoffs before reviewing PRs #89, #90 and dependent #91. Keep #69 untouched."
+    "evidence": "docs/qa/admin-credit-detail-evidence.json",
+    "scope": "Admin credit detail reads the reservation, ledger and resolution audits in one read-only snapshot. The API rejects linked work or usage from another workspace. The UI verifies nested workspace and reservation IDs, duplicate IDs, ledger sequence, source, amounts and settlement state before display.",
+    "nextAction": "Check the admin-credit-detail receipt. Review credit list summaries and applied filters. Check handoff for Generated Media PRs #89 and #91 and Growth #90. Leave #69 untouched."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13340,13 +13321,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "RETENTION-88",
+  "taskId": "ADMIN-CREDIT-DETAIL",
   "currentWork": {
-    "taskId": "RETENTION-88",
+    "taskId": "ADMIN-CREDIT-DETAIL",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/retention-88-evidence.json",
-    "scope": "Retention review adds read-only status, paged history, a verified NDJSON report and CLI. One SQL query computes batch and total archived bytes without loading names. Unsafe estimates fail instead of showing zero. Manual cleanup is unchanged. Policy approval, scheduling and private object deletion remain open.",
-    "nextAction": "Check the retention-88 receipt. Review Admin credit detail scope and verify handoffs before reviewing PRs #89, #90 and dependent #91. Keep #69 untouched."
+    "evidence": "docs/qa/admin-credit-detail-evidence.json",
+    "scope": "Admin credit detail reads the reservation, ledger and resolution audits in one read-only snapshot. The API rejects linked work or usage from another workspace. The UI verifies nested workspace and reservation IDs, duplicate IDs, ledger sequence, source, amounts and settlement state before display.",
+    "nextAction": "Check the admin-credit-detail receipt. Review credit list summaries and applied filters. Check handoff for Generated Media PRs #89 and #91 and Growth #90. Leave #69 untouched."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14001,7 +13982,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused retention checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused Admin credit detail checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15299,59 +15280,40 @@
     }
   },
   "currentLocal": {
-    "taskId": "RETENTION-88",
+    "taskId": "ADMIN-CREDIT-DETAIL",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 53,
-    "httpPassed": 30,
-    "browserPassed": 7,
+    "unitPassed": 10,
+    "httpPassed": 1,
+    "browserPassed": 39,
     "flows": [
       {
-        "spec": "retention-review",
-        "http": 5,
-        "browser": 1
-      },
-      {
-        "spec": "operations-governance",
-        "http": 4,
-        "browser": 3
-      },
-      {
-        "spec": "operations-export",
-        "http": 21,
-        "browser": 2
-      },
-      {
-        "spec": "operations",
-        "http": 0,
-        "browser": 1
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 39
       }
     ],
     "httpSpecs": [
-      "retention-review.test.ts",
-      "data-governance-cleanup-regression.test.ts",
-      "data-export.test.ts"
+      "platform-credits.test.ts"
     ],
     "unit": [
-      "retention-review.test.ts",
-      "retention-review-cli.test.ts",
-      "operations-governance-ui.test.ts",
-      "data-governance.test.ts",
-      "ndjson-export-verifier.test.ts"
+      "platform-credit-review-ui.test.ts",
+      "platform-credits.test.ts",
+      "credit-history.test.ts"
     ],
-    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic workspaces and archived assets. Windows permissions differ from POSIX.",
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic credit history.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/retention-88-evidence.json"
+    "evidence": "docs/qa/admin-credit-detail-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "RETENTION-88",
+    "taskId": "ADMIN-CREDIT-DETAIL",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/retention-88-evidence.json",
-    "scope": "Retention review adds read-only status, paged history, a verified NDJSON report and CLI. One SQL query computes batch and total archived bytes without loading names. Unsafe estimates fail instead of showing zero. Manual cleanup is unchanged. Policy approval, scheduling and private object deletion remain open.",
-    "nextAction": "Check the retention-88 receipt. Review Admin credit detail scope and verify handoffs before reviewing PRs #89, #90 and dependent #91. Keep #69 untouched."
+    "evidence": "docs/qa/admin-credit-detail-evidence.json",
+    "scope": "Admin credit detail reads the reservation, ledger and resolution audits in one read-only snapshot. The API rejects linked work or usage from another workspace. The UI verifies nested workspace and reservation IDs, duplicate IDs, ledger sequence, source, amounts and settlement state before display.",
+    "nextAction": "Check the admin-credit-detail receipt. Review credit list summaries and applied filters. Check handoff for Generated Media PRs #89 and #91 and Growth #90. Leave #69 untouched."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

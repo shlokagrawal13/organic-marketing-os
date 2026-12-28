@@ -563,3 +563,7 @@ Text attempts include retries across routing slots. Media jobs use their current
 In Storage, choose Export storage CSV. A new read checks platform access and compares every category with the visible report. If counts or sizes changed, refresh the report and review it before exporting again.
 
 The CSV lists all seven categories, total references, measured references, missing sizes and known bytes. An empty category has zero bytes. A nonempty category with no measured references has a blank byte count. Sizes for partially measured categories sum only the known values. Import known_bytes as text for exact large integers. Shared objects can appear under multiple references. The file contains no object paths or individual workspace records.
+
+## Reservation detail integrity
+
+The detail endpoint reads the hold, matching ledger and resolution audits in a read-only repeatable-read transaction. A linked job, usage record or media generation from another organization prevents display. Each history row includes organizationId and reservationId. The client checks those IDs against the selected reservation and checks ledger order, source and deltas. A rejected response offers a fresh read. No balance or history is changed.

@@ -347,6 +347,13 @@ test("PLATFORM-CREDITS-01A HTTP: guards unverified/tenant callers, supports cros
   );
   assert.equal(detailAfter.json.ledgerEntries.length, 2);
   assert.equal(detailAfter.json.resolutionAudits.length, 1);
+  for (const row of [
+    ...detailAfter.json.ledgerEntries,
+    ...detailAfter.json.resolutionAudits,
+  ]) {
+    assert.equal(row.organizationId, org.id);
+    assert.equal(row.reservationId, reviewReservation.id);
+  }
   assert.deepEqual(findForbiddenPlatformCreditFields(detailAfter.json), []);
 
   const entriesRes = await httpCall(

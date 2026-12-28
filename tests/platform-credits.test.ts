@@ -651,6 +651,20 @@ describe("PLATFORM-CREDITS-01A Credit Review Queue & Ledger Overview - Unit & DB
         data: { ...usage, estimatedCostUsd: null },
       });
       await checkCosts(null);
+      const foreign = await prisma.organization.create({
+        data: { name: "Foreign usage fixture" },
+      });
+      await prisma.aIUsage.create({
+        data: { ...usage, organizationId: foreign.id, estimatedCostUsd: 1 },
+      });
+      await assert.rejects(
+        service.getReservationDetail(reservation.id),
+        /Reservation not found/,
+      );
+      await assert.rejects(
+        service.listReservations({ organizationId }),
+        /Reservation not found/,
+      );
     });
 
     test("Billing references cannot mix with AI or media ledger filters and reservation details", async () => {

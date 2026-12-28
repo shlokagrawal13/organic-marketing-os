@@ -147,13 +147,18 @@ export function checkCreditPage<
   return data;
 }
 
+const binding = { organizationId: z.uuid(), reservationId: z.uuid() };
 const detail = z.object({
   readOnly: z.literal(true),
   reservation,
-  ledgerEntries: entry.array().max(MAX_PLATFORM_CREDIT_DETAIL_ENTRIES),
+  ledgerEntries: entry
+    .extend(binding)
+    .array()
+    .max(MAX_PLATFORM_CREDIT_DETAIL_ENTRIES),
   resolutionAudits: z
     .object({
       ...record,
+      ...binding,
       action: z.literal("credits.review_resolved"),
       actorId: z.string().nullable(),
     })
@@ -172,6 +177,47 @@ export function parseCreditDetail(
     result.reservation.organizationId !== expected.organizationId
   )
     throw new Error("Unexpected reservation.");
+  const r = result.reservation;
+  const closed = r.state === "SETTLED" || r.state === "RELEASED";
+  if (
+    r.consumed > r.credits ||
+    (r.state === "SETTLED") !== r.consumed > 0 ||
+    r.remainingHeldCredits !== (closed ? 0 : r.credits)
+  )
+    throw new Error("Unexpected credit totals.");
+  const seen = new Set<string>();
+  for (const row of [...result.ledgerEntries, ...result.resolutionAudits]) {
+    if (
+      row.organizationId !== expected.organizationId ||
+      row.reservationId !== expected.id ||
+      seen.has(row.id)
+    )
+      throw new Error("Unexpected reservation history.");
+    seen.add(row.id);
+  }
+  let sequence = 0;
+  const kinds = new Set<string>();
+  for (const row of result.ledgerEntries) {
+    const reserve = row.kind === "RESERVE";
+    if (
+      row.sequence <= sequence ||
+      kinds.has(row.kind) ||
+      row.source !== r.referenceSource ||
+      (reserve
+        ? kinds.size !== 0 ||
+          row.availableDelta !== -r.credits ||
+          row.reservedDelta !== r.credits
+        : !closed ||
+          row.kind !== (r.state === "SETTLED" ? "CONSUME" : "RELEASE") ||
+          row.availableDelta !== r.credits - r.consumed ||
+          row.reservedDelta !== -r.credits)
+    )
+      throw new Error("Unexpected reservation ledger.");
+    sequence = row.sequence;
+    kinds.add(row.kind);
+  }
+  if (!closed && result.resolutionAudits.length)
+    throw new Error("Unexpected reservation audit.");
   return result;
 }
 export function usd(value: number | null) {

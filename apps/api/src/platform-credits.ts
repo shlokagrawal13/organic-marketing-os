@@ -36,6 +36,7 @@ const RESERVATION_LIST_SELECT = {
   job: {
     select: {
       id: true,
+      organizationId: true,
       task: true,
       status: true,
       attempts: true,
@@ -44,6 +45,7 @@ const RESERVATION_LIST_SELECT = {
       completedAt: true,
       usage: {
         select: {
+          organizationId: true,
           estimatedCostUsd: true,
           unknownOutcome: true,
         },
@@ -54,6 +56,7 @@ const RESERVATION_LIST_SELECT = {
     select: {
       id: true,
       state: true,
+      organizationId: true,
       quotedCostUsd: true,
       quotedCredits: true,
       actualCostUsd: true,
@@ -93,6 +96,14 @@ function summarizeAiUsageCost(
 }
 
 function projectReservationSummary(row: ReservationRow) {
+  if (
+    (row.job &&
+      (row.job.organizationId !== row.organizationId ||
+        row.job.usage.some((u) => u.organizationId !== row.organizationId))) ||
+    (row.mediaGeneration &&
+      row.mediaGeneration.organizationId !== row.organizationId)
+  )
+    throw new NotFoundException("Reservation not found.");
   const resolution = evaluateCreditReservationResolution({
     state: row.state,
     jobStatus: row.job?.status ?? null,
@@ -376,56 +387,70 @@ export class PlatformCreditsService {
 
   async getReservationDetail(id: string) {
     const validId = parse(idSchema, id);
-    const reservation = await this.db.creditReservation.findUnique({
-      where: { id: validId },
-      select: RESERVATION_LIST_SELECT,
-    });
+    return this.db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+        const reservation = await tx.creditReservation.findUnique({
+          where: { id: validId },
+          select: RESERVATION_LIST_SELECT,
+        });
 
-    if (!reservation) {
-      throw new NotFoundException("Reservation not found.");
-    }
+        if (!reservation) {
+          throw new NotFoundException("Reservation not found.");
+        }
 
-    const [entries, auditEvents] = await Promise.all([
-      this.db.creditEntry.findMany({
-        where: {
-          organizationId: reservation.organizationId,
-          reference: reservation.reference,
-          operationKey: {
-            in: ["reserve:" + reservation.id, "settle:" + reservation.id],
-          },
-        },
-        orderBy: [{ sequence: "asc" }, { id: "asc" }],
-        take: MAX_PLATFORM_CREDIT_DETAIL_ENTRIES,
-        select: ENTRY_SELECT,
-      }),
-      this.db.auditLog.findMany({
-        where: {
-          organizationId: reservation.organizationId,
-          entityId: reservation.id,
-          action: "credits.review_resolved",
-        },
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        take: MAX_PLATFORM_CREDIT_DETAIL_AUDITS,
-        select: {
-          id: true,
-          action: true,
-          actorId: true,
-          createdAt: true,
-        },
-      }),
-    ]);
+        const [entries, auditEvents] = await Promise.all([
+          tx.creditEntry.findMany({
+            where: {
+              organizationId: reservation.organizationId,
+              reference: reservation.reference,
+              operationKey: {
+                in: ["reserve:" + reservation.id, "settle:" + reservation.id],
+              },
+            },
+            orderBy: [{ sequence: "asc" }, { id: "asc" }],
+            take: MAX_PLATFORM_CREDIT_DETAIL_ENTRIES,
+            select: { ...ENTRY_SELECT, organizationId: true },
+          }),
+          tx.auditLog.findMany({
+            where: {
+              organizationId: reservation.organizationId,
+              entityId: reservation.id,
+              action: "credits.review_resolved",
+            },
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            take: MAX_PLATFORM_CREDIT_DETAIL_AUDITS,
+            select: {
+              id: true,
+              organizationId: true,
+              entityId: true,
+              action: true,
+              actorId: true,
+              createdAt: true,
+            },
+          }),
+        ]);
 
-    return {
-      readOnly: true as const,
-      reservation: projectReservationSummary(reservation),
-      ledgerEntries: entries.map(projectEntry),
-      resolutionAudits: auditEvents.map((audit) => ({
-        id: audit.id,
-        action: audit.action,
-        actorId: audit.actorId ?? null,
-        createdAt: audit.createdAt.toISOString(),
-      })),
-    };
+        return {
+          readOnly: true as const,
+          reservation: projectReservationSummary(reservation),
+          ledgerEntries: entries.map((e) => ({
+            ...projectEntry(e),
+            organizationId: e.organizationId,
+            reservationId: reservation.id,
+          })),
+          resolutionAudits: auditEvents.map((audit) => ({
+            id: audit.id,
+            organizationId: audit.organizationId,
+            reservationId: audit.entityId,
+            action: audit.action,
+            actorId: audit.actorId ?? null,
+            createdAt: audit.createdAt.toISOString(),
+          })),
+        };
+      },
+      { isolationLevel: "RepeatableRead" },
+    );
   }
 
   async listEntries(rawQuery: Record<string, unknown>) {

@@ -96,6 +96,98 @@ test("credit details bind both identities, reject inconsistent readiness and dis
     resolutionAudits: [],
   };
   assert.deepEqual(parseCreditDetail(raw, expected).reservation, reservation);
+  for (const change of [
+    { consumed: 1 },
+    { remainingHeldCredits: 0 },
+    { state: "SETTLED", consumed: 4, remainingHeldCredits: 0 },
+  ])
+    assert.throws(() =>
+      parseCreditDetail(
+        { ...raw, reservation: { ...reservation, ...change } },
+        expected,
+      ),
+    );
+  const reserve = {
+    ...expected,
+    id: randomUUID(),
+    reservationId: expected.id,
+    createdAt: reservation.createdAt,
+    sequence: 1,
+    kind: "RESERVE",
+    source: "ai",
+    availableDelta: -3,
+    reservedDelta: 3,
+    availableAfter: 5,
+    reservedAfter: 3,
+  };
+  const audit = {
+    ...expected,
+    id: randomUUID(),
+    reservationId: expected.id,
+    createdAt: reservation.createdAt,
+    action: "credits.review_resolved",
+    actorId: null,
+  };
+  const closed = {
+    ...reservation,
+    state: "RELEASED",
+    resolvedAt: reservation.createdAt,
+    remainingHeldCredits: 0,
+    resolveBlockedReason: "ALREADY_RESOLVED",
+  };
+  const release = {
+    ...reserve,
+    id: randomUUID(),
+    sequence: 2,
+    kind: "RELEASE",
+    availableDelta: 3,
+    reservedDelta: -3,
+    availableAfter: 8,
+    reservedAfter: 0,
+  };
+  const valid = {
+    ...raw,
+    reservation: closed,
+    ledgerEntries: [reserve, release],
+    resolutionAudits: [audit],
+  };
+  assert.equal(parseCreditDetail(valid, expected).ledgerEntries.length, 2);
+  for (const row of [
+    { organizationId: randomUUID() },
+    { reservationId: randomUUID() },
+    { reservationId: undefined },
+  ]) {
+    assert.throws(() =>
+      parseCreditDetail(
+        { ...valid, ledgerEntries: [{ ...reserve, ...row }] },
+        expected,
+      ),
+    );
+    assert.throws(() =>
+      parseCreditDetail(
+        { ...valid, resolutionAudits: [{ ...audit, ...row }] },
+        expected,
+      ),
+    );
+  }
+  for (const ledgerEntries of [
+    [release, reserve],
+    [reserve, reserve],
+    [reserve, { ...release, id: reserve.id }],
+    [{ ...reserve, source: "media" }],
+    [{ ...reserve, kind: "GRANT" }],
+    [{ ...reserve, reservedDelta: 4 }],
+    [reserve, { ...release, availableDelta: 2 }],
+  ])
+    assert.throws(() =>
+      parseCreditDetail({ ...valid, ledgerEntries }, expected),
+    );
+  assert.throws(() =>
+    parseCreditDetail({ ...valid, resolutionAudits: [audit, audit] }, expected),
+  );
+  assert.throws(() =>
+    parseCreditDetail({ ...raw, resolutionAudits: [audit] }, expected),
+  );
   const reviews = reservations.parse({
     readOnly: true,
     items: [reservation],

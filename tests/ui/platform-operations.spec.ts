@@ -1176,6 +1176,27 @@ suite(
       "Could not load",
     );
     await expect(page.locator("body")).not.toContainText(secret);
+    await page.route(
+      "**" + detail,
+      async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+        body.ledgerEntries[0].reservationId = randomUUID();
+        body.reservation.organizationName = secret;
+        await route.fulfill({ response, json: body });
+      },
+      { times: 1 },
+    );
+    const rejected = page.waitForResponse((r) => r.url().endsWith(detail));
+    await button(page, "Retry").click();
+    await rejected;
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "Could not load",
+    );
+    await expect(page.locator("body")).not.toContainText(secret);
+    await expect(page.getByText("Estimated cost", { exact: true })).toHaveCount(
+      0,
+    );
     await button(page, "Retry").click();
     const results = page.getByRole("group", { name: "Platform results" });
     await expect(
