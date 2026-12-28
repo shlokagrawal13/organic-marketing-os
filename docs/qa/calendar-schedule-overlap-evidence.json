@@ -1,0 +1,75 @@
+{
+  "batch": "Batch D — Calendar schedule overlap review (Same-time posts)",
+  "branch": "calendar-schedule-overlap-review",
+  "baseSha": "720d0c6b0fabc1b332ddc89d55b26c212c3a1ec3",
+  "ownedFiles": [
+    "apps/web/app/calendar-schedule-overlap-helpers.ts",
+    "apps/web/app/calendar-schedule-overlap-panel.tsx",
+    "apps/web/app/calendar-schedule-overlap-panel.module.css",
+    "apps/web/app/content-calendar-panel.tsx",
+    "tests/calendar-schedule-overlap.test.ts",
+    "tests/ui/calendar-schedule-overlap.spec.ts",
+    "docs/qa/calendar-schedule-overlap-evidence.json"
+  ],
+  "exampleIncludedAndExcluded": {
+    "included": [
+      "Post A (YouTube, APPROVED Rev 2, currentSchedules[0]: SCHEDULED at 2026-12-20T10:00:00.000Z, CURRENT_REVISION, matchesWindow=true, attemptStatus=null)",
+      "Post B (YouTube, APPROVED Rev 2, currentSchedules[0]: CLAIMED at 2026-12-20T15:30:00+05:30 -> normalized 2026-12-20T10:00:00.000Z, CURRENT_REVISION, matchesWindow=true)"
+    ],
+    "excluded": [
+      "Canceled (scheduleStatus='CANCELED'), completed (CONFIRMED), failed/rejected/blocked/unknown attempts, non-null attemptCompletedAt, NEEDS_REVIEW",
+      "Historical revision schedules (evidenceScope='HISTORICAL_REVISION' or contentRevision !== item.revision)",
+      "Archived items (status='ARCHIVED') and planned-only drafts without active current schedules",
+      "Different platforms at the same instant (e.g. Instagram vs YouTube)",
+      "Same minute with different seconds or milliseconds (10:00:00.000Z vs 10:00:01.000Z or 10:00:00.500Z)",
+      "Multiple schedules belonging to the same single content item at the exact same instant (deduplicated; never a self-overlap)"
+    ]
+  },
+  "capabilities": [
+    "Optional read-only 'Same-time posts' planning hint inside Calendar with explicit non-blocking, no-account-inference, zero-write disclosure.",
+    "Single O(N) Map-based grouping by (platform, exact canonical UTC instant) supporting timezone offsets, DST fall-back separation, midnight crossings, ms/sub-ms precision, and 10,000-item synthetic loads deterministically (174 ms locally).",
+    "Strict coverage honesty distinguishing complete window zero, partial/loaded-items-only (paged nextCursor, loaded < totalInWindow, >10 truncated currentSchedules, missing/malformed evidence), and unknown (needsRefresh or invalid window bounds).",
+    "Platform narrowing filter, Previous group / Next group keyboard focus movement, Reset review focus restoration, UTC + display timezone labels, and authorized item opening through existing Calendar unsaved-edit protection.",
+    "Clears/hides results on scope change, error, 403 denial, stale response, or needsRefresh; zero extra fetches or writes."
+  ],
+  "verification": {
+    "unitAndScaleTests": {
+      "command": "node --import tsx --test tests/calendar-schedule-overlap.test.ts tests/content-calendar.test.ts tests/content-calendar-ui.test.ts tests/content-calendar-scale.test.ts",
+      "passed": 32,
+      "failed": 0
+    },
+    "httpIntegrationTests": {
+      "command": "run-worktree-media-http.mjs tests/integration/content-calendar.test.ts",
+      "passed": 2,
+      "failed": 0
+    },
+    "builds": {
+      "buildApi": "passed",
+      "webTypecheck": "passed",
+      "buildWeb": "passed"
+    },
+    "playwright": {
+      "harness": "run-worktree-render-ui.mjs (isolated PGlite, Redis 5, S3Proxy, Chrome)",
+      "suites": {
+        "tests/ui/accessibility.spec.ts": "passed (4/4)",
+        "tests/ui/content-calendar.spec.ts": "passed (19/19)",
+        "tests/ui/calendar-schedule-overlap.spec.ts": "passed (2/2)"
+      }
+    },
+    "checks": [
+      "320px viewport (no horizontal overflow)",
+      "dark theme (data-theme='dark')",
+      "forced-colors: active",
+      "prefers-reduced-motion: reduce",
+      "long Hindi and Japanese post titles wrapped cleanly",
+      "unsaved calendar Plan & Review edits preserved on confirm-dialog dismiss",
+      "zero write requests performed",
+      "stale out-of-order month response discarded",
+      "403 denial clears overlap results and 500 -> Retry recovers cleanly"
+    ]
+  },
+  "limitations": [
+    "Overlap analysis inspects loaded page state only; server-side full-window overlap scanning across unseen pages or >10 schedules per item would require a separate backend contract (out of scope here).",
+    "No physical mobile device or assistive-technology screen-reader acceptance was performed."
+  ]
+}
