@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "taskId": "generated-media-source-picker",
-  "baseSha": "ded596d9d7718beb468c58d9b1880c5637513e9c",
+  "baseSha": "121527473bff0fb9ce98b92084436a96a5deeb45",
   "stackedOnPr": 89,
-  "recordedAtUtc": "2026-12-28T00:25:30.000Z",
+  "recordedAtUtc": "2026-12-28T01:21:30.000Z",
   "scope": {
-    "summary": "Adds bounded, independently paged and searchable Reference Image and Target Content/Scene pickers to Generated Media (reaching 101+ records across zero-match pages), preserves off-page ordered selections, verifies selected sources/targets before submission (blocking archived images, oversized files, stale revisions, and deleted scenes with 0 mutation POSTs), and fixes a latent stale-nextCursor race inside reloadHistoryPage.",
+    "summary": "Adds bounded, independently paged and searchable Reference Image and Target Content/Scene pickers to Generated Media (reaching 101+ records across zero-match pages), preserves off-page ordered selections, verifies selected sources/targets before submission, advances targetSelection.revision safely ONLY on matching self-initiated attachments after re-reading fresh content, and keeps full protection against external edits, concurrent races, replays, deleted scenes, archived assets, and access loss.",
     "changedFiles": [
       "apps/web/app/generated-media-picker-helpers.ts",
       "apps/web/app/generated-media-source-picker.module.css",
@@ -17,30 +17,29 @@
     ],
     "excludedBoundaries": [
       "No backend API (assets.ts, content.ts, generated-media.ts), editor, upload, worker, provider, pricing, schema, migration, lockfile, workflow, global CSS, or shared shell edits.",
-      "Preserves exact accessible combobox names 'Target content (optional)' and 'Target scene' for existing generated-media.spec.ts compatibility.",
+      "Preserves exact accessible combobox names 'Target content (optional)' and 'Target scene' for generated-media.spec.ts compatibility.",
       "Initial panel load keeps identical /assets?kind=IMAGE&take=100 and /content?take=100 calls with 0 extra initial requests."
     ]
   },
-  "redBaselineBeforeFix": {
-    "command": "tests/ui/generated-media-source-picker.spec.ts against ded596d9",
-    "result": "0/1 passed (No eligible images ... on this page absent; 101st eligible image and 101st draft with scene unreachable past take=100)"
-  },
-  "additionalBugFixed": {
-    "location": "apps/web/app/generated-media-panel.tsx (reloadHistoryPage + load)",
-    "detail": "Reset nextCursor/hasMoreHistory before starting a new filtered first-page request and guard background polling from overwriting historyFailedRef error state so a failed filter switch always shows 'Retry history' instead of a stale 'Retry older page' button."
+  "ciFailureRootCauseAndFix": {
+    "failedRuns": ["Push #772 (52195255894)", "PR #773 (52195263012)"],
+    "failingSpec": "tests/ui/generated-media.spec.ts:119",
+    "rootCause": "After attaching the generated image to scene 'opening', the backend bumped ContentItem.revision from 1 to 2 and returned { contentId, revision: 2, alreadyAttached: false }. act() called load() without advancing targetSelection.revision, so the subsequent voice generation's pre-submit GET /content/:id saw revision 2 !== frozen revision 1, marked the target stale, and blocked POST /media-generations.",
+    "redReproduction": "Local tests/ui/generated-media-source-picker.spec.ts:445 failed on b4ecaec3: 'Attached at revision 2' visible while 'Targets revision 2.' was not found.",
+    "fix": "Added reconcileTargetAfterSelfAttach() in generated-media-picker-helpers.ts and wired targetEditGenRef/targetSelectionRef/errorRef in act(job, 'attach') and updateTargetSelection(). Only when alreadyAttached === false, contentId matches, prior revision matches, returned revision === prior + 1, fresh GET /content/:id matches the returned revision with scene present and active tenant, and targetEditGenRef is unchanged does targetSelection advance. Switching/clearing a stale target also clears the matching obsolete top-level stale-target alert without hiding unrelated errors. External edits, concurrent bumps, replays, deleted scenes, archives, and wrong tenants stay blocked."
   },
   "localVerification": {
     "host": "Windows (Node v22.22.2, npm 10.9.7, PGlite, Redis 5, S3Proxy 4.1.1, Chrome)",
-    "unitTests": "21/21 passed (generated-media-source-picker, generated-media-history, generated-media, openai-media)",
+    "unitTests": "9/9 passed (generated-media-source-picker.test.ts 5/5 incl. reconcileTargetAfterSelfAttach branches; generated-media-history.test.ts 4/4)",
     "playwrightTests": [
-      "generated-media-source-picker.spec.ts: 1/1 passed (101+ oversized images + eligible #101, 101+ sceneless drafts + scene draft #101, off-page selection stability across search, archived image + stale rev 2 blocking submit with 0 POST mutations, 320px, access-loss clear)",
-      "generated-media-history.spec.ts: 1/1 passed (0 extra /assets or /content calls on Load older)",
-      "media-analytics-access.spec.ts: 6/6 passed",
-      "asset-library-pages.spec.ts: 3/3 passed",
-      "workspace-switch-media-social.spec.ts: passed (23/23 total across Batch 3 runs)"
+      "generated-media-source-picker.spec.ts: 2/2 passed (101+ pickers + attach chain + external edit + stale alert clear on switch + concurrent post-attach rev 3 race + dropdown lock during attach)",
+      "generated-media-history.spec.ts: 1/1 passed",
+      "media-analytics-access.spec.ts: 6/6 passed"
     ],
+    "verifyUpgrade": "passed (29 migrations, archiveBytes 5069663, sha256 b1a59a4448d4b228ccda2636e10773668a79c466a705fc1ed9abacb6aaf9d270)",
+    "audits": "npm audit --omit=dev: 0 vulnerabilities; npm audit: 0 vulnerabilities",
     "notRunLocally": [
-      "tests/ui/generated-media.spec.ts requires test-generation-provider.mjs + media-generation-worker.js and runs on Linux GitHub Actions CI."
+      "tests/ui/generated-media.spec.ts requires test-generation-provider.mjs + media-generation-worker.js provider harness and runs on Linux GitHub Actions CI."
     ]
   },
   "knownDisclosures": [

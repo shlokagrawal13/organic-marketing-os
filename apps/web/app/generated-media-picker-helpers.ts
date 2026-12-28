@@ -402,6 +402,122 @@ export function reconcileTargetSelection(
   };
 }
 
+export function reconcileTargetAfterSelfAttach(params: {
+  currentSelection: MediaPickerTargetSelection;
+  attachTargetContentId: string;
+  attachExpectedPriorRevision: number;
+  attachResult: unknown;
+  freshRaw: unknown;
+  expectedOrgId: string;
+}): { updated: boolean; selection: MediaPickerTargetSelection } {
+  const {
+    currentSelection,
+    attachTargetContentId,
+    attachExpectedPriorRevision,
+    attachResult,
+    freshRaw,
+    expectedOrgId,
+  } = params;
+  if (!isPlainObject(attachResult)) {
+    return { updated: false, selection: currentSelection };
+  }
+  if (attachResult.alreadyAttached !== false) {
+    return { updated: false, selection: currentSelection };
+  }
+  if (attachResult.contentId !== attachTargetContentId) {
+    return { updated: false, selection: currentSelection };
+  }
+  if (
+    currentSelection.contentId !== attachTargetContentId ||
+    currentSelection.revision !== attachExpectedPriorRevision
+  ) {
+    return { updated: false, selection: currentSelection };
+  }
+  if (
+    typeof attachResult.revision !== "number" ||
+    !Number.isInteger(attachResult.revision) ||
+    attachResult.revision !== attachExpectedPriorRevision + 1
+  ) {
+    return { updated: false, selection: currentSelection };
+  }
+
+  const item =
+    isPlainObject(freshRaw) && isPlainObject(freshRaw.item)
+      ? freshRaw.item
+      : freshRaw;
+  if (!isPlainObject(item) || item.id !== attachTargetContentId) {
+    return {
+      updated: false,
+      selection: {
+        ...currentSelection,
+        staleReason:
+          "Target content could not be verified after attachment. Clear or reselect it before generating.",
+      },
+    };
+  }
+  if (
+    item.organizationId !== undefined &&
+    item.organizationId !== expectedOrgId
+  ) {
+    return {
+      updated: false,
+      selection: {
+        ...currentSelection,
+        staleReason:
+          "Target content does not belong to the active workspace. Clear or reselect it.",
+      },
+    };
+  }
+  if (item.status === "ARCHIVED") {
+    return {
+      updated: false,
+      selection: {
+        ...currentSelection,
+        staleReason:
+          "Target content was archived. Clear or choose another draft before generating.",
+      },
+    };
+  }
+  if (
+    typeof item.revision !== "number" ||
+    !Number.isInteger(item.revision) ||
+    item.revision !== attachResult.revision
+  ) {
+    return {
+      updated: false,
+      selection: {
+        ...currentSelection,
+        staleReason: `Target content updated to revision ${String(item.revision ?? "unknown")} (was revision ${currentSelection.revision}). Reselect the target scene to confirm the latest revision.`,
+      },
+    };
+  }
+  const scenes = Array.isArray(item.scenes) ? item.scenes : [];
+  if (
+    currentSelection.sceneId &&
+    !scenes.some((s) => isPlainObject(s) && s.id === currentSelection.sceneId)
+  ) {
+    return {
+      updated: false,
+      selection: {
+        ...currentSelection,
+        staleReason:
+          "The selected scene was removed from this draft. Reselect a current scene or clear the target.",
+      },
+    };
+  }
+
+  return {
+    updated: true,
+    selection: {
+      ...currentSelection,
+      title:
+        typeof item.title === "string" ? item.title : currentSelection.title,
+      revision: item.revision,
+      staleReason: null,
+    },
+  };
+}
+
 export function formatPickerBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;

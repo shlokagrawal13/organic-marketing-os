@@ -30,6 +30,7 @@ import {
 import historyStyles from "./generated-media-history.module.css";
 import {
   reconcileSourceSelection,
+  reconcileTargetAfterSelfAttach,
   reconcileTargetSelection,
   type MediaPickerSourceSelection,
   type MediaPickerTargetSelection,
@@ -110,11 +111,33 @@ export default function GeneratedMediaPanel({
     activeFiltersRef = useRef<MediaHistoryFilters>(EMPTY_MEDIA_HISTORY_FILTERS),
     loadedOlderRef = useRef(false),
     historyFailedRef = useRef(false),
+    targetSelectionRef = useRef<MediaPickerTargetSelection | null>(null),
+    targetEditGenRef = useRef(0),
+    errorRef = useRef(""),
     lock = useRef(false),
     pending = useRef<{ payload: string; key: string } | null>(null),
     seenAssets = useRef(new Set<string>());
   activeBaseRef.current = base;
   activeFiltersRef.current = historyFilters;
+  targetSelectionRef.current = targetSelection;
+  errorRef.current = error;
+  const updateTargetSelection = useCallback(
+    (next: MediaPickerTargetSelection | null) => {
+      const prevStale = targetSelectionRef.current?.staleReason;
+      targetEditGenRef.current += 1;
+      targetSelectionRef.current = next;
+      setTargetSelection(next);
+      if (
+        prevStale &&
+        prevStale !== next?.staleReason &&
+        errorRef.current === prevStale
+      ) {
+        errorRef.current = "";
+        setError("");
+      }
+    },
+    [],
+  );
   const onAssetsChangedRef = useRef(onAssetsChanged);
   onAssetsChangedRef.current = onAssetsChanged;
   const expectedOrgId = orgIdFromBase(base);
@@ -168,6 +191,8 @@ export default function GeneratedMediaPanel({
     setRightsNote("");
     setRights(false);
     setAcceptedCost(false);
+    targetEditGenRef.current += 1;
+    targetSelectionRef.current = null;
     setTargetSelection(null);
     setSelectedSources([]);
     setNotice("");
@@ -550,9 +575,13 @@ export default function GeneratedMediaPanel({
               freshTarget,
               orgIdFromBase(reqBase),
             );
+            targetSelectionRef.current = nextTarget;
             setTargetSelection(nextTarget);
             if (nextTarget.staleReason) {
-              if (!blocked) setError(nextTarget.staleReason);
+              if (!blocked) {
+                errorRef.current = nextTarget.staleReason;
+                setError(nextTarget.staleReason);
+              }
               blocked = true;
             }
           } catch (err) {
@@ -560,8 +589,13 @@ export default function GeneratedMediaPanel({
             if (statusCode === 404) {
               const msg =
                 "Target content is no longer available. Clear or reselect it before generating.";
-              setTargetSelection({ ...targetSelection, staleReason: msg });
-              if (!blocked) setError(msg);
+              const next = { ...targetSelection, staleReason: msg };
+              targetSelectionRef.current = next;
+              setTargetSelection(next);
+              if (!blocked) {
+                errorRef.current = msg;
+                setError(msg);
+              }
               blocked = true;
             } else {
               throw err;
@@ -705,6 +739,18 @@ export default function GeneratedMediaPanel({
     setNotice("");
     const scopeGen = scopeGenRef.current;
     const reqBase = base;
+    const attachStartTargetGen = targetEditGenRef.current;
+    const attachStartTarget = targetSelectionRef.current;
+    const jobTargetContentId =
+      action === "attach" && typeof job.request?.target?.contentId === "string"
+        ? job.request.target.contentId
+        : null;
+    const jobTargetRevision =
+      action === "attach" &&
+      typeof job.request?.target?.revision === "number" &&
+      Number.isInteger(job.request.target.revision)
+        ? job.request.target.revision
+        : null;
     const releaseWrite = writeTrackerRef.current!.begin();
     try {
       const result = (await api(
@@ -720,6 +766,73 @@ export default function GeneratedMediaPanel({
         reqBase !== activeBaseRef.current
       )
         return;
+      if (
+        action === "attach" &&
+        result?.alreadyAttached === false &&
+        jobTargetContentId &&
+        jobTargetRevision !== null &&
+        attachStartTarget &&
+        attachStartTarget.contentId === jobTargetContentId &&
+        attachStartTarget.revision === jobTargetRevision &&
+        attachStartTargetGen === targetEditGenRef.current
+      ) {
+        try {
+          const freshTarget = await api(
+            `${reqBase}/content/${jobTargetContentId}`,
+          );
+          if (
+            denied.current ||
+            !mounted.current ||
+            scopeGen !== scopeGenRef.current ||
+            reqBase !== activeBaseRef.current
+          ) {
+            return;
+          }
+          if (attachStartTargetGen === targetEditGenRef.current) {
+            const reconciled = reconcileTargetAfterSelfAttach({
+              currentSelection: attachStartTarget,
+              attachTargetContentId: jobTargetContentId,
+              attachExpectedPriorRevision: jobTargetRevision,
+              attachResult: result,
+              freshRaw: freshTarget,
+              expectedOrgId: orgIdFromBase(reqBase),
+            });
+            if (
+              reconciled.updated ||
+              reconciled.selection.staleReason !== attachStartTarget.staleReason
+            ) {
+              targetSelectionRef.current = reconciled.selection;
+              setTargetSelection(reconciled.selection);
+            }
+          }
+        } catch (verifyErr) {
+          if (
+            denied.current ||
+            !mounted.current ||
+            scopeGen !== scopeGenRef.current ||
+            reqBase !== activeBaseRef.current
+          ) {
+            return;
+          }
+          if (accessDenied(verifyErr)) {
+            const statusCode = (verifyErr as { status?: number })?.status;
+            if (statusCode === 404) {
+              if (attachStartTargetGen === targetEditGenRef.current) {
+                const next = {
+                  ...attachStartTarget,
+                  staleReason:
+                    "Target content is no longer available. Clear or reselect it before generating.",
+                };
+                targetSelectionRef.current = next;
+                setTargetSelection(next);
+              }
+            } else {
+              return denyAccess();
+            }
+          }
+          // Transient verify failure leaves prior revision frozen so pre-submit check still protects.
+        }
+      }
       setNotice(
         action === "attach"
           ? "Media attached to the saved scene. Review and approve the new draft revision."
@@ -987,7 +1100,7 @@ export default function GeneratedMediaPanel({
                 initialItems={content}
                 initialTotal={contentTotal}
                 targetSelection={targetSelection}
-                onChangeTarget={setTargetSelection}
+                onChangeTarget={updateTargetSelection}
                 onAccessDenied={denyAccess}
                 disabled={busy}
               />

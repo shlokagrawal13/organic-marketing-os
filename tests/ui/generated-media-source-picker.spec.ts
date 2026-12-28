@@ -269,3 +269,308 @@ test("Generated Media source & target pickers reach 101+ records across zero-mat
   ).toBeVisible();
   await expect(page.getByText("Oldest Eligible Hero 101")).toHaveCount(0);
 });
+
+test("Self-initiated attach advances target revision only for matching draft/revision while external edits, deleted scenes, rapid selection changes, and late responses stay protected", async ({
+  page,
+}) => {
+  const { org, owner, openGeneratePanel } = await setup(page);
+  await page.route(`**/workspaces/${org.id}/media-generations/status`, (r) =>
+    r.fulfill({
+      json: {
+        workerOnline: true,
+        storageConfigured: true,
+        billingMode: "credits",
+        models: [
+          {
+            kind: "image",
+            model: "synthetic-image-1",
+            estimatedCostUsd: 0.04,
+            credits: 4,
+            options: {
+              sizes: ["1024x1024"],
+              qualities: ["medium"],
+              backgrounds: ["opaque"],
+            },
+          },
+          {
+            kind: "voice",
+            model: "synthetic-voice-1",
+            estimatedCostUsd: 0.02,
+            credits: 2,
+            options: {
+              voices: ["alloy"],
+              responseFormats: ["wav"],
+              speed: { min: 0.5, max: 2, step: 0.25 },
+            },
+          },
+        ],
+      },
+    }),
+  );
+
+  const draft = await db.contentItem.create({
+    data: {
+      organizationId: org.id,
+      title: "Attach Chain Draft",
+      platform: "Instagram",
+      format: "Video",
+      hook: "Chain hook",
+      body: "Chain body",
+      cta: "Learn more",
+      createdBy: owner.id,
+      scenes: [
+        {
+          id: "opening",
+          purpose: "Introduce idea",
+          duration: 2,
+          voiceover: "Line 1",
+          visual: "Visual 1",
+          onScreenText: "Text 1",
+          caption: "",
+          transition: "Cut",
+          music: "",
+          sfx: "",
+          cta: "",
+          visualAssetId: null,
+          audioAssetId: null,
+        },
+      ],
+    },
+  });
+  const otherDraft = await db.contentItem.create({
+    data: {
+      organizationId: org.id,
+      title: "Other Draft Rapid Switch",
+      platform: "Instagram",
+      format: "Video",
+      hook: "Other hook",
+      body: "Other body",
+      cta: "Learn more",
+      createdBy: owner.id,
+      scenes: [
+        {
+          id: "other-scene",
+          purpose: "Other scene",
+          duration: 2,
+          voiceover: "Line 2",
+          visual: "Visual 2",
+          onScreenText: "Text 2",
+          caption: "",
+          transition: "Cut",
+          music: "",
+          sfx: "",
+          cta: "",
+          visualAssetId: null,
+          audioAssetId: null,
+        },
+      ],
+    },
+  });
+  const asset = await db.asset.create({
+    data: {
+      organizationId: org.id,
+      kind: "IMAGE",
+      name: "Generated image ready",
+      mimeType: "image/png",
+      bytes: 12000,
+      sha256: `chain-${randomUUID().replaceAll("-", "")}`.slice(0, 64),
+      objectKey: `org/${org.id}/chain-img.png`,
+      createdBy: owner.id,
+    },
+  });
+  const imageJob = await db.mediaGeneration.create({
+    data: {
+      organizationId: org.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      state: "SUCCEEDED",
+      assetId: asset.id,
+      quotedCostUsd: 0.04,
+      quotedCredits: 4,
+      configuration: {},
+      request: {
+        kind: "image",
+        model: "synthetic-image-1",
+        prompt: "Chain image job",
+        rightsConfirmed: true,
+        rightsNote: "Synthetic fixture",
+        sourceAssetIds: [],
+        options: {},
+        maxCostUsd: 1,
+        target: {
+          contentId: draft.id,
+          revision: 1,
+          sceneId: "opening",
+          component: "visual",
+        },
+      },
+    },
+  });
+
+  const postedTargets: Array<{ contentId: string; revision: number }> = [];
+  await page.route(`**/workspaces/${org.id}/media-generations`, async (r) => {
+    if (r.request().method() === "POST") {
+      const body = r.request().postDataJSON();
+      if (body?.request?.target) {
+        postedTargets.push({
+          contentId: body.request.target.contentId,
+          revision: body.request.target.revision,
+        });
+      }
+      await r.fulfill({
+        status: 201,
+        json: {
+          id: randomUUID(),
+          state: "QUEUED",
+          actualCostUsd: null,
+          quotedCredits: 2,
+          createdAt: new Date().toISOString(),
+          request: body.request,
+        },
+      });
+      return;
+    }
+    await r.continue();
+  });
+
+  await openGeneratePanel();
+  await page.getByLabel("Target content (optional)").selectOption(draft.id);
+  await page.getByLabel("Target scene").selectOption("opening");
+  await expect(page.getByText(/Targets revision 1\./)).toBeVisible();
+
+  // Attach succeeds -> DB moves revision 1 -> 2. Target MUST advance to revision 2 cleanly!
+  await page.getByRole("button", { name: "Attach to saved scene" }).click();
+  await expect(page.getByText("Attached at revision 2")).toBeVisible();
+  await expect(page.getByText(/Targets revision 2\./)).toBeVisible();
+
+  // Switch to voice and submit -> MUST send POST with revision 2 (no false stale block!)
+  await page.getByLabel("Media to generate").selectOption("voice");
+  await page.getByLabel("Narration text").fill("Chain voice narration");
+  await page
+    .getByLabel("Generation rights note")
+    .fill("Synthetic chain test rights");
+  await page
+    .getByRole("checkbox", { name: /I have the rights and consent/ })
+    .check();
+  await page.getByRole("checkbox", { name: /I accept this estimate/ }).check();
+  await page
+    .getByRole("button", { name: "Start generation", exact: true })
+    .click();
+  await expect.poll(() => postedTargets.length).toBe(1);
+  expect(postedTargets[0]).toEqual({ contentId: draft.id, revision: 2 });
+
+  // External revision bump 2 -> 3 MUST still block voice submit with 0 additional POSTs!
+  await db.contentItem.update({
+    where: { id: draft.id },
+    data: { revision: 3 },
+  });
+  await page.getByLabel("Narration text").fill("Blocked after external edit");
+  await page.getByRole("checkbox", { name: /I accept this estimate/ }).check();
+  await page
+    .getByRole("button", { name: "Start generation", exact: true })
+    .click();
+  await expect(
+    page
+      .locator("form")
+      .getByRole("alert")
+      .filter({ hasText: /updated to revision 3/i }),
+  ).toBeVisible();
+  expect(postedTargets.length).toBe(1);
+
+  // Rapid selection switch to otherDraft clears stale alert & stays pinned on otherDraft
+  await page
+    .getByLabel("Target content (optional)")
+    .selectOption(otherDraft.id);
+  await page.getByLabel("Target scene").selectOption("other-scene");
+  await expect(page.getByText(/Targets revision 1\./)).toBeVisible();
+  await expect(
+    page.getByRole("alert").filter({ hasText: /updated to revision 3/i }),
+  ).toHaveCount(0);
+
+  // Concurrent external edit right after self-attach keeps stale protection armed & locks dropdown during attach
+  const lateAsset = await db.asset.create({
+    data: {
+      organizationId: org.id,
+      kind: "IMAGE",
+      name: "Late attach image",
+      mimeType: "image/png",
+      bytes: 12000,
+      sha256: `late-${randomUUID().replaceAll("-", "")}`.slice(0, 64),
+      objectKey: `org/${org.id}/late-img.png`,
+      createdBy: owner.id,
+    },
+  });
+  const lateJob = await db.mediaGeneration.create({
+    data: {
+      organizationId: org.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      state: "SUCCEEDED",
+      assetId: lateAsset.id,
+      quotedCostUsd: 0.04,
+      quotedCredits: 4,
+      configuration: {},
+      request: {
+        kind: "image",
+        model: "synthetic-image-1",
+        prompt: "Late attach job",
+        rightsConfirmed: true,
+        rightsNote: "Synthetic fixture",
+        sourceAssetIds: [],
+        options: {},
+        maxCostUsd: 1,
+        target: {
+          contentId: otherDraft.id,
+          revision: 1,
+          sceneId: "other-scene",
+          component: "visual",
+        },
+      },
+    },
+  });
+  let releaseLateAttach!: () => void;
+  const lateGate = new Promise<void>((res) => {
+    releaseLateAttach = res;
+  });
+  await page.route(
+    `**/workspaces/${org.id}/media-generations/${lateJob.id}/attach`,
+    async (r) => {
+      await lateGate;
+      // Simulate external edit bumping revision 2 -> 3 concurrently before post-attach verify completes
+      await db.contentItem.update({
+        where: { id: otherDraft.id },
+        data: { revision: 3 },
+      });
+      await r.fulfill({
+        status: 201,
+        json: { contentId: otherDraft.id, revision: 2, alreadyAttached: false },
+      });
+    },
+  );
+  await page.getByRole("button", { name: "Refresh generations" }).click();
+  const lateCard = page.getByRole("article", {
+    name: "Generation: Late attach job",
+    exact: true,
+  });
+  await expect(lateCard).toBeVisible();
+  await lateCard.getByRole("button", { name: "Attach to saved scene" }).click();
+  // Target controls remain locked while attach is pending so selection cannot race
+  await expect(page.getByLabel("Target content (optional)")).toBeDisabled();
+  releaseLateAttach();
+  await expect(
+    page
+      .locator("form")
+      .getByRole("alert")
+      .filter({ hasText: /updated to revision 3/i }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Start generation", exact: true }),
+  ).toBeDisabled();
+  await expect(page.getByText(/Targets revision 1\./)).toBeVisible();
+  await page.unroute(
+    `**/workspaces/${org.id}/media-generations/${lateJob.id}/attach`,
+  );
+  expect(imageJob.id).toBeTruthy();
+});

@@ -9,6 +9,7 @@ import {
   isEligibleReferenceImage,
   moveItem,
   reconcileSourceSelection,
+  reconcileTargetAfterSelfAttach,
   reconcileTargetSelection,
   validatePickerAssetPage,
   validatePickerContentPage,
@@ -234,5 +235,149 @@ describe("generated-media-picker-helpers", () => {
       ),
       ["1", "2"],
     );
+  });
+
+  test("advances target revision only for matching self-initiated attach and protects external edits, replays, deleted scenes, and wrong tenants", () => {
+    const baseTarget = {
+      contentId: "c1",
+      title: "Draft Story",
+      revision: 1,
+      sceneId: "opening",
+      sceneLabel: "1. Intro",
+      staleReason: null,
+    };
+
+    const ok = reconcileTargetAfterSelfAttach({
+      currentSelection: baseTarget,
+      attachTargetContentId: "c1",
+      attachExpectedPriorRevision: 1,
+      attachResult: { contentId: "c1", revision: 2, alreadyAttached: false },
+      freshRaw: {
+        item: {
+          id: "c1",
+          organizationId: "org-a",
+          title: "Draft Story",
+          revision: 2,
+          status: "DRAFT",
+          scenes: [{ id: "opening" }],
+        },
+      },
+      expectedOrgId: "org-a",
+    });
+    assert.equal(ok.updated, true);
+    assert.equal(ok.selection.revision, 2);
+    assert.equal(ok.selection.staleReason, null);
+
+    const replay = reconcileTargetAfterSelfAttach({
+      currentSelection: baseTarget,
+      attachTargetContentId: "c1",
+      attachExpectedPriorRevision: 1,
+      attachResult: { contentId: "c1", revision: 2, alreadyAttached: true },
+      freshRaw: {
+        item: {
+          id: "c1",
+          organizationId: "org-a",
+          title: "Draft Story",
+          revision: 2,
+          status: "DRAFT",
+          scenes: [{ id: "opening" }],
+        },
+      },
+      expectedOrgId: "org-a",
+    });
+    assert.equal(replay.updated, false);
+    assert.equal(replay.selection.revision, 1);
+
+    const concurrent = reconcileTargetAfterSelfAttach({
+      currentSelection: baseTarget,
+      attachTargetContentId: "c1",
+      attachExpectedPriorRevision: 1,
+      attachResult: { contentId: "c1", revision: 2, alreadyAttached: false },
+      freshRaw: {
+        item: {
+          id: "c1",
+          organizationId: "org-a",
+          title: "Draft Story",
+          revision: 3,
+          status: "DRAFT",
+          scenes: [{ id: "opening" }],
+        },
+      },
+      expectedOrgId: "org-a",
+    });
+    assert.equal(concurrent.updated, false);
+    assert.equal(concurrent.selection.revision, 1);
+    assert.match(concurrent.selection.staleReason ?? "", /revision 3/i);
+
+    const deletedScene = reconcileTargetAfterSelfAttach({
+      currentSelection: baseTarget,
+      attachTargetContentId: "c1",
+      attachExpectedPriorRevision: 1,
+      attachResult: { contentId: "c1", revision: 2, alreadyAttached: false },
+      freshRaw: {
+        item: {
+          id: "c1",
+          organizationId: "org-a",
+          title: "Draft Story",
+          revision: 2,
+          status: "DRAFT",
+          scenes: [{ id: "other" }],
+        },
+      },
+      expectedOrgId: "org-a",
+    });
+    assert.equal(deletedScene.updated, false);
+    assert.match(deletedScene.selection.staleReason ?? "", /removed/i);
+
+    const archived = reconcileTargetAfterSelfAttach({
+      currentSelection: baseTarget,
+      attachTargetContentId: "c1",
+      attachExpectedPriorRevision: 1,
+      attachResult: { contentId: "c1", revision: 2, alreadyAttached: false },
+      freshRaw: {
+        item: {
+          id: "c1",
+          organizationId: "org-a",
+          title: "Draft Story",
+          revision: 2,
+          status: "ARCHIVED",
+          scenes: [{ id: "opening" }],
+        },
+      },
+      expectedOrgId: "org-a",
+    });
+    assert.equal(archived.updated, false);
+    assert.match(archived.selection.staleReason ?? "", /archived/i);
+
+    const wrongOrg = reconcileTargetAfterSelfAttach({
+      currentSelection: baseTarget,
+      attachTargetContentId: "c1",
+      attachExpectedPriorRevision: 1,
+      attachResult: { contentId: "c1", revision: 2, alreadyAttached: false },
+      freshRaw: {
+        item: {
+          id: "c1",
+          organizationId: "org-b",
+          title: "Draft Story",
+          revision: 2,
+          status: "DRAFT",
+          scenes: [{ id: "opening" }],
+        },
+      },
+      expectedOrgId: "org-a",
+    });
+    assert.equal(wrongOrg.updated, false);
+    assert.match(wrongOrg.selection.staleReason ?? "", /workspace/i);
+
+    const differentTarget = reconcileTargetAfterSelfAttach({
+      currentSelection: { ...baseTarget, contentId: "c2" },
+      attachTargetContentId: "c1",
+      attachExpectedPriorRevision: 1,
+      attachResult: { contentId: "c1", revision: 2, alreadyAttached: false },
+      freshRaw: {},
+      expectedOrgId: "org-a",
+    });
+    assert.equal(differentTarget.updated, false);
+    assert.equal(differentTarget.selection.contentId, "c2");
   });
 });
