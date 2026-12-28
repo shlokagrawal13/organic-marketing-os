@@ -1,0 +1,59 @@
+{
+  "batch": "Batch B — Saved render caption review and precise navigation",
+  "branch": "studio-render-caption-review",
+  "baseSha": "a47f98c7934bae93af4c26a9a7045a248a4c6b01",
+  "ownedFiles": [
+    "apps/web/app/render-caption-helpers.ts",
+    "apps/web/app/render-caption-summary.tsx",
+    "apps/web/app/render-caption-summary.module.css",
+    "apps/web/app/render-review.tsx",
+    "apps/web/app/render-review.module.css",
+    "tests/render-caption-review.test.ts",
+    "tests/ui/render-caption-review.spec.ts",
+    "docs/qa/render-caption-review-evidence.json"
+  ],
+  "capabilities": [
+    "Caption-only previous/next match navigation (Previous caption match / Next caption match) with index, cumulative timestamps, visible selection highlight (data-active-match), and SRT-only vs Burned-in source badges.",
+    "Preserves existing generic search (Previous match / Next match / Clear search), scene-only matches, bounded retry outside role='alert', and role='status' loading message uniqueness.",
+    "Opt-in Follow playback toggle (default false) using integer-ms-safe strict half-open [start, end) boundaries that handle gaps, seeks, and IEEE 754 float accumulation drift without forcing playback, stealing focus on timeupdate, scrolling on every frame, or leaking state between renders.",
+    "Compact read-only RenderCaptionSummary reusing packages/core/video-studio captionReadabilityHint, clearly labeling heuristics as hints, skipping invalid cue timings honestly without inventing offsets, and linking flagged cues to saved video timestamps with zero writes or network calls.",
+    "Strictly guards missing or non-positive scene durations without inventing offsets."
+  ],
+  "verification": {
+    "unitTests": {
+      "command": "node --import tsx --test tests/render-caption-review.test.ts tests/render-review-navigation.test.ts",
+      "passed": 9,
+      "failed": 0
+    },
+    "builds": {
+      "buildApi": "passed",
+      "webTypecheck": "passed",
+      "buildWeb": "passed"
+    },
+    "playwright": {
+      "harness": "run-worktree-render-ui.mjs (isolated PGlite, Redis 5, S3Proxy, Chrome)",
+      "suites": {
+        "tests/ui/accessibility.spec.ts": "passed (4/4)",
+        "tests/ui/media.spec.ts": "passed (1/1)",
+        "tests/ui/render-review-navigation.spec.ts": "passed (2/2)",
+        "tests/ui/render-caption-review.spec.ts": "passed (1/1)",
+        "tests/ui/render-review.spec.ts": "windows-font-limitation (requires Japanese CJK font / CI font pack; left untouched for Linux CI)"
+      }
+    },
+    "checks": [
+      "320px viewport (no horizontal overflow)",
+      "dark theme (data-theme='dark')",
+      "forced-colors: active",
+      "prefers-reduced-motion: reduce (behavior: 'auto' verified on scrollIntoView)",
+      "zero per-frame scrollIntoView calls inside same cue or gap",
+      "keyboard focus stays on search input across timeupdate events",
+      "paused and playing state preserved across hint jumps",
+      "zero write requests performed"
+    ]
+  },
+  "limitations": [
+    "Windows host lacks Linux CI's fonts-noto-core, pinned CJK test fonts (scripts/install_test_cjk_fonts.py), and RENDER_DEVANAGARI_ENABLED=true; tests/ui/render-review.spec.ts (cjkLanguage: 'ja') failed during MP4 rendering on Windows and must be verified on the exact Linux CI job.",
+    "Initial Windows run of render-caption-review.spec.ts with Devanagari inside burned-in captions failed during MP4 rendering for the same missing-font reason; spec was adjusted to keep Devanagari in scene-purpose search and use NFC/NFD Latin + long ASCII cue text in burned-in captions (while Devanagari/CJK caption unit matching remains verified in tests/render-caption-review.test.ts).",
+    "No physical mobile device or assistive-technology screen-reader acceptance was performed."
+  ]
+}

@@ -75,6 +75,66 @@
   border-color: var(--accent);
 }
 
+.activeMatch {
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 1px var(--focus-ring);
+}
+
+.activePlaybackCue {
+  background: var(--surface-alt);
+  border-left: 4px solid var(--accent);
+}
+
+.captionNavRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+.followRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.followToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.sourceBadge {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.activeBanner {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 0.8rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .wrapText {
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -84,12 +144,18 @@
 @media (forced-colors: active) {
   .reviewToolbar,
   .searchField input,
-  .matchItem {
+  .matchItem,
+  .activeMatch,
+  .activePlaybackCue,
+  .sourceBadge,
+  .activeBanner {
     forced-color-adjust: auto;
     border-color: CanvasText;
   }
 
-  .matchItem {
+  .matchItem,
+  .activeMatch,
+  .activePlaybackCue {
     border-color: Highlight;
   }
 }
@@ -97,7 +163,10 @@
 @media (prefers-reduced-motion: reduce) {
   .reviewToolbar,
   .searchField input,
-  .matchItem {
+  .matchItem,
+  .activeMatch,
+  .activePlaybackCue,
+  .activeBanner {
     transition: none;
     animation: none;
   }
