@@ -103,7 +103,7 @@ export function readReversalSummary(
   cursors: readonly string[],
 ) {
   const page = checkedBillingPage(
-    readCreditReversals(organizationId, raw),
+    readCreditReversals(organizationId, raw, cursors.at(-1)),
     cursors,
   );
   let refunds = 0,

@@ -1052,6 +1052,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   const at = "2025-03-01T00:00:00.000Z";
   const original = "Overview Plan " + marker;
   assert.deepEqual(historyFirst.json, {
+    take: 2,
     organizationId: orgPage3.id,
     items: [
       { at, kind: "changed", previous: original, name: "Team" },
@@ -1061,6 +1062,8 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   });
   const anchor = "&cursor=" + historyFirst.json.nextCursor;
   assert.deepEqual((await billingGet(historyPath + anchor)).json, {
+    cursor: historyFirst.json.nextCursor,
+    take: 20,
     organizationId: orgPage3.id,
     items: [
       { at, kind: "gap" },

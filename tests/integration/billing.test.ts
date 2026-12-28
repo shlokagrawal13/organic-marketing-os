@@ -679,15 +679,16 @@ test(
     );
     const firstPage = await stripeApiCall(operator, reversals + "&take=1");
     assert.equal(firstPage.body.nextCursor, list.body.items[0].id);
-    assert.deepEqual(
-      (
-        await stripeApiCall(
-          operator,
-          reversals + "&cursor=" + firstPage.body.nextCursor,
-        )
-      ).body.items,
-      list.body.items.slice(1),
+    assert.equal(firstPage.body.take, 1);
+    assert.equal(firstPage.body.cursor, undefined);
+    const nextReversals = await stripeApiCall(
+      operator,
+      reversals + "&cursor=" + firstPage.body.nextCursor,
     );
+    assert.equal(nextReversals.status, 200);
+    assert.equal(nextReversals.body.cursor, firstPage.body.nextCursor);
+    assert.equal(nextReversals.body.take, 20);
+    assert.deepEqual(nextReversals.body.items, list.body.items.slice(1));
     assert.equal(
       (
         await stripeApiCall(

@@ -106,6 +106,8 @@ export const billingHistoryQuery = z.strictObject({
 });
 
 export const creditReversalPage = z.strictObject({
+  cursor: z.uuid().optional(),
+  take: z.int().min(1).max(50),
   organizationId: z.uuid(),
   items: z
     .array(
@@ -121,11 +123,18 @@ export const creditReversalPage = z.strictObject({
   nextCursor: z.uuid().nullable(),
 });
 
-export function readCreditReversals(organizationId: string, raw: unknown) {
+export function readCreditReversals(
+  organizationId: string,
+  raw: unknown,
+  cursor?: string,
+) {
   const page = creditReversalPage.parse(raw);
   if (
+    page.cursor !== cursor ||
+    page.take !== 10 ||
     page.organizationId !== organizationId ||
     page.items.length > 10 ||
+    page.items.some((item) => item.id === cursor) ||
     new Set(page.items.map((i) => i.id)).size !== page.items.length ||
     (page.nextCursor &&
       (page.items.length !== 10 || page.nextCursor !== page.items.at(-1)?.id))
@@ -297,6 +306,8 @@ export function readPaymentFailures(
 
 const observation = z.object({ at: z.iso.datetime() });
 export const planHistoryPage = z.strictObject({
+  cursor: z.uuid().optional(),
+  take: z.int().min(1).max(50),
   organizationId: z.uuid(),
   items: z
     .array(
@@ -321,12 +332,19 @@ export const planHistoryPage = z.strictObject({
   nextCursor: z.uuid().nullable(),
 });
 
-export function readPlanHistory(organizationId: string, raw: unknown) {
+export function readPlanHistory(
+  organizationId: string,
+  raw: unknown,
+  cursor?: string,
+) {
   const page = planHistoryPage.parse(raw);
   if (
+    page.cursor !== cursor ||
+    page.take !== 10 ||
     page.organizationId !== organizationId ||
     page.items.length > 10 ||
-    (page.nextCursor && page.items.length !== 10) ||
+    (page.nextCursor &&
+      (page.nextCursor === cursor || page.items.length !== 10)) ||
     page.items.some(
       (item, i) =>
         i > 0 && Date.parse(item.at) > Date.parse(page.items[i - 1].at),

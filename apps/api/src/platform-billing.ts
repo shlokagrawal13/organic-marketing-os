@@ -129,6 +129,8 @@ export class PlatformBillingController {
           entries.map((entry) => [entry.operationKey, entry]),
         );
         return creditReversalPage.parse({
+          cursor,
+          take,
           organizationId,
           items: page.map((row) => {
             const entry = ledger.get(row.key);
@@ -387,6 +389,8 @@ ORDER BY seq DESC LIMIT ${take + (cursor ? 2 : 1)}
     if (cursor && rows.shift()?.id !== cursor)
       throw new BadRequestException("Invalid plan history cursor");
     return planHistoryPage.parse({
+      cursor,
+      take,
       organizationId,
       items: rows.slice(0, take).map((row) => {
         const at = row.at.toISOString();

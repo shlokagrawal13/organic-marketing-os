@@ -2421,16 +2421,32 @@ suite(
       kind: i === 0 ? "credits.refunded" : "credits.expired",
       creditsRemoved: i === 0 ? 12 : i === 1 ? 7 : i === 10 ? 23 : null,
     }));
+    let laterReads = 0;
     await page.route(
       "**/platform/billing/credit-reversals?*",
       async (route) => {
         const params = new URL(route.request().url()).searchParams;
         expect(params.get("organizationId")).toBe(fixture.org);
         const cursor = params.get("cursor");
-        if (cursor) expect(cursor).toBe(items[9].id);
+        if (cursor) {
+          expect(cursor).toBe(items[9].id);
+          if (++laterReads === 1) {
+            await route.fulfill({
+              json: {
+                organizationId: fixture.org,
+                take: 10,
+                items: [],
+                nextCursor: null,
+              },
+            });
+            return;
+          }
+        }
         await route.fulfill({
           json: {
             organizationId: fixture.org,
+            cursor: cursor ?? undefined,
+            take: 10,
             items: cursor ? items.slice(10) : items.slice(0, 10),
             nextCursor: cursor ? null : items[9].id,
           },
@@ -2450,7 +2466,11 @@ suite(
       "Refund adjustment",
     );
     await panel.getByRole("button", { name: "Next page" }).click();
+    await expect(panel.getByRole("alert")).toBeVisible();
+    await expect(summary).toHaveCount(0);
+    await panel.getByRole("button", { name: "Retry" }).press("Enter");
     await expect(summary).toContainText("1 of 1");
+    expect(laterReads).toBe(2);
     await expect(summary).toContainText("expiry: 23");
     await expect(summary).toContainText("refund adjustments: 0");
     await expect(summary).not.toContainText("unverified amounts");

@@ -1,0 +1,101 @@
+{
+  "regression": "Both readers accepted an empty response missing the requested cursor. Tests now check missing and incorrect page metadata, valid next pages, stale rows and keyboard recovery.",
+  "schemaVersion": 1,
+  "taskId": "ADMIN-HISTORY-PAGES",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "8437c87d56a37ff617658b5e1672f4ade3dd4df0",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-billing.ts",
+    "apps/web/app/platform-billing-model.ts",
+    "apps/web/app/platform-billing.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin-history-pages-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-billing.ts",
+    "tests/integration/billing.test.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-billing-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/admin-history-pages-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-history-pages-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-history-pages-final-ci-receipt.json",
+  "title": "Verify plan history and credit reversal pages",
+  "scope": "Admin plan history and credit reversal responses include the applied page size and cursor. The browser checks both on empty and populated pages. Keyboard retry reads the same page without replaying a billing operation.",
+  "recordedLocalDate": "2026-12-29",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 23,
+    "httpPassed": 2,
+    "browserPassed": 55,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 40
+      },
+      {
+        "spec": "credits",
+        "http": 1,
+        "browser": 15
+      }
+    ],
+    "httpSpecs": [
+      "platform-admin.test.ts",
+      "billing.test.ts"
+    ],
+    "unit": [
+      "platform-billing-ui.test.ts",
+      "platform-admin.test.ts",
+      "platform-credit-review-ui.test.ts",
+      "research-lineage.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the admin-history-pages receipt. Review PR 94 after the scene picker pagination handoff. Leave #69 untouched. Check remaining Admin and billing scope against master acceptance.",
+  "prior": [
+    {
+      "taskId": "INTEGRATION-89-93",
+      "commit": "8437c87d56a37ff617658b5e1672f4ade3dd4df0",
+      "tree": "15f2afeba9f5c3a051e180b86a5949286fc163b7",
+      "runId": 52358185402,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52358185402",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 899,
+        "http": 155,
+        "browser": 348,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration-89-93-final-ci-receipt.json",
+      "sourcePackageSha256": "c878e03910f1d9c3beef30366130e032e51448acfaaf27fdb144d762a53f75e7"
+    }
+  ]
+}

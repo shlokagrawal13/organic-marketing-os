@@ -1,6 +1,6 @@
 {
   "release": "0.9.2",
-  "verifiedDate": "2026-12-28",
+  "verifiedDate": "2026-12-29",
   "builds": [
     "Prisma Client generation",
     "NestJS API production build",
@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "INTEGRATION-89-93",
+    "taskId": "ADMIN-HISTORY-PAGES",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration-89-93-evidence.json",
-    "scope": "Generated media adds paged history, source selection and target revision checks. Growth reads related records in a consistent snapshot. After an uncertain experiment update or transition, the editor blocks new writes until a matching detail refresh succeeds.",
-    "nextAction": "Check the integration-89-93 receipt. Review Admin plan history and credit reversal evidence. Keep scene asset work separate and leave #69 untouched."
+    "evidence": "docs/qa/admin-history-pages-evidence.json",
+    "scope": "Admin plan history and credit reversal responses include the applied page size and cursor. The browser checks both on empty and populated pages. Keyboard retry reads the same page without replaying a billing operation.",
+    "nextAction": "Check the admin-history-pages receipt. Review PR 94 after the scene picker pagination handoff. Leave #69 untouched. Check remaining Admin and billing scope against master acceptance."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,70 +841,40 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "INTEGRATION-89-93",
+    "taskId": "ADMIN-HISTORY-PAGES",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 37,
-    "httpPassed": 3,
-    "browserPassed": 20,
+    "unitPassed": 23,
+    "httpPassed": 2,
+    "browserPassed": 55,
     "flows": [
       {
-        "spec": "growth-recovery-safety",
+        "spec": "platform-operations",
         "http": 1,
-        "browser": 1
+        "browser": 40
       },
       {
-        "spec": "generated-media-history",
+        "spec": "credits",
         "http": 1,
-        "browser": 1
-      },
-      {
-        "spec": "growth-evidence-review",
-        "http": 1,
-        "browser": 4
-      },
-      {
-        "spec": "growth",
-        "http": 0,
-        "browser": 5
-      },
-      {
-        "spec": "media-analytics-access",
-        "http": 0,
-        "browser": 6
-      },
-      {
-        "spec": "generated-media-source-picker",
-        "http": 0,
-        "browser": 2
-      },
-      {
-        "spec": "generated-media-workflow-polish",
-        "http": 0,
-        "browser": 1
+        "browser": 15
       }
     ],
     "httpSpecs": [
-      "growth.test.ts",
-      "generated-media-history.test.ts",
-      "growth-snapshot-consistency.test.ts"
+      "platform-admin.test.ts",
+      "billing.test.ts"
     ],
     "unit": [
-      "growth.test.ts",
-      "growth-recovery-safety.test.ts",
-      "growth-ui.test.ts",
-      "growth-evidence-review.test.ts",
-      "generated-media-history.test.ts",
-      "generated-media.test.ts",
-      "generated-media-source-picker.test.ts",
-      "generated-media-workflow-polish.test.ts"
+      "platform-billing-ui.test.ts",
+      "platform-admin.test.ts",
+      "platform-credit-review-ui.test.ts",
+      "research-lineage.test.ts"
     ],
-    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic media and Growth fixtures.",
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/integration-89-93-evidence.json"
+    "evidence": "docs/qa/admin-history-pages-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7653,13 +7623,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/integration-89-93-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/admin-history-pages-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "INTEGRATION-89-93",
+    "taskId": "ADMIN-HISTORY-PAGES",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration-89-93-evidence.json",
-    "scope": "Generated media adds paged history, source selection and target revision checks. Growth reads related records in a consistent snapshot. After an uncertain experiment update or transition, the editor blocks new writes until a matching detail refresh succeeds.",
-    "nextAction": "Check the integration-89-93 receipt. Review Admin plan history and credit reversal evidence. Keep scene asset work separate and leave #69 untouched."
+    "evidence": "docs/qa/admin-history-pages-evidence.json",
+    "scope": "Admin plan history and credit reversal responses include the applied page size and cursor. The browser checks both on empty and populated pages. Keyboard retry reads the same page without replaying a billing operation.",
+    "nextAction": "Check the admin-history-pages receipt. Review PR 94 after the scene picker pagination handoff. Leave #69 untouched. Check remaining Admin and billing scope against master acceptance."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13358,13 +13328,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "INTEGRATION-89-93",
+  "taskId": "ADMIN-HISTORY-PAGES",
   "currentWork": {
-    "taskId": "INTEGRATION-89-93",
+    "taskId": "ADMIN-HISTORY-PAGES",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration-89-93-evidence.json",
-    "scope": "Generated media adds paged history, source selection and target revision checks. Growth reads related records in a consistent snapshot. After an uncertain experiment update or transition, the editor blocks new writes until a matching detail refresh succeeds.",
-    "nextAction": "Check the integration-89-93 receipt. Review Admin plan history and credit reversal evidence. Keep scene asset work separate and leave #69 untouched."
+    "evidence": "docs/qa/admin-history-pages-evidence.json",
+    "scope": "Admin plan history and credit reversal responses include the applied page size and cursor. The browser checks both on empty and populated pages. Keyboard retry reads the same page without replaying a billing operation.",
+    "nextAction": "Check the admin-history-pages receipt. Review PR 94 after the scene picker pagination handoff. Leave #69 untouched. Check remaining Admin and billing scope against master acceptance."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14019,7 +13989,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused media and Growth checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused billing history checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15317,77 +15287,47 @@
     }
   },
   "currentLocal": {
-    "taskId": "INTEGRATION-89-93",
+    "taskId": "ADMIN-HISTORY-PAGES",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 37,
-    "httpPassed": 3,
-    "browserPassed": 20,
+    "unitPassed": 23,
+    "httpPassed": 2,
+    "browserPassed": 55,
     "flows": [
       {
-        "spec": "growth-recovery-safety",
+        "spec": "platform-operations",
         "http": 1,
-        "browser": 1
+        "browser": 40
       },
       {
-        "spec": "generated-media-history",
+        "spec": "credits",
         "http": 1,
-        "browser": 1
-      },
-      {
-        "spec": "growth-evidence-review",
-        "http": 1,
-        "browser": 4
-      },
-      {
-        "spec": "growth",
-        "http": 0,
-        "browser": 5
-      },
-      {
-        "spec": "media-analytics-access",
-        "http": 0,
-        "browser": 6
-      },
-      {
-        "spec": "generated-media-source-picker",
-        "http": 0,
-        "browser": 2
-      },
-      {
-        "spec": "generated-media-workflow-polish",
-        "http": 0,
-        "browser": 1
+        "browser": 15
       }
     ],
     "httpSpecs": [
-      "growth.test.ts",
-      "generated-media-history.test.ts",
-      "growth-snapshot-consistency.test.ts"
+      "platform-admin.test.ts",
+      "billing.test.ts"
     ],
     "unit": [
-      "growth.test.ts",
-      "growth-recovery-safety.test.ts",
-      "growth-ui.test.ts",
-      "growth-evidence-review.test.ts",
-      "generated-media-history.test.ts",
-      "generated-media.test.ts",
-      "generated-media-source-picker.test.ts",
-      "generated-media-workflow-polish.test.ts"
+      "platform-billing-ui.test.ts",
+      "platform-admin.test.ts",
+      "platform-credit-review-ui.test.ts",
+      "research-lineage.test.ts"
     ],
-    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic media and Growth fixtures.",
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/integration-89-93-evidence.json"
+    "evidence": "docs/qa/admin-history-pages-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "INTEGRATION-89-93",
+    "taskId": "ADMIN-HISTORY-PAGES",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration-89-93-evidence.json",
-    "scope": "Generated media adds paged history, source selection and target revision checks. Growth reads related records in a consistent snapshot. After an uncertain experiment update or transition, the editor blocks new writes until a matching detail refresh succeeds.",
-    "nextAction": "Check the integration-89-93 receipt. Review Admin plan history and credit reversal evidence. Keep scene asset work separate and leave #69 untouched."
+    "evidence": "docs/qa/admin-history-pages-evidence.json",
+    "scope": "Admin plan history and credit reversal responses include the applied page size and cursor. The browser checks both on empty and populated pages. Keyboard retry reads the same page without replaying a billing operation.",
+    "nextAction": "Check the admin-history-pages receipt. Review PR 94 after the scene picker pagination handoff. Leave #69 untouched. Check remaining Admin and billing scope against master acceptance."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

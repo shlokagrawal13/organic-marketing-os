@@ -192,6 +192,7 @@ test("plan history requires scoped queries and rejects leaked fields and inconsi
     assert.equal(planHistoryQuery.safeParse(q).success, false);
   const page = {
     organizationId,
+    take: 10,
     nextCursor: null,
     items: [
       {
@@ -203,6 +204,20 @@ test("plan history requires scoped queries and rejects leaked fields and inconsi
     ],
   };
   assert.deepEqual(readPlanHistory(organizationId, page), page);
+  const cursor = randomUUID();
+  assert.throws(() => readPlanHistory(organizationId, page, cursor));
+  assert.throws(() =>
+    readPlanHistory(
+      organizationId,
+      {
+        ...page,
+        cursor,
+        nextCursor: cursor,
+        items: Array(10).fill(page.items[0]),
+      },
+      cursor,
+    ),
+  );
   assert.throws(() =>
     readPlanHistory(organizationId, { ...page, nextCursor: randomUUID() }),
   );
@@ -231,6 +246,21 @@ test("plan history requires scoped queries and rejects leaked fields and inconsi
         items: [{ ...page.items[0], ...extra }],
       }),
     );
+});
+
+test("plan and reversal histories bind empty pages to the requested cursor and size", () => {
+  const organizationId = randomUUID(),
+    cursor = randomUUID();
+  const empty = { organizationId, items: [], nextCursor: null, take: 10 };
+  for (const read of [readPlanHistory, readCreditReversals]) {
+    assert.throws(() => read(organizationId, empty, cursor));
+    const later = { ...empty, cursor };
+    assert.deepEqual(read(organizationId, later, cursor), later);
+    assert.throws(() => read(organizationId, later, randomUUID()));
+    assert.throws(() => read(organizationId, later));
+    assert.throws(() => read(organizationId, { ...later, take: 20 }, cursor));
+    assert.throws(() => read(organizationId, { ...empty, take: undefined }));
+  }
 });
 
 test("empty failure pages must belong to the requested cursor", () => {
@@ -376,8 +406,11 @@ test("credit reversals reject foreign, duplicate, zero and private fields", () =
     kind: "credits.expired",
     creditsRemoved: 5,
   };
-  const page = { organizationId, items: [row], nextCursor: null };
+  const page = { organizationId, take: 10, items: [row], nextCursor: null };
   assert.deepEqual(readCreditReversals(organizationId, page), page);
+  assert.throws(() =>
+    readCreditReversals(organizationId, { ...page, cursor: row.id }, row.id),
+  );
   assert.throws(() => readCreditReversals(randomUUID(), page));
   for (const invalid of [
     { items: [row, row] },
@@ -408,7 +441,7 @@ test("reversal summaries separate verified credits from unknowns and reject stal
     id: randomUUID(),
     creditsRemoved: [10, 5, null, 7][i],
   }));
-  const page = { organizationId, items, nextCursor: null };
+  const page = { organizationId, take: 10, items, nextCursor: null };
   assert.deepEqual(readReversalSummary(organizationId, page, []), {
     ...page,
     matched: 3,
@@ -426,7 +459,11 @@ test("reversal summaries separate verified credits from unknowns and reject stal
     assert.equal(result.expired, null);
   }
   assert.throws(() => readReversalSummary(randomUUID(), page, []));
-  assert.throws(() => readReversalSummary(organizationId, page, [items[1].id]));
+  assert.throws(() =>
+    readReversalSummary(organizationId, { ...page, cursor: items[1].id }, [
+      items[1].id,
+    ]),
+  );
   assert.throws(() =>
     readReversalSummary(
       organizationId,

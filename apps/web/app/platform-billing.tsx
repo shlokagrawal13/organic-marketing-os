@@ -769,7 +769,10 @@ function PlanHistory({
             }
             onDenied={onDenied}
             parse={(raw, cursors) =>
-              checkedBillingPage(readPlanHistory(organizationId, raw), cursors)
+              checkedBillingPage(
+                readPlanHistory(organizationId, raw, cursors.at(-1)),
+                cursors,
+              )
             }
           >
             {({ items, nextCursor }, paging) => (

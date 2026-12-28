@@ -172,6 +172,8 @@ Changing pages recomputes both subtotals. Changing organizations clears the old 
 
 Under Billing, select an organization and expand **Credit reversals**. The read-only panel shows applied refund and expiry events across all dates. Each event opens its recorded processing timeline. An unavailable match means the amount cannot be verified. Never interpret it as zero, or treat a product credit adjustment as confirmation of a cash refund.
 
+Credit reversal and plan history responses echo the applied `take` (default 20) and include `cursor` only when supplied. The Admin UI requests 10 rows and checks both values before displaying any page, including empty results. Retry repeats the same read.
+
 GET /api/platform/billing/credit-reversals requires verified platform access and an organization UUID. The endpoint reads only processed, applied events from the signed test adapter. Stripe does not currently map these types. Event receipt time and internal ID determine descending order. The cursor must belong to the same filtered scope. The API bounds pages to 50 rows and the panel requests 10.
 
 One repeatable-read snapshot matches the normalized event identity, provider timestamp, type and tenant against the stored row, then checks the exact operation key, negative available delta, zero reserved delta, absent actor and reference on the same organization's adjustment. The API withholds provider IDs, keys, raw payloads, references and errors. It relies on signature verification at ingestion. It cannot reverify raw signatures or initiate refunds.
