@@ -233,6 +233,18 @@ test("plan history requires scoped queries and rejects leaked fields and inconsi
     );
 });
 
+test("empty failure pages must belong to the requested cursor", () => {
+  const organizationId = randomUUID(),
+    cursor = randomUUID();
+  const empty = { organizationId, items: [], nextCursor: null };
+  for (const read of [readPaymentFailures, readWebhookFailures]) {
+    assert.throws(() => read(organizationId, empty, cursor));
+    const later = { ...empty, cursor };
+    assert.deepEqual(read(organizationId, later, cursor), later);
+    assert.throws(() => read(organizationId, later, randomUUID()));
+    assert.throws(() => read(organizationId, later));
+  }
+});
 test("payment history rejects foreign, duplicate, leaking and mispaged responses", () => {
   const organizationId = randomUUID(),
     item = {

@@ -618,7 +618,7 @@ function WebhookFailures({
             onDenied={onDenied}
             parse={(raw, cursors) =>
               checkedBillingPage(
-                readWebhookFailures(organizationId, raw),
+                readWebhookFailures(organizationId, raw, cursors.at(-1)),
                 cursors,
               )
             }
@@ -695,7 +695,7 @@ function PaymentFailures({
             onDenied={onDenied}
             parse={(raw, cursors) =>
               checkedBillingPage(
-                readPaymentFailures(organizationId, raw),
+                readPaymentFailures(organizationId, raw, cursors.at(-1)),
                 cursors,
               )
             }

@@ -583,3 +583,7 @@ Webhook attempt pages return the requested event ID and cursor when supplied. In
 ## Invoice and subscription filters
 
 Both lists return appliedFilters with the validated workspace, dates, status, page size and cursor when supplied. The browser checks all fields before showing records or empty states. The API validates the cursor and reads rows in the same read-only snapshot for each request. Pages fetched separately may reflect changes between requests.
+
+## Payment and webhook failure pages
+
+Each request checks the cursor against the selected workspace and event type or status in the same read-only snapshot as the returned rows. Unassigned webhook failures keep a null workspace. The browser verifies the requested cursor even for an empty page. A mismatched response offers a read-only retry without processing a payment or webhook.

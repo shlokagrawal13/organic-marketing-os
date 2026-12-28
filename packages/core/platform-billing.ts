@@ -226,6 +226,7 @@ export function readWebhookAttempts(
 }
 
 export const webhookFailurePage = z.strictObject({
+  cursor: z.uuid().optional(),
   organizationId: z.uuid().nullable(),
   items: z
     .array(
@@ -242,9 +243,12 @@ export const webhookFailurePage = z.strictObject({
 export function readWebhookFailures(
   organizationId: string | null,
   raw: unknown,
+  cursor?: string,
 ) {
   const page = webhookFailurePage.parse(raw);
   if (
+    page.cursor !== cursor ||
+    page.items.some((row) => row.id === cursor) ||
     page.organizationId !== organizationId ||
     page.items.length > 10 ||
     new Set(page.items.map((item) => item.id)).size !== page.items.length ||
@@ -258,6 +262,7 @@ export function readWebhookFailures(
 export const planHistoryQuery = billingHistoryQuery;
 
 export const paymentFailurePage = z.strictObject({
+  cursor: z.uuid().optional(),
   organizationId: z.uuid(),
   items: z
     .array(
@@ -271,9 +276,15 @@ export const paymentFailurePage = z.strictObject({
   nextCursor: z.uuid().nullable(),
 });
 
-export function readPaymentFailures(organizationId: string, raw: unknown) {
+export function readPaymentFailures(
+  organizationId: string,
+  raw: unknown,
+  cursor?: string,
+) {
   const page = paymentFailurePage.parse(raw);
   if (
+    page.cursor !== cursor ||
+    page.items.some((row) => row.id === cursor) ||
     page.organizationId !== organizationId ||
     page.items.length > 10 ||
     new Set(page.items.map((row) => row.id)).size !== page.items.length ||

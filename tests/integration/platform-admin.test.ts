@@ -1224,11 +1224,11 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       ],
       nextCursor: sorted[0],
     });
-    assert.equal(
-      (await billingGet("webhook-failures?take=1&cursor=" + sorted[0])).json
-        .items[0].id,
-      sorted[1],
+    const nextFailures = await billingGet(
+      "webhook-failures?take=1&cursor=" + sorted[0],
     );
+    assert.equal(nextFailures.json.cursor, sorted[0]);
+    assert.equal(nextFailures.json.items[0].id, sorted[1]);
     for (const invalid of [
       webhookPath + "&cursor=" + sorted[0],
       webhookPath + "&cursor=" + failureEvents[0].id,
@@ -1277,6 +1277,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     (await billingGet(paymentFailurePath + "&cursor=" + failureIds[9])).json,
     {
       organizationId: orgPage3.id,
+      cursor: failureIds[9],
       items: expectedFailures.slice(10),
       nextCursor: null,
     },

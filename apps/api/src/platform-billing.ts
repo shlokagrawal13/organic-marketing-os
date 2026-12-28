@@ -254,39 +254,46 @@ export class PlatformBillingController {
     } = parse(webhookFailureQuery, raw);
     // Failed processing can precede tenant assignment. Never infer it from payloads.
     const scope = { organizationId, status: "FAILED" };
-    const anchor = cursor
-      ? await this.db.billingEvent.findFirst({
-          where: { ...scope, id: cursor },
-          select: { receivedAt: true, id: true },
-        })
-      : null;
-    if (cursor && !anchor)
-      throw new BadRequestException("Invalid webhook cursor");
-    const rows = await this.db.billingEvent.findMany({
-      where: {
-        ...scope,
-        ...(anchor
-          ? {
-              OR: [
-                { receivedAt: { lt: anchor.receivedAt } },
-                { receivedAt: anchor.receivedAt, id: { lt: anchor.id } },
-              ],
-            }
-          : {}),
+    return this.db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+        const anchor = cursor
+          ? await tx.billingEvent.findFirst({
+              where: { ...scope, id: cursor },
+              select: { receivedAt: true, id: true },
+            })
+          : null;
+        if (cursor && !anchor)
+          throw new BadRequestException("Invalid webhook cursor");
+        const rows = await tx.billingEvent.findMany({
+          where: {
+            ...scope,
+            ...(anchor
+              ? {
+                  OR: [
+                    { receivedAt: { lt: anchor.receivedAt } },
+                    { receivedAt: anchor.receivedAt, id: { lt: anchor.id } },
+                  ],
+                }
+              : {}),
+          },
+          orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
+          take: take + 1,
+          select: { id: true, type: true, receivedAt: true },
+        });
+        return webhookFailurePage.parse({
+          organizationId,
+          ...(cursor ? { cursor } : {}),
+          items: rows.slice(0, take).map((row) => ({
+            id: row.id,
+            kind: webhookKind.catch("other").parse(row.type),
+            receivedAt: row.receivedAt.toISOString(),
+          })),
+          nextCursor: rows.length > take ? rows[take - 1].id : null,
+        });
       },
-      orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
-      take: take + 1,
-      select: { id: true, type: true, receivedAt: true },
-    });
-    return webhookFailurePage.parse({
-      organizationId,
-      items: rows.slice(0, take).map((row) => ({
-        id: row.id,
-        kind: webhookKind.catch("other").parse(row.type),
-        receivedAt: row.receivedAt.toISOString(),
-      })),
-      nextCursor: rows.length > take ? rows[take - 1].id : null,
-    });
+      { isolationLevel: "RepeatableRead" },
+    );
   }
 
   @Get("payment-failures")
@@ -300,39 +307,46 @@ export class PlatformBillingController {
       status: "PROCESSED",
       applied: true,
     };
-    const anchor = cursor
-      ? await this.db.billingEvent.findFirst({
-          where: { ...scope, id: cursor },
-          select: { id: true, receivedAt: true },
-        })
-      : null;
-    if (cursor && !anchor)
-      throw new BadRequestException("Invalid payment history cursor");
-    const rows = await this.db.billingEvent.findMany({
-      where: {
-        ...scope,
-        ...(anchor
-          ? {
-              OR: [
-                { receivedAt: { lt: anchor.receivedAt } },
-                { receivedAt: anchor.receivedAt, id: { lt: anchor.id } },
-              ],
-            }
-          : {}),
+    return this.db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+        const anchor = cursor
+          ? await tx.billingEvent.findFirst({
+              where: { ...scope, id: cursor },
+              select: { id: true, receivedAt: true },
+            })
+          : null;
+        if (cursor && !anchor)
+          throw new BadRequestException("Invalid payment history cursor");
+        const rows = await tx.billingEvent.findMany({
+          where: {
+            ...scope,
+            ...(anchor
+              ? {
+                  OR: [
+                    { receivedAt: { lt: anchor.receivedAt } },
+                    { receivedAt: anchor.receivedAt, id: { lt: anchor.id } },
+                  ],
+                }
+              : {}),
+          },
+          orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
+          take: take + 1,
+          select: { id: true, providerCreatedAt: true, receivedAt: true },
+        });
+        return paymentFailurePage.parse({
+          organizationId,
+          ...(cursor ? { cursor } : {}),
+          items: rows.slice(0, take).map((row) => ({
+            id: row.id,
+            reportedAt: row.providerCreatedAt.toISOString(),
+            receivedAt: row.receivedAt.toISOString(),
+          })),
+          nextCursor: rows.length > take ? rows[take - 1].id : null,
+        });
       },
-      orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
-      take: take + 1,
-      select: { id: true, providerCreatedAt: true, receivedAt: true },
-    });
-    return paymentFailurePage.parse({
-      organizationId,
-      items: rows.slice(0, take).map((row) => ({
-        id: row.id,
-        reportedAt: row.providerCreatedAt.toISOString(),
-        receivedAt: row.receivedAt.toISOString(),
-      })),
-      nextCursor: rows.length > take ? rows[take - 1].id : null,
-    });
+      { isolationLevel: "RepeatableRead" },
+    );
   }
 
   @Get("plan-history")

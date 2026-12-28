@@ -2573,7 +2573,21 @@ suite(
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(320);
+      await page.route(
+        "**/api/platform/billing/payment-failures?*cursor=*",
+        async (route) => {
+          const response = await route.fetch();
+          const json = await response.json();
+          json.items = [];
+          json.cursor = randomUUID();
+          await route.fulfill({ response, json });
+        },
+        { times: 1 },
+      );
       await region.getByRole("button", { name: "Next page" }).click();
+      await expect(region.getByRole("alert")).toContainText("Could not load");
+      await expect(region).not.toContainText("No recorded payment failures.");
+      await region.getByRole("button", { name: "Retry" }).press("Enter");
       await expect(region.getByRole("article")).toHaveCount(1);
       await region.getByRole("button", { name: "Previous" }).click();
       await expect(region.getByRole("article")).toHaveCount(10);
