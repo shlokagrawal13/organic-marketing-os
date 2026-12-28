@@ -1,3 +1,9 @@
+## INTEGRATION-89-93 - 2026-12-28
+
+Generated media adds paged history, source selection and target revision checks. Growth reads related records in a consistent snapshot. After an uncertain experiment update or transition, the editor blocks new writes until a matching detail refresh succeeds.
+
+Production builds, 37 focused tests, 3 HTTP tests, 20 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/integration-89-93-evidence.json. ADMIN-FAILURE-PAGES at baa7a926 passed all 41 steps of #787 with a paired receipt. Check the integration-89-93 receipt. Review Admin plan history and credit reversal evidence. Keep scene asset work separate and leave #69 untouched. Live providers, devices, deployment and full acceptance remain open.
+
 ## ADMIN-FAILURE-PAGES - 2026-12-28
 
 Admin payment and webhook failure histories reject missing, mismatched and repeated page anchors. The server checks the cursor and reads records in the same read-only snapshot. Keyboard retry requests the selected page again.
@@ -1651,7 +1657,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-FAILURE-PAGES | awaiting_exact_ci | Admin | Payment and webhook failure history | Check exact CI | docs/qa/admin-failure-pages-evidence.json |
+| INTEGRATION-89-93 | awaiting_exact_ci | Studio and Growth | Media history, selection and experiment recovery | Check exact CI | docs/qa/integration-89-93-evidence.json |
+| ADMIN-FAILURE-PAGES | completed_published_exact_ci_verified_package_receipt_paired | Admin | Payment and webhook failure history | Closed by #787 | docs/qa/admin-failure-pages-evidence.json |
 | ADMIN-BILLING-LISTS | completed_published_exact_ci_verified_package_receipt_paired | Admin | Billing list filters | Closed by #785 | docs/qa/admin-billing-lists-evidence.json |
 | ADMIN-BILLING-TIMELINE | completed_published_exact_ci_verified_package_receipt_paired | Admin | Billing timeline scope | Closed by #784 | docs/qa/admin-billing-timeline-evidence.json |
 | ADMIN-PAGE-RETRY | completed_published_exact_ci_verified_package_receipt_paired | Admin | Keyboard recovery on paged reads | Closed by #783 | docs/qa/admin-page-retry-evidence.json |

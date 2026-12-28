@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "ADMIN-FAILURE-PAGES",
+    "taskId": "INTEGRATION-89-93",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-failure-pages-evidence.json",
-    "scope": "Admin payment and webhook failure histories reject missing, mismatched and repeated page anchors. The server checks the cursor and reads records in the same read-only snapshot. Keyboard retry requests the selected page again.",
-    "nextAction": "Check the admin-failure-pages receipt. Review Growth #90 and #93 and generated media #89, #91 and #92 when handed off. Leave #69 untouched. Inspect plan history and credit reversal pagination separately."
+    "evidence": "docs/qa/integration-89-93-evidence.json",
+    "scope": "Generated media adds paged history, source selection and target revision checks. Growth reads related records in a consistent snapshot. After an uncertain experiment update or transition, the editor blocks new writes until a matching detail refresh succeeds.",
+    "nextAction": "Check the integration-89-93 receipt. Review Admin plan history and credit reversal evidence. Keep scene asset work separate and leave #69 untouched."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,35 +841,70 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "ADMIN-FAILURE-PAGES",
+    "taskId": "INTEGRATION-89-93",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 22,
-    "httpPassed": 1,
-    "browserPassed": 40,
+    "unitPassed": 37,
+    "httpPassed": 3,
+    "browserPassed": 20,
     "flows": [
       {
-        "spec": "platform-operations",
+        "spec": "growth-recovery-safety",
         "http": 1,
-        "browser": 40
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-history",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "growth-evidence-review",
+        "http": 1,
+        "browser": 4
+      },
+      {
+        "spec": "growth",
+        "http": 0,
+        "browser": 5
+      },
+      {
+        "spec": "media-analytics-access",
+        "http": 0,
+        "browser": 6
+      },
+      {
+        "spec": "generated-media-source-picker",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "generated-media-workflow-polish",
+        "http": 0,
+        "browser": 1
       }
     ],
     "httpSpecs": [
-      "platform-admin.test.ts"
+      "growth.test.ts",
+      "generated-media-history.test.ts",
+      "growth-snapshot-consistency.test.ts"
     ],
     "unit": [
-      "platform-billing-ui.test.ts",
-      "platform-admin.test.ts",
-      "platform-credit-review-ui.test.ts",
-      "research-lineage.test.ts"
+      "growth.test.ts",
+      "growth-recovery-safety.test.ts",
+      "growth-ui.test.ts",
+      "growth-evidence-review.test.ts",
+      "generated-media-history.test.ts",
+      "generated-media.test.ts",
+      "generated-media-source-picker.test.ts",
+      "generated-media-workflow-polish.test.ts"
     ],
-    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events.",
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic media and Growth fixtures.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/admin-failure-pages-evidence.json",
-    "ciFollowup": "CI #786 passed both recovery jobs but failed one of 883 unit tests. A historical research fixture used the system date. The test now checks approval at capture and one millisecond before expiry, then rejection at expiry. Production checks are unchanged."
+    "evidence": "docs/qa/integration-89-93-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7618,13 +7653,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/admin-failure-pages-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/integration-89-93-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "ADMIN-FAILURE-PAGES",
+    "taskId": "INTEGRATION-89-93",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-failure-pages-evidence.json",
-    "scope": "Admin payment and webhook failure histories reject missing, mismatched and repeated page anchors. The server checks the cursor and reads records in the same read-only snapshot. Keyboard retry requests the selected page again.",
-    "nextAction": "Check the admin-failure-pages receipt. Review Growth #90 and #93 and generated media #89, #91 and #92 when handed off. Leave #69 untouched. Inspect plan history and credit reversal pagination separately."
+    "evidence": "docs/qa/integration-89-93-evidence.json",
+    "scope": "Generated media adds paged history, source selection and target revision checks. Growth reads related records in a consistent snapshot. After an uncertain experiment update or transition, the editor blocks new writes until a matching detail refresh succeeds.",
+    "nextAction": "Check the integration-89-93 receipt. Review Admin plan history and credit reversal evidence. Keep scene asset work separate and leave #69 untouched."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13323,13 +13358,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "ADMIN-FAILURE-PAGES",
+  "taskId": "INTEGRATION-89-93",
   "currentWork": {
-    "taskId": "ADMIN-FAILURE-PAGES",
+    "taskId": "INTEGRATION-89-93",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-failure-pages-evidence.json",
-    "scope": "Admin payment and webhook failure histories reject missing, mismatched and repeated page anchors. The server checks the cursor and reads records in the same read-only snapshot. Keyboard retry requests the selected page again.",
-    "nextAction": "Check the admin-failure-pages receipt. Review Growth #90 and #93 and generated media #89, #91 and #92 when handed off. Leave #69 untouched. Inspect plan history and credit reversal pagination separately."
+    "evidence": "docs/qa/integration-89-93-evidence.json",
+    "scope": "Generated media adds paged history, source selection and target revision checks. Growth reads related records in a consistent snapshot. After an uncertain experiment update or transition, the editor blocks new writes until a matching detail refresh succeeds.",
+    "nextAction": "Check the integration-89-93 receipt. Review Admin plan history and credit reversal evidence. Keep scene asset work separate and leave #69 untouched."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13984,7 +14019,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused failure history checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused media and Growth checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15282,42 +15317,77 @@
     }
   },
   "currentLocal": {
-    "taskId": "ADMIN-FAILURE-PAGES",
+    "taskId": "INTEGRATION-89-93",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 22,
-    "httpPassed": 1,
-    "browserPassed": 40,
+    "unitPassed": 37,
+    "httpPassed": 3,
+    "browserPassed": 20,
     "flows": [
       {
-        "spec": "platform-operations",
+        "spec": "growth-recovery-safety",
         "http": 1,
-        "browser": 40
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-history",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "growth-evidence-review",
+        "http": 1,
+        "browser": 4
+      },
+      {
+        "spec": "growth",
+        "http": 0,
+        "browser": 5
+      },
+      {
+        "spec": "media-analytics-access",
+        "http": 0,
+        "browser": 6
+      },
+      {
+        "spec": "generated-media-source-picker",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "generated-media-workflow-polish",
+        "http": 0,
+        "browser": 1
       }
     ],
     "httpSpecs": [
-      "platform-admin.test.ts"
+      "growth.test.ts",
+      "generated-media-history.test.ts",
+      "growth-snapshot-consistency.test.ts"
     ],
     "unit": [
-      "platform-billing-ui.test.ts",
-      "platform-admin.test.ts",
-      "platform-credit-review-ui.test.ts",
-      "research-lineage.test.ts"
+      "growth.test.ts",
+      "growth-recovery-safety.test.ts",
+      "growth-ui.test.ts",
+      "growth-evidence-review.test.ts",
+      "generated-media-history.test.ts",
+      "generated-media.test.ts",
+      "generated-media-source-picker.test.ts",
+      "generated-media-workflow-polish.test.ts"
     ],
-    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events.",
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic media and Growth fixtures.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/admin-failure-pages-evidence.json",
-    "ciFollowup": "CI #786 passed both recovery jobs but failed one of 883 unit tests. A historical research fixture used the system date. The test now checks approval at capture and one millisecond before expiry, then rejection at expiry. Production checks are unchanged."
+    "evidence": "docs/qa/integration-89-93-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "ADMIN-FAILURE-PAGES",
+    "taskId": "INTEGRATION-89-93",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-failure-pages-evidence.json",
-    "scope": "Admin payment and webhook failure histories reject missing, mismatched and repeated page anchors. The server checks the cursor and reads records in the same read-only snapshot. Keyboard retry requests the selected page again.",
-    "nextAction": "Check the admin-failure-pages receipt. Review Growth #90 and #93 and generated media #89, #91 and #92 when handed off. Leave #69 untouched. Inspect plan history and credit reversal pagination separately."
+    "evidence": "docs/qa/integration-89-93-evidence.json",
+    "scope": "Generated media adds paged history, source selection and target revision checks. Growth reads related records in a consistent snapshot. After an uncertain experiment update or transition, the editor blocks new writes until a matching detail refresh succeeds.",
+    "nextAction": "Check the integration-89-93 receipt. Review Admin plan history and credit reversal evidence. Keep scene asset work separate and leave #69 untouched."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

@@ -1,0 +1,165 @@
+{
+  "regression": "After a 503 on save and a failed refresh, the editor retains the draft and blocks another save. A successful refresh restores the saved details with only one PUT. The first media workflow run found Reuse prompt on a supposedly queued card. The fixture was eligible for dispatch. Deferring its nextAttemptAt and requiring both cards to be present passed two fresh runs.",
+  "schemaVersion": 1,
+  "taskId": "INTEGRATION-89-93",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "baa7a926303c40c10b6f0fa1798255cc517d27ee",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/generated-media-history.ts",
+    "apps/api/src/generated-media.ts",
+    "apps/api/src/growth.ts",
+    "apps/web/app/generated-media-history-helpers.ts",
+    "apps/web/app/generated-media-history.module.css",
+    "apps/web/app/generated-media-panel.tsx",
+    "apps/web/app/generated-media-picker-helpers.ts",
+    "apps/web/app/generated-media-source-picker.module.css",
+    "apps/web/app/generated-media-source-picker.tsx",
+    "apps/web/app/growth-audit-history.tsx",
+    "apps/web/app/growth-comparison.tsx",
+    "apps/web/app/growth-helpers.ts",
+    "apps/web/app/growth-observations.tsx",
+    "apps/web/app/growth-recommendation-evidence.tsx",
+    "apps/web/app/growth-recommendations.tsx",
+    "apps/web/app/growth-recovery-helpers.ts",
+    "apps/web/app/growth-source-picker.tsx",
+    "apps/web/app/growth-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/GROWTH_ENGINE.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/generated-media-history-evidence.json",
+    "docs/qa/generated-media-source-picker-evidence.json",
+    "docs/qa/generated-media-workflow-polish-evidence.json",
+    "docs/qa/growth-recovery-safety-evidence.json",
+    "docs/qa/growth-snapshot-consistency-evidence.json",
+    "docs/qa/integration-89-93-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/generated-media-history.ts",
+    "tests/generated-media-history.test.ts",
+    "tests/generated-media-source-picker.test.ts",
+    "tests/generated-media-workflow-polish.test.ts",
+    "tests/growth-recovery-safety.test.ts",
+    "tests/integration/generated-media-history.test.ts",
+    "tests/integration/growth-snapshot-consistency.test.ts",
+    "tests/ui/generated-media-history.spec.ts",
+    "tests/ui/generated-media-source-picker.spec.ts",
+    "tests/ui/generated-media-workflow-polish.spec.ts",
+    "tests/ui/growth-evidence-review.spec.ts",
+    "tests/ui/growth-recovery-safety.spec.ts"
+  ],
+  "evidence": "docs/qa/integration-89-93-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration-89-93-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration-89-93-final-ci-receipt.json",
+  "title": "Integrate generated media and Growth PRs 89 through 93",
+  "scope": "Generated media adds paged history, source selection and target revision checks. Growth reads related records in a consistent snapshot. After an uncertain experiment update or transition, the editor blocks new writes until a matching detail refresh succeeds.",
+  "recordedLocalDate": "2026-12-28",
+  "mergedHeads": [
+    "121527473bff0fb9ce98b92084436a96a5deeb45",
+    "0a8b5642b14590b6b7f4a3f267a319c759a7b446",
+    "143ed2b81618ddd79e18ee9299c41dfe801ca357",
+    "0b81e9c134414f616a25653d438fc9558dd1955a",
+    "177fbc5a4848608d4a3034429871ff0214113553"
+  ],
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 37,
+    "httpPassed": 3,
+    "browserPassed": 20,
+    "flows": [
+      {
+        "spec": "growth-recovery-safety",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-history",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "growth-evidence-review",
+        "http": 1,
+        "browser": 4
+      },
+      {
+        "spec": "growth",
+        "http": 0,
+        "browser": 5
+      },
+      {
+        "spec": "media-analytics-access",
+        "http": 0,
+        "browser": 6
+      },
+      {
+        "spec": "generated-media-source-picker",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "generated-media-workflow-polish",
+        "http": 0,
+        "browser": 1
+      }
+    ],
+    "httpSpecs": [
+      "growth.test.ts",
+      "generated-media-history.test.ts",
+      "growth-snapshot-consistency.test.ts"
+    ],
+    "unit": [
+      "growth.test.ts",
+      "growth-recovery-safety.test.ts",
+      "growth-ui.test.ts",
+      "growth-evidence-review.test.ts",
+      "generated-media-history.test.ts",
+      "generated-media.test.ts",
+      "generated-media-source-picker.test.ts",
+      "generated-media-workflow-polish.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic media and Growth fixtures.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the integration-89-93 receipt. Review Admin plan history and credit reversal evidence. Keep scene asset work separate and leave #69 untouched.",
+  "prior": [
+    {
+      "taskId": "ADMIN-FAILURE-PAGES",
+      "commit": "baa7a926303c40c10b6f0fa1798255cc517d27ee",
+      "tree": "f4ad2060bcaae25822927642b1962a83721bc22a",
+      "runId": 52344726924,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52344726924",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 883,
+        "http": 153,
+        "browser": 343,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-failure-pages-final-ci-receipt.json",
+      "sourcePackageSha256": "c5ee68fb21112b321b96c9def69e7a6a6a0e80cb6ef40fb37c2386edeb728585"
+    }
+  ]
+}

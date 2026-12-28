@@ -237,6 +237,8 @@ test("Generated Media workflow polish: confirm revision recovery, focus restorat
       requestKey: randomUUID(),
       requestHash: randomUUID(),
       state: "QUEUED",
+      // Keep this cancellation fixture out of the live test dispatcher.
+      nextAttemptAt: new Date(Date.now() + 60 * 60 * 1000),
       quotedCostUsd: 0.04,
       quotedCredits: 4,
       configuration: {},
@@ -415,6 +417,10 @@ test("Generated Media workflow polish: confirm revision recovery, focus restorat
   const queuedCard = page.getByRole("article", {
     name: "Generation: Cancelable queued card",
   });
+  await expect(readyCard).toBeVisible();
+  await expect(
+    queuedCard.getByRole("button", { name: "Cancel generation" }),
+  ).toBeVisible();
   await expect(
     readyCard.getByRole("button", { name: "Reuse prompt in form" }),
   ).toHaveCount(0);
