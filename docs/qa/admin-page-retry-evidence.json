@@ -1,0 +1,88 @@
+{
+  "regression": "The original browser run found two buttons inside the error alert. The new test verifies keyboard retry, cursor preservation, and server denial after account verification is revoked.",
+  "schemaVersion": 1,
+  "taskId": "ADMIN-PAGE-RETRY",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "277007670240799c7b35e5f3d5ee248b0c42568a",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/platform-read.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin-page-retry-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/admin-page-retry-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-page-retry-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-page-retry-final-ci-receipt.json",
+  "title": "Restore keyboard focus on Admin page retry",
+  "scope": "Platform pages keep controls outside the error announcement. Retry focuses the results group and reads the same page. A credit ledger regression checks recovery from a temporary failure and removal of results and filters when access is revoked.",
+  "recordedLocalDate": "2026-12-28",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 10,
+    "httpPassed": 1,
+    "browserPassed": 40,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 40
+      }
+    ],
+    "httpSpecs": [
+      "platform-credits.test.ts"
+    ],
+    "unit": [
+      "platform-credit-review-ui.test.ts",
+      "platform-credits.test.ts",
+      "credit-history.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic credit history.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the admin-page-retry receipt. Review the Antigravity handoff and PR dependencies for #89 through #93. Check Admin billing detail retry behavior independently. Leave #69 untouched.",
+  "prior": [
+    {
+      "taskId": "ADMIN-CREDIT-LISTS",
+      "commit": "277007670240799c7b35e5f3d5ee248b0c42568a",
+      "tree": "1a2c0574adaa0687b21514f20863ff9ee3dc2303",
+      "runId": 52206038538,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52206038538",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 882,
+        "http": 153,
+        "browser": 342,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-lists-final-ci-receipt.json",
+      "sourcePackageSha256": "9acd8c8a28552bb5d8b2ad22babe79915afa6025238ec7afa0b3614162103dd2"
+    }
+  ]
+}

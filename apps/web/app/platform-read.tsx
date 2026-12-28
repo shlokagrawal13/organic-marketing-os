@@ -18,6 +18,7 @@ type RequestProps<T> = {
 };
 type ReadProps<T> = RequestProps<T> & {
   previous?: () => void;
+  onRetry?: () => void;
   children: (result: T) => ReactNode;
 };
 
@@ -34,6 +35,7 @@ function Read<T>({
   delay = 0,
   missing,
   previous,
+  onRetry,
   children,
 }: ReadProps<T>) {
   const [result, setResult] = useState<T>();
@@ -69,11 +71,12 @@ function Read<T>({
 
   if (error)
     return (
-      <div role="alert" className={"alert error " + styles.error}>
-        {error}
+      <div className={"alert error " + styles.error}>
+        <span role="alert">{error}</span>
         <button
           className="button"
           onClick={() => {
+            onRetry?.();
             setError("");
             retry((n) => n + 1);
           }}
@@ -112,9 +115,12 @@ export function PlatformPages<T>({
   const results = useRef<HTMLDivElement>(null);
   // The pager disappears while loading. Move focus on explicit navigation
   // only, so a late response cannot steal focus from the search input.
-  function changePage(history: string[]) {
+  function focusResults() {
     results.current?.focus({ preventScroll: true });
     results.current?.scrollIntoView({ block: "start" });
+  }
+  function changePage(history: string[]) {
+    focusResults();
     setCursors(history);
   }
   const cursor = cursors.at(-1);
@@ -136,6 +142,7 @@ export function PlatformPages<T>({
         {...props}
         path={url}
         parse={(raw) => parse(raw, cursors)}
+        onRetry={focusResults}
         previous={cursor ? paging.previous : undefined}
       >
         {(result) => children(result, paging)}

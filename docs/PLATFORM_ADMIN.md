@@ -571,3 +571,7 @@ The detail endpoint reads the hold, matching ledger and resolution audits in a r
 ## Credit list summaries
 
 Each reservation or ledger page includes appliedFilters from the validated query. The API reads the organization, cursor, totals and rows in one read-only repeatable-read transaction per request. A new page can reflect later activity. Queue counts include all states for the selected organization and UTC range. State and review readiness narrow the list count. Ledger totals include every matching entry across pages. The browser reconciles net changes against rows only when the first page contains the entire result. Mismatches, including those on empty pages, offer a read-only retry.
+
+## Keyboard recovery on paged reads
+
+Platform pages keep Retry and Previous page outside the error announcement. Retry focuses the persistent results group before reloading the same cursor. A denied platform read removes the panel and its controls. The credit ledger browser test covers a temporary failure followed by successful keyboard retry and subsequent loss of verified access.

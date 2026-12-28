@@ -3790,3 +3790,70 @@ suite(
     await expect(table).toHaveCount(0);
   },
 );
+
+suite(
+  "credit pagination restores keyboard focus on retry and clears history on revoked access",
+  async ({ page, fixture }) => {
+    const org = randomUUID();
+    await db.organization.create({
+      data: { id: org, name: "Paged review studio" },
+    });
+    for (let i = 0; i < 21; i++) {
+      await db.$transaction((tx) =>
+        grantCredits(tx, org, 1, randomUUID(), secret, platformId),
+      );
+    }
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Credit review").click();
+    await page.getByLabel("Organization ID", { exact: true }).fill(org);
+    await page.getByLabel("Credit view").selectOption("entries");
+    const results = page.getByRole("group", { name: "Platform results" });
+    await expect(results).toContainText("Credit ledger (21)");
+    await expect(results).toContainText("Paged review studio");
+    const reads: string[] = [];
+    await page.route("**/api/platform/credits/entries?**", async (route) => {
+      const request = route.request();
+      reads.push(request.url());
+      if (reads.length === 1)
+        await route.fulfill({ status: 503, json: { message: secret } });
+      else await route.continue();
+    });
+    await button(page, "Next page").press("Enter");
+    const alert = results.getByRole("alert");
+    await expect(alert).toContainText("Could not load");
+    await expect(alert.getByRole("button")).toHaveCount(0);
+    await expect(results).not.toContainText(secret);
+    await expect(results).not.toContainText("Paged review studio");
+    await expect(button(page, "Previous page")).toBeVisible();
+    await button(page, "Retry").press("Enter");
+    await expect(results).toBeFocused();
+    await expect(results).toContainText("Page 2");
+    await expect(results).toContainText("#1 · GRANT");
+    expect(new URL(reads[0]).searchParams.get("cursor")).toBeTruthy();
+    expect(reads).toEqual([reads[0], reads[0]]);
+    await button(page, "Previous").press("Enter");
+    await expect(results).toContainText("Page 1");
+    await db.user.update({
+      where: { id: platformId },
+      data: { verifiedAt: null },
+    });
+    const denied = page.waitForResponse(
+      (r) => r.url() === reads[0] && r.status() === 403,
+    );
+    await button(page, "Next page").press("Enter");
+    await denied;
+    await expect(page.getByRole("main")).toContainText(
+      "Platform access is unavailable",
+    );
+    await expect(results).toHaveCount(0);
+    await expect(
+      page.getByRole("group", { name: "Credit filters" }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("main")).not.toContainText(
+      "Paged review studio",
+    );
+    await expect(button(page, "Retry")).toHaveCount(0);
+    expect(reads).toHaveLength(4);
+  },
+);

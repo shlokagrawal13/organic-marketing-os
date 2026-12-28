@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "admin-credit-lists-20261228",
-  "savedAtUtc": "2026-12-28T01:58:31.184Z",
+  "checkpointRevision": "admin-page-retry-20261228",
+  "savedAtUtc": "2026-12-28T02:31:17.870Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "ADMIN-CREDIT-LISTS",
+  "activeTaskId": "ADMIN-PAGE-RETRY",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "ADMIN-CREDIT-LISTS",
-  "nextAction": "Check the admin-credit-lists receipt. Review Admin credit pagination during access changes and check Antigravity handoff for #89 through #93 before integration. Leave #69 untouched.",
+  "nextTaskId": "ADMIN-PAGE-RETRY",
+  "nextAction": "Check the admin-page-retry receipt. Review the Antigravity handoff and PR dependencies for #89 through #93. Check Admin billing detail retry behavior independently. Leave #69 untouched.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,8 +91,7 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/platform-credits.ts",
-    "apps/web/app/platform-credit-model.ts",
+    "apps/web/app/platform-read.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -103,10 +102,8 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin-credit-lists-evidence.json",
+    "docs/qa/admin-page-retry-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/integration/platform-credits.test.ts",
-    "tests/platform-credit-review-ui.test.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
   "sourceOfTruth": {
@@ -6832,8 +6829,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "4644778914140f2a9d1171ff9634cdbd044d016d",
-    "status": "ADMIN_CREDIT_DETAIL_VERIFIED_ADMIN_CREDIT_LISTS_AWAITING_EXACT_CI",
+    "commit": "277007670240799c7b35e5f3d5ee248b0c42568a",
+    "status": "ADMIN_CREDIT_LISTS_VERIFIED_ADMIN_PAGE_RETRY_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6848,9 +6845,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for ADMIN-CREDIT-LISTS. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for ADMIN-PAGE-RETRY. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "4644778914140f2a9d1171ff9634cdbd044d016d",
+    "lastLocalCheckpointCommit": "277007670240799c7b35e5f3d5ee248b0c42568a",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7157,7 +7154,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-CREDIT-LISTS. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-PAGE-RETRY. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7875,14 +7872,14 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "4644778914140f2a9d1171ff9634cdbd044d016d",
+    "latestApplicationSourceCommit": "277007670240799c7b35e5f3d5ee248b0c42568a",
     "localBranch": "main",
     "publication": {
-      "taskId": "ADMIN-CREDIT-DETAIL",
-      "commit": "4644778914140f2a9d1171ff9634cdbd044d016d",
-      "tree": "0719e848282954533b3940a94df05af1e754939c",
-      "runId": 52202063629,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52202063629",
+      "taskId": "ADMIN-CREDIT-LISTS",
+      "commit": "277007670240799c7b35e5f3d5ee248b0c42568a",
+      "tree": "1a2c0574adaa0687b21514f20863ff9ee3dc2303",
+      "runId": 52206038538,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52206038538",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7896,15 +7893,15 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-detail-final-ci-receipt.json",
-      "sourcePackageSha256": "b622bfe974f1fb37b73046fb7520bc75e8139c6e06a6b31bd5a283187f580e39"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-lists-final-ci-receipt.json",
+      "sourcePackageSha256": "9acd8c8a28552bb5d8b2ad22babe79915afa6025238ec7afa0b3614162103dd2"
     },
     "latestPublication": {
-      "taskId": "ADMIN-CREDIT-DETAIL",
-      "commit": "4644778914140f2a9d1171ff9634cdbd044d016d",
-      "tree": "0719e848282954533b3940a94df05af1e754939c",
-      "runId": 52202063629,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52202063629",
+      "taskId": "ADMIN-CREDIT-LISTS",
+      "commit": "277007670240799c7b35e5f3d5ee248b0c42568a",
+      "tree": "1a2c0574adaa0687b21514f20863ff9ee3dc2303",
+      "runId": 52206038538,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52206038538",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7918,13 +7915,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-detail-final-ci-receipt.json",
-      "sourcePackageSha256": "b622bfe974f1fb37b73046fb7520bc75e8139c6e06a6b31bd5a283187f580e39"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-lists-final-ci-receipt.json",
+      "sourcePackageSha256": "9acd8c8a28552bb5d8b2ad22babe79915afa6025238ec7afa0b3614162103dd2"
     },
     "currentUploadGate": {
-      "taskId": "ADMIN-CREDIT-LISTS",
+      "taskId": "ADMIN-PAGE-RETRY",
       "status": "awaiting_exact_ci",
-      "baseCommit": "4644778914140f2a9d1171ff9634cdbd044d016d",
+      "baseCommit": "277007670240799c7b35e5f3d5ee248b0c42568a",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7933,8 +7930,7 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/platform-credits.ts",
-        "apps/web/app/platform-credit-model.ts",
+        "apps/web/app/platform-read.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7945,20 +7941,18 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin-credit-lists-evidence.json",
+        "docs/qa/admin-page-retry-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/integration/platform-credits.test.ts",
-        "tests/platform-credit-review-ui.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/admin-credit-lists-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-credit-lists-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-lists-final-ci-receipt.json"
+      "evidence": "docs/qa/admin-page-retry-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-page-retry-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-page-retry-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "ADMIN-CREDIT-LISTS",
+      "taskId": "ADMIN-PAGE-RETRY",
       "status": "awaiting_exact_ci",
-      "baseCommit": "4644778914140f2a9d1171ff9634cdbd044d016d",
+      "baseCommit": "277007670240799c7b35e5f3d5ee248b0c42568a",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7967,8 +7961,7 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/platform-credits.ts",
-        "apps/web/app/platform-credit-model.ts",
+        "apps/web/app/platform-read.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7979,25 +7972,30 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin-credit-lists-evidence.json",
+        "docs/qa/admin-page-retry-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/integration/platform-credits.test.ts",
-        "tests/platform-credit-review-ui.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/admin-credit-lists-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-credit-lists-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-lists-final-ci-receipt.json"
+      "evidence": "docs/qa/admin-page-retry-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-page-retry-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-page-retry-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "ADMIN-CREDIT-LISTS",
+      "id": "ADMIN-PAGE-RETRY",
       "state": "awaiting_exact_ci",
+      "title": "Restore keyboard focus on Admin page retry",
+      "nextAction": "Check the admin-page-retry receipt. Review the Antigravity handoff and PR dependencies for #89 through #93. Check Admin billing detail retry behavior independently. Leave #69 untouched.",
+      "currentEvidence": "docs/qa/admin-page-retry-evidence.json"
+    },
+    {
+      "id": "ADMIN-CREDIT-LISTS",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Verify Admin credit filters and summaries",
-      "nextAction": "Check the admin-credit-lists receipt. Review Admin credit pagination during access changes and check Antigravity handoff for #89 through #93 before integration. Leave #69 untouched.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/admin-credit-lists-evidence.json"
     },
     {
@@ -9696,6 +9694,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-28 ADMIN-PAGE-RETRY. Platform pages keep controls outside the error announcement. Retry focuses the results group and reads the same page. A credit ledger regression checks recovery from a temporary failure and removal of results and filters when access is revoked.",
     "2026-12-28 ADMIN-CREDIT-LISTS. Admin credit pages read cursor ownership, totals and rows from one snapshot. The browser verifies applied filters even on empty results, reconciles queue and review counts, and checks complete ledger totals without treating later pages as the whole ledger.",
     "2026-12-28 ADMIN-CREDIT-DETAIL. Admin credit detail reads the reservation, ledger and resolution audits in one read-only snapshot. The API rejects linked work or usage from another workspace. The UI verifies nested workspace and reservation IDs, duplicate IDs, ledger sequence, source, amounts and settlement state before display.",
     "2026-12-28 RETENTION-88. Retention review adds read-only status, paged history, a verified NDJSON report and CLI. One SQL query computes batch and total archived bytes without loading names. Unsafe estimates fail instead of showing zero. Manual cleanup is unchanged. Policy approval, scheduling and private object deletion remain open.",
@@ -10053,9 +10052,9 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/admin-credit-lists-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/admin-page-retry-evidence.json",
   "latestStatus": {
-    "taskId": "ADMIN-CREDIT-LISTS",
+    "taskId": "ADMIN-PAGE-RETRY",
     "status": "awaiting_exact_ci",
     "changedPaths": [
       "AGENTS.md",
@@ -10065,8 +10064,7 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-credits.ts",
-      "apps/web/app/platform-credit-model.ts",
+      "apps/web/app/platform-read.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10077,16 +10075,14 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-credit-lists-evidence.json",
+      "docs/qa/admin-page-retry-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/integration/platform-credits.test.ts",
-      "tests/platform-credit-review-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Check the admin-credit-lists receipt. Review Admin credit pagination during access changes and check Antigravity handoff for #89 through #93 before integration. Leave #69 untouched."
+    "nextAction": "Check the admin-page-retry receipt. Review the Antigravity handoff and PR dependencies for #89 through #93. Check Admin billing detail retry behavior independently. Leave #69 untouched."
   },
   "previousLatestStatus": {
-    "taskId": "ADMIN-CREDIT-DETAIL",
+    "taskId": "ADMIN-CREDIT-LISTS",
     "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
@@ -10108,18 +10104,17 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-credit-detail-evidence.json",
+      "docs/qa/admin-credit-lists-evidence.json",
       "docs/qa/verification-summary.json",
       "tests/integration/platform-credits.test.ts",
       "tests/platform-credit-review-ui.test.ts",
-      "tests/platform-credits.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Closed by #775",
-    "commit": "4644778914140f2a9d1171ff9634cdbd044d016d",
-    "tree": "0719e848282954533b3940a94df05af1e754939c",
-    "runId": 52202063629,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52202063629",
+    "nextAction": "Closed by #782",
+    "commit": "277007670240799c7b35e5f3d5ee248b0c42568a",
+    "tree": "1a2c0574adaa0687b21514f20863ff9ee3dc2303",
+    "runId": 52206038538,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52206038538",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
@@ -10132,12 +10127,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-detail-final-ci-receipt.json",
-    "sourcePackageSha256": "b622bfe974f1fb37b73046fb7520bc75e8139c6e06a6b31bd5a283187f580e39"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-lists-final-ci-receipt.json",
+    "sourcePackageSha256": "9acd8c8a28552bb5d8b2ad22babe79915afa6025238ec7afa0b3614162103dd2"
   },
   "activeTask": {
-    "id": "ADMIN-CREDIT-LISTS",
-    "title": "Verify Admin credit filters and summaries",
+    "id": "ADMIN-PAGE-RETRY",
+    "title": "Restore keyboard focus on Admin page retry",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10151,9 +10146,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "ADMIN-CREDIT-LISTS",
+    "taskId": "ADMIN-PAGE-RETRY",
     "status": "awaiting_exact_ci",
-    "baseCommit": "4644778914140f2a9d1171ff9634cdbd044d016d",
+    "baseCommit": "277007670240799c7b35e5f3d5ee248b0c42568a",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10162,8 +10157,7 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-credits.ts",
-      "apps/web/app/platform-credit-model.ts",
+      "apps/web/app/platform-read.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10174,15 +10168,13 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-credit-lists-evidence.json",
+      "docs/qa/admin-page-retry-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/integration/platform-credits.test.ts",
-      "tests/platform-credit-review-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/admin-credit-lists-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-credit-lists-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-lists-final-ci-receipt.json"
+    "evidence": "docs/qa/admin-page-retry-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-page-retry-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-page-retry-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10813,11 +10805,11 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "regression": "Before the fix both unit cases accepted contradictory summaries. A browser regression rejects a wrong-workspace empty ledger and recovers on manual retry.",
+    "regression": "The original browser run found two buttons inside the error alert. The new test verifies keyboard retry, cursor preservation, and server denial after account verification is revoked.",
     "schemaVersion": 1,
-    "taskId": "ADMIN-CREDIT-LISTS",
+    "taskId": "ADMIN-PAGE-RETRY",
     "status": "awaiting_exact_ci",
-    "baseCommit": "4644778914140f2a9d1171ff9634cdbd044d016d",
+    "baseCommit": "277007670240799c7b35e5f3d5ee248b0c42568a",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10826,8 +10818,7 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-credits.ts",
-      "apps/web/app/platform-credit-model.ts",
+      "apps/web/app/platform-read.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10838,29 +10829,27 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-credit-lists-evidence.json",
+      "docs/qa/admin-page-retry-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/integration/platform-credits.test.ts",
-      "tests/platform-credit-review-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/admin-credit-lists-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-credit-lists-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-lists-final-ci-receipt.json",
-    "title": "Verify Admin credit filters and summaries",
-    "scope": "Admin credit pages read cursor ownership, totals and rows from one snapshot. The browser verifies applied filters even on empty results, reconciles queue and review counts, and checks complete ledger totals without treating later pages as the whole ledger.",
+    "evidence": "docs/qa/admin-page-retry-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-page-retry-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-page-retry-final-ci-receipt.json",
+    "title": "Restore keyboard focus on Admin page retry",
+    "scope": "Platform pages keep controls outside the error announcement. Retry focuses the results group and reads the same page. A credit ledger regression checks recovery from a temporary failure and removal of results and filters when access is revoked.",
     "recordedLocalDate": "2026-12-28",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
       "unitPassed": 10,
       "httpPassed": 1,
-      "browserPassed": 39,
+      "browserPassed": 40,
       "flows": [
         {
           "spec": "platform-operations",
           "http": 1,
-          "browser": 39
+          "browser": 40
         }
       ],
       "httpSpecs": [
@@ -10877,14 +10866,14 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the admin-credit-lists receipt. Review Admin credit pagination during access changes and check Antigravity handoff for #89 through #93 before integration. Leave #69 untouched.",
+    "nextAction": "Check the admin-page-retry receipt. Review the Antigravity handoff and PR dependencies for #89 through #93. Check Admin billing detail retry behavior independently. Leave #69 untouched.",
     "prior": [
       {
-        "taskId": "ADMIN-CREDIT-DETAIL",
-        "commit": "4644778914140f2a9d1171ff9634cdbd044d016d",
-        "tree": "0719e848282954533b3940a94df05af1e754939c",
-        "runId": 52202063629,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52202063629",
+        "taskId": "ADMIN-CREDIT-LISTS",
+        "commit": "277007670240799c7b35e5f3d5ee248b0c42568a",
+        "tree": "1a2c0574adaa0687b21514f20863ff9ee3dc2303",
+        "runId": 52206038538,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52206038538",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
@@ -10898,8 +10887,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-detail-final-ci-receipt.json",
-        "sourcePackageSha256": "b622bfe974f1fb37b73046fb7520bc75e8139c6e06a6b31bd5a283187f580e39"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-lists-final-ci-receipt.json",
+        "sourcePackageSha256": "9acd8c8a28552bb5d8b2ad22babe79915afa6025238ec7afa0b3614162103dd2"
       }
     ]
   },
@@ -24333,8 +24322,7 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/platform-credits.ts",
-    "apps/web/app/platform-credit-model.ts",
+    "apps/web/app/platform-read.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -24345,10 +24333,8 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin-credit-lists-evidence.json",
+    "docs/qa/admin-page-retry-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/integration/platform-credits.test.ts",
-    "tests/platform-credit-review-ui.test.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
   "secondUx01bPublication": {
@@ -29222,19 +29208,19 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "ADMIN-CREDIT-LISTS",
+    "taskId": "ADMIN-PAGE-RETRY",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
       "unitPassed": 10,
       "httpPassed": 1,
-      "browserPassed": 39,
+      "browserPassed": 40,
       "flows": [
         {
           "spec": "platform-operations",
           "http": 1,
-          "browser": 39
+          "browser": 40
         }
       ],
       "httpSpecs": [
@@ -29251,7 +29237,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/admin-credit-lists-evidence.json"
+    "evidence": "docs/qa/admin-page-retry-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",
