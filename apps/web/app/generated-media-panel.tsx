@@ -29,6 +29,7 @@ import {
 } from "../../../packages/core/generated-media-history";
 import historyStyles from "./generated-media-history.module.css";
 import {
+  extractReusablePromptJob,
   reconcileSourceSelection,
   reconcileTargetAfterSelfAttach,
   reconcileTargetSelection,
@@ -87,6 +88,11 @@ export default function GeneratedMediaPanel({
   const [targetSelection, setTargetSelection] =
     useState<MediaPickerTargetSelection | null>(null);
   const [busy, setBusy] = useState(false),
+    [activeJobAction, setActiveJobAction] = useState<{
+      jobId: string;
+      action: "attach" | "cancel";
+    } | null>(null),
+    [uncertainPending, setUncertainPending] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
   const [historyFilters, setHistoryFilters] = useState<MediaHistoryFilters>(
@@ -113,6 +119,7 @@ export default function GeneratedMediaPanel({
     historyFailedRef = useRef(false),
     targetSelectionRef = useRef<MediaPickerTargetSelection | null>(null),
     targetEditGenRef = useRef(0),
+    promptRef = useRef<HTMLTextAreaElement | null>(null),
     errorRef = useRef(""),
     lock = useRef(false),
     pending = useRef<{ payload: string; key: string } | null>(null),
@@ -171,6 +178,8 @@ export default function GeneratedMediaPanel({
     loadedOlderRef.current = false;
     historyFailedRef.current = false;
     pending.current = null;
+    setUncertainPending(false);
+    setActiveJobAction(null);
     seenAssets.current.clear();
     setStatus(null);
     setJobs([]);
@@ -695,6 +704,7 @@ export default function GeneratedMediaPanel({
       )
         return;
       pending.current = null;
+      setUncertainPending(false);
       const excludedByFilter = !jobMatchesHistoryFilters(
         { state: String(created.state || "QUEUED"), kind },
         activeFiltersRef.current,
@@ -715,6 +725,7 @@ export default function GeneratedMediaPanel({
         reqBase === activeBaseRef.current
       ) {
         if (accessDenied(e)) return denyAccess();
+        setUncertainPending(true);
         setError(
           sanitizeUserFacingError(
             (e as Error).message,
@@ -735,6 +746,7 @@ export default function GeneratedMediaPanel({
     if (denied.current || lock.current) return;
     lock.current = true;
     setBusy(true);
+    setActiveJobAction({ jobId: String(job.id), action });
     setError("");
     setNotice("");
     const scopeGen = scopeGenRef.current;
@@ -862,9 +874,30 @@ export default function GeneratedMediaPanel({
       releaseWrite();
       if (scopeGen === scopeGenRef.current) {
         lock.current = false;
-        if (mounted.current) setBusy(false);
+        if (mounted.current) {
+          setBusy(false);
+          setActiveJobAction(null);
+        }
       }
     }
+  }
+  function reusePrompt(job: RecordData) {
+    const reusable = extractReusablePromptJob(job);
+    if (!reusable || busy || denied.current) return;
+    if (!status?.models?.some((m: RecordData) => m.kind === reusable.kind)) {
+      return;
+    }
+    setKind(reusable.kind);
+    setPrompt(reusable.prompt);
+    setSelectedSources([]);
+    updateTargetSelection(null);
+    setRights(false);
+    setAcceptedCost(false);
+    setError("");
+    setNotice(
+      "Prompt loaded into the form. Review target, reference images, rights, and cost before starting a new generation.",
+    );
+    promptRef.current?.focus();
   }
   return (
     <section
@@ -1080,6 +1113,7 @@ export default function GeneratedMediaPanel({
               <label>
                 {kind === "voice" ? "Narration text" : "Describe your media"}
                 <textarea
+                  ref={promptRef}
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
                   required
@@ -1151,6 +1185,25 @@ export default function GeneratedMediaPanel({
                     review. Canceling after submission does not guarantee a
                     refund.
                   </p>
+                </div>
+              )}
+              {uncertainPending && pending.current && (
+                <div className={historyStyles.pendingKeyNotice} role="status">
+                  <span>
+                    Your last generation request may or may not have been saved.
+                    Its idempotency key is preserved for this exact prompt and
+                    options. Check saved generations before retrying.
+                  </span>
+                  <div className={historyStyles.actions}>
+                    <button
+                      type="button"
+                      className="button secondary"
+                      disabled={busy}
+                      onClick={() => void reloadHistoryPage()}
+                    >
+                      Check saved generations
+                    </button>
+                  </div>
                 </div>
               )}
               <div className="upload-action">
@@ -1289,8 +1342,10 @@ export default function GeneratedMediaPanel({
           </div>
         )}
         {historyError && (
-          <div className="alert error" role="alert">
-            <span>{historyError}</span>
+          <div className={historyStyles.alertRow}>
+            <div className="alert error" role="alert">
+              <span>{historyError}</span>
+            </div>
             <div className={historyStyles.actions}>
               {staleCursorError ? (
                 <button
@@ -1415,7 +1470,10 @@ export default function GeneratedMediaPanel({
                       onClick={() => act(job, "attach")}
                     >
                       <CheckCircle2 size={16} />
-                      Attach to saved scene
+                      {activeJobAction?.jobId === job.id &&
+                      activeJobAction?.action === "attach"
+                        ? "Attaching…"
+                        : "Attach to saved scene"}
                     </button>
                   )}
                 {job.attachedRevision && (
@@ -1431,11 +1489,36 @@ export default function GeneratedMediaPanel({
                       disabled={busy}
                       onClick={() => act(job, "cancel")}
                     >
-                      {job.state === "QUEUED"
-                        ? "Cancel generation"
-                        : "Request cancellation"}
+                      {activeJobAction?.jobId === job.id &&
+                      activeJobAction?.action === "cancel"
+                        ? "Canceling…"
+                        : job.state === "QUEUED"
+                          ? "Cancel generation"
+                          : "Request cancellation"}
                     </button>
                   )}
+                {canWrite &&
+                  (() => {
+                    const reusable = extractReusablePromptJob(job);
+                    if (
+                      !reusable ||
+                      !status?.models?.some(
+                        (m: RecordData) => m.kind === reusable.kind,
+                      )
+                    ) {
+                      return null;
+                    }
+                    return (
+                      <button
+                        type="button"
+                        className="button secondary"
+                        disabled={busy}
+                        onClick={() => reusePrompt(job)}
+                      >
+                        Reuse prompt in form
+                      </button>
+                    );
+                  })()}
               </div>
             </article>
           ))

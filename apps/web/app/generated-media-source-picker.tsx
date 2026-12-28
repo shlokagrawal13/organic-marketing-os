@@ -67,7 +67,37 @@ export function ReferenceImagePicker({
   const abortRef = useRef<AbortController | null>(null);
   const genRef = useRef(0);
   const baseRef = useRef(base);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const removeBtnRefs = useRef(new Map<string, HTMLButtonElement | null>());
+  const moveBtnRefs = useRef(new Map<string, HTMLButtonElement | null>());
+  const pendingFocusRef = useRef<
+    | { kind: "search" }
+    | { kind: "remove"; id: string }
+    | { kind: "move"; id: string; preferred: "up" | "down" }
+    | null
+  >(null);
   baseRef.current = base;
+
+  useEffect(() => {
+    const req = pendingFocusRef.current;
+    if (!req) return;
+    pendingFocusRef.current = null;
+    if (req.kind === "search") {
+      searchInputRef.current?.focus();
+      return;
+    }
+    if (req.kind === "remove") {
+      const btn = removeBtnRefs.current.get(req.id);
+      if (btn && !btn.disabled) btn.focus();
+      else searchInputRef.current?.focus();
+      return;
+    }
+    const primary = moveBtnRefs.current.get(`${req.id}:${req.preferred}`);
+    const fallback = moveBtnRefs.current.get(
+      `${req.id}:${req.preferred === "up" ? "down" : "up"}`,
+    );
+    (primary ?? fallback ?? removeBtnRefs.current.get(req.id))?.focus();
+  }, [selectedSources]);
 
   useEffect(() => {
     abortRef.current?.abort();
@@ -200,69 +230,105 @@ export function ReferenceImagePicker({
           className={styles.optionList}
           aria-label="Selected reference images"
         >
-          {selectedSources.map((sel, index) => (
-            <li
-              key={sel.id}
-              className={`${styles.optionRow} ${
-                sel.staleReason ? styles.staleRow : styles.selectedRow
-              }`}
-            >
-              <div className={styles.itemMeta}>
-                <strong>
-                  {index + 1}. {sel.name}
-                </strong>
-                <span className={styles.metaText}>
-                  {formatPickerBytes(sel.bytes)}
-                </span>
-                {sel.staleReason && (
-                  <span className="alert error" role="alert">
-                    {sel.staleReason}
+          {selectedSources.map((sel, index) => {
+            const onCurrentPage = items.some((item) => item.id === sel.id);
+            return (
+              <li
+                key={sel.id}
+                className={`${styles.optionRow} ${
+                  sel.staleReason ? styles.staleRow : styles.selectedRow
+                }`}
+              >
+                <div className={styles.itemMeta}>
+                  <strong>
+                    {index + 1}. {sel.name}
+                  </strong>
+                  <span className={styles.metaText}>
+                    {formatPickerBytes(sel.bytes)}
+                    {!onCurrentPage
+                      ? " · Selected from another page or search"
+                      : ""}
                   </span>
-                )}
-              </div>
-              <div className={styles.actions}>
-                {index > 0 && (
+                  {sel.staleReason && (
+                    <span className="alert error" role="alert">
+                      {sel.staleReason}
+                    </span>
+                  )}
+                </div>
+                <div className={styles.actions}>
+                  {index > 0 && (
+                    <button
+                      ref={(el) => {
+                        moveBtnRefs.current.set(`${sel.id}:up`, el);
+                      }}
+                      type="button"
+                      className="button secondary"
+                      disabled={disabled}
+                      aria-label={`Move ${sel.name} earlier`}
+                      onClick={() => {
+                        pendingFocusRef.current = {
+                          kind: "move",
+                          id: sel.id,
+                          preferred: "up",
+                        };
+                        onChangeSelected(moveItem(selectedSources, index, -1));
+                      }}
+                    >
+                      Up
+                    </button>
+                  )}
+                  {index < selectedSources.length - 1 && (
+                    <button
+                      ref={(el) => {
+                        moveBtnRefs.current.set(`${sel.id}:down`, el);
+                      }}
+                      type="button"
+                      className="button secondary"
+                      disabled={disabled}
+                      aria-label={`Move ${sel.name} later`}
+                      onClick={() => {
+                        pendingFocusRef.current = {
+                          kind: "move",
+                          id: sel.id,
+                          preferred: "down",
+                        };
+                        onChangeSelected(moveItem(selectedSources, index, 1));
+                      }}
+                    >
+                      Down
+                    </button>
+                  )}
                   <button
+                    ref={(el) => {
+                      removeBtnRefs.current.set(sel.id, el);
+                    }}
                     type="button"
                     className="button secondary"
                     disabled={disabled}
-                    aria-label={`Move ${sel.name} earlier`}
-                    onClick={() =>
-                      onChangeSelected(moveItem(selectedSources, index, -1))
-                    }
+                    aria-label={`Remove ${sel.name}`}
+                    onClick={() => {
+                      const nextList = selectedSources.filter(
+                        (item) => item.id !== sel.id,
+                      );
+                      if (nextList.length === 0) {
+                        pendingFocusRef.current = { kind: "search" };
+                      } else {
+                        const fallbackItem =
+                          nextList[Math.min(index, nextList.length - 1)];
+                        pendingFocusRef.current = {
+                          kind: "remove",
+                          id: fallbackItem.id,
+                        };
+                      }
+                      onChangeSelected(nextList);
+                    }}
                   >
-                    Up
+                    Remove
                   </button>
-                )}
-                {index < selectedSources.length - 1 && (
-                  <button
-                    type="button"
-                    className="button secondary"
-                    disabled={disabled}
-                    aria-label={`Move ${sel.name} later`}
-                    onClick={() =>
-                      onChangeSelected(moveItem(selectedSources, index, 1))
-                    }
-                  >
-                    Down
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="button secondary"
-                  disabled={disabled}
-                  aria-label={`Remove ${sel.name}`}
-                  onClick={() =>
-                    onChangeSelected(
-                      selectedSources.filter((item) => item.id !== sel.id),
-                    )
-                  }
-                >
-                  Remove
-                </button>
-              </div>
-            </li>
-          ))}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
 
@@ -270,6 +336,7 @@ export function ReferenceImagePicker({
         <label className={styles.searchField} htmlFor={searchId}>
           <span>Search reference images</span>
           <input
+            ref={searchInputRef}
             id={searchId}
             type="search"
             value={searchInput}
@@ -451,6 +518,7 @@ export function TargetContentScenePicker({
   const searchId = useId();
   const contentSelectId = useId();
   const sceneSelectId = useId();
+  const contentSelectRef = useRef<HTMLSelectElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const genRef = useRef(0);
   const baseRef = useRef(base);
@@ -598,6 +666,93 @@ export function TargetContentScenePicker({
     }
   }
 
+  async function confirmLatestRevision(expectedRevision: number) {
+    if (!targetSelection || verifying) return;
+    setVerifying(true);
+    setError("");
+    const reqBase = base;
+    try {
+      const fresh = await api(
+        `${reqBase}/content/${targetSelection.contentId}`,
+      );
+      if (reqBase !== baseRef.current) return;
+      const item =
+        typeof fresh === "object" &&
+        fresh !== null &&
+        "item" in fresh &&
+        typeof (fresh as { item?: unknown }).item === "object" &&
+        (fresh as { item?: unknown }).item !== null
+          ? ((fresh as { item: Record<string, unknown> }).item as Record<
+              string,
+              unknown
+            >)
+          : (fresh as Record<string, unknown>);
+      const candidate: MediaPickerTargetSelection = {
+        ...targetSelection,
+        revision: expectedRevision,
+      };
+      const reconciled = reconcileTargetSelection(
+        candidate,
+        fresh,
+        expectedOrgId,
+      );
+      if (reconciled.staleReason) {
+        const honest = reconcileTargetSelection(
+          targetSelection,
+          fresh,
+          expectedOrgId,
+        );
+        onChangeTarget(honest);
+        return;
+      }
+      const scenes = Array.isArray(item.scenes) ? item.scenes : [];
+      const sceneIdx = scenes.findIndex(
+        (s) =>
+          typeof s === "object" &&
+          s !== null &&
+          (s as { id?: unknown }).id === targetSelection.sceneId,
+      );
+      const scenePurpose =
+        sceneIdx >= 0 &&
+        typeof (scenes[sceneIdx] as { purpose?: unknown }).purpose === "string"
+          ? ((scenes[sceneIdx] as { purpose: string }).purpose as string)
+          : "";
+      onChangeTarget({
+        ...reconciled,
+        revision: expectedRevision,
+        sceneLabel:
+          sceneIdx >= 0
+            ? `${sceneIdx + 1}. ${scenePurpose || "Scene"}`
+            : targetSelection.sceneLabel,
+        staleReason: null,
+        latestRevision: null,
+        latestScenePresent: false,
+      });
+    } catch (err) {
+      if (reqBase !== baseRef.current) return;
+      if (accessDenied(err)) {
+        const status = (err as { status?: number })?.status;
+        if (status === 404) {
+          onChangeTarget({
+            ...targetSelection,
+            staleReason:
+              "Target content is no longer available. Clear or reselect it before generating.",
+            latestRevision: null,
+            latestScenePresent: false,
+          });
+          return;
+        }
+        onAccessDenied();
+        return;
+      }
+      setError(
+        "Could not confirm latest target revision right now. Please try again.",
+      );
+    } finally {
+      setVerifying(false);
+    }
+  }
+
   return (
     <div
       className={styles.pickerBox}
@@ -687,6 +842,7 @@ export function TargetContentScenePicker({
         <label htmlFor={contentSelectId}>
           Target content (optional)
           <select
+            ref={contentSelectRef}
             id={contentSelectId}
             value={targetSelection?.contentId ?? ""}
             onChange={(e) => {
@@ -712,7 +868,8 @@ export function TargetContentScenePicker({
             <option value="">Save to asset library</option>
             {pinTargetOption && (
               <option value={pinTargetOption.contentId}>
-                {pinTargetOption.title} (pinned rev {pinTargetOption.revision})
+                {pinTargetOption.title} (pinned rev {pinTargetOption.revision},
+                not on current page)
               </option>
             )}
             {eligibleContent.map((c) => (
@@ -789,7 +946,10 @@ export function TargetContentScenePicker({
             type="button"
             className="button secondary"
             disabled={disabled}
-            onClick={() => onChangeTarget(null)}
+            onClick={() => {
+              onChangeTarget(null);
+              contentSelectRef.current?.focus();
+            }}
           >
             Clear target
           </button>
@@ -797,8 +957,27 @@ export function TargetContentScenePicker({
       )}
 
       {targetSelection?.staleReason && (
-        <div className="alert error" role="alert">
-          {targetSelection.staleReason}
+        <div className={styles.alertRow}>
+          <div className="alert error" role="alert">
+            {targetSelection.staleReason}
+          </div>
+          {targetSelection.latestRevision &&
+            targetSelection.latestScenePresent && (
+              <div className={styles.actions}>
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={disabled || verifying}
+                  onClick={() =>
+                    void confirmLatestRevision(targetSelection.latestRevision!)
+                  }
+                >
+                  {verifying
+                    ? "Confirming…"
+                    : `Confirm revision ${targetSelection.latestRevision}`}
+                </button>
+              </div>
+            )}
         </div>
       )}
 

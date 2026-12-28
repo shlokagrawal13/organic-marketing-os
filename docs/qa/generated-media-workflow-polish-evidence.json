@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "taskId": "generated-media-workflow-polish",
+  "baseSha": "143ed2b81618ddd79e18ee9299c41dfe801ca357",
+  "stackedOnPr": 91,
+  "recordedAtUtc": "2026-12-28T01:36:00.000Z",
+  "scope": {
+    "summary": "Completes seven confirmed Generated Media workflow usability and accessibility improvements stacked cleanly on PR #91 without altering backend APIs, schemas, migrations, workers, or global styles.",
+    "changedFiles": [
+      "apps/web/app/generated-media-picker-helpers.ts",
+      "apps/web/app/generated-media-history.module.css",
+      "apps/web/app/generated-media-source-picker.tsx",
+      "apps/web/app/generated-media-panel.tsx",
+      "tests/generated-media-workflow-polish.test.ts",
+      "tests/ui/generated-media-workflow-polish.spec.ts",
+      "docs/qa/generated-media-workflow-polish-evidence.json"
+    ],
+    "improvements": [
+      "Explicit 'Confirm revision X' button outside role=alert on stale target alerts when non-archived revision bump preserves the selected scene; re-reads fresh GET /content/:id before updating and reports honestly if bumped again.",
+      "Focus restoration on ReferenceImagePicker Up/Down/Remove (to moved control, neighboring Remove, or search input when emptied) and TargetContentScenePicker Clear target (to Target content select).",
+      "Moved historyError recovery buttons (Reload first page / Retry older page / Retry history) outside role=alert using historyStyles.alertRow.",
+      "Added visible preserved-idempotency-key status notice with read-only 'Check saved generations' button after uncertain POST /media-generations errors (never auto-replays).",
+      "Added per-job 'Attaching…' and 'Canceling…' labels while action lock is active.",
+      "Added safe 'Reuse prompt in form' button on FAILED/CANCELED jobs only, resetting target, reference images, rights, and cost checkboxes and focusing prompt without auto-submitting.",
+      "Added clear off-page selection indicators for reference images and pinned content targets plus 320px multilingual reflow coverage."
+    ]
+  },
+  "localVerification": {
+    "host": "Windows (Node v22.22.2, npm 10.9.7, PGlite, Redis 5, S3Proxy 4.1.1, Chrome)",
+    "status": "passed",
+    "unitTests": "11/11 passed (generated-media-history.test.ts 4/4, generated-media-source-picker.test.ts 5/5, generated-media-workflow-polish.test.ts 2/2)",
+    "playwrightTests": [
+      "generated-media-workflow-polish.spec.ts: 1/1 passed (confirm revision + concurrent bump, Up/Down/Remove/Clear focus restoration, off-page indicator, historyError buttons outside alert, uncertain requestKey notice + read-only check + key reuse, per-job Attaching…/Canceling…, safe prompt reuse, 320px multilingual reflow)",
+      "generated-media-source-picker.spec.ts: 2/2 passed",
+      "generated-media-history.spec.ts: 1/1 passed",
+      "media-analytics-access.spec.ts: 6/6 passed",
+      "workspace-switch-media-social.spec.ts: 12/12 passed"
+    ],
+    "buildsAndTypecheck": "npm run build:api, npx tsc -p apps/web/tsconfig.json --noEmit, next build apps/web (via isolated runner), prettier --check, git diff --check: all passed",
+    "verifyUpgrade": "passed (29 migrations, archiveBytes 5069640, sha256 6174b78ffaa897d590959d909a2bc41c078c967819df9d17c0fbd36f67bcd987)",
+    "audits": "npm audit --omit=dev: 0 vulnerabilities; npm audit: 0 vulnerabilities"
+  },
+  "knownDisclosures": [
+    "All checks use isolated synthetic fixtures; no live provider quality, pricing, or production billing is certified."
+  ]
+}
