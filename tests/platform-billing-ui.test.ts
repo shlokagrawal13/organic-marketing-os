@@ -80,10 +80,52 @@ test("platform billing rejects wrong scope, malformed amounts and unrelated curs
   const raw = {
     readOnly: true,
     view: "invoices",
+    appliedFilters: {
+      organizationId,
+      status: "PAID",
+      startDate: "2024-01-01T00:00:00.000Z",
+      endDate: "2024-01-31T23:59:59.999Z",
+      take: 20,
+    },
     nextCursor: null,
     items: [row],
   };
   const read = (data: unknown) => readBillingPage("invoices", filters, data);
+  const empty = { ...raw, items: [] };
+  for (const change of [
+    { organizationId: randomUUID() },
+    { status: "OTHER" },
+    { startDate: undefined },
+    { endDate: row.periodEnd },
+    { take: 10 },
+    { cursor: randomUUID() },
+  ])
+    assert.throws(() =>
+      read({ ...empty, appliedFilters: { ...raw.appliedFilters, ...change } }),
+    );
+  assert.deepEqual(read(empty), empty);
+  const cursor = randomUUID();
+  const later = { ...raw, appliedFilters: { ...raw.appliedFilters, cursor } };
+  assert.deepEqual(readBillingPage("invoices", filters, later, cursor), later);
+  assert.throws(() =>
+    readBillingPage("invoices", filters, later, randomUUID()),
+  );
+  const subs = {
+    ...empty,
+    view: "subscriptions",
+    appliedFilters: { take: 20 },
+  };
+  assert.deepEqual(
+    readBillingPage("subscriptions", billingDefaults, subs),
+    subs,
+  );
+  assert.throws(() =>
+    readBillingPage(
+      "subscriptions",
+      { ...billingDefaults, organizationId },
+      subs,
+    ),
+  );
   assert.deepEqual(
     read({
       ...raw,

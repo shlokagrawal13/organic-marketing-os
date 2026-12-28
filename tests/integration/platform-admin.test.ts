@@ -1367,6 +1367,11 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   const invoicePath = "invoices?organizationId=" + orgPage3.id;
   const subscriptions = await billingGet(subPath + "&status=ACTIVE");
   assert.equal(subscriptions.status, 200);
+  assert.deepEqual(subscriptions.json.appliedFilters, {
+    organizationId: orgPage3.id,
+    status: "ACTIVE",
+    take: 20,
+  });
   assert.equal(subscriptions.cacheControl, "private, no-store");
   assert.equal(
     subscriptions.json.items[0].plan.name,
@@ -1387,6 +1392,17 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   const cursor = first.json.nextCursor;
   assert.equal(cursor, first.json.items.at(-1).id);
   const second = await billingGet(paid + "&cursor=" + cursor);
+  assert.deepEqual(first.json.appliedFilters, {
+    organizationId: orgPage3.id,
+    take: 20,
+    status: "PAID",
+    startDate: "2025-02-03T00:00:00.000Z",
+    endDate: "2025-02-03T23:59:59.999Z",
+  });
+  assert.deepEqual(second.json.appliedFilters, {
+    ...first.json.appliedFilters,
+    cursor,
+  });
   assert.equal(second.json.nextCursor, null);
   const invoices = [...first.json.items, ...second.json.items];
   assert.deepEqual(

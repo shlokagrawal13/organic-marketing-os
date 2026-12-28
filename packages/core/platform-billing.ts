@@ -18,20 +18,25 @@ export function billingState(view: BillingView, raw: string) {
   return billingStates[view].find((s) => s === raw.toUpperCase()) ?? "OTHER";
 }
 
+function billingFilters(view: BillingView) {
+  return {
+    organizationId: z.uuid().optional(),
+    status: z.enum([...billingStates[view], "OTHER"]).optional(),
+    startDate: z.iso.datetime().optional(),
+    endDate: z.iso.datetime().optional(),
+    cursor: z.uuid().optional(),
+  };
+}
 export function billingQuery(view: BillingView) {
   return z
     .strictObject({
-      organizationId: z.uuid().optional(),
-      status: z.enum([...billingStates[view], "OTHER"]).optional(),
-      startDate: z.iso.datetime().optional(),
-      endDate: z.iso.datetime().optional(),
+      ...billingFilters(view),
       take: z
         .string()
         .regex(/^[1-9][0-9]?$/)
         .transform(Number)
         .pipe(z.int().max(50))
         .default(20),
-      cursor: z.uuid().optional(),
     })
     .refine(
       (q) =>
@@ -68,6 +73,10 @@ function page<V extends BillingView, S extends z.ZodRawShape>(
 ) {
   return z.object({
     view: z.literal(view),
+    appliedFilters: z.strictObject({
+      ...billingFilters(view),
+      take: z.int().min(1).max(50),
+    }),
     readOnly: z.literal(true),
     nextCursor: z.uuid().nullable(),
     items: z

@@ -579,3 +579,7 @@ Platform pages keep Retry and Previous page outside the error announcement. Retr
 ## Billing event history
 
 Webhook attempt pages return the requested event ID and cursor when supplied. Invoice lookups keep the invoice ID as their filter. The client checks the response against the request even when no attempts are listed. A mismatch offers a read-only retry and cannot trigger webhook processing.
+
+## Invoice and subscription filters
+
+Both lists return appliedFilters with the validated workspace, dates, status, page size and cursor when supplied. The browser checks all fields before showing records or empty states. The API validates the cursor and reads rows in the same read-only snapshot for each request. Pages fetched separately may reflect changes between requests.

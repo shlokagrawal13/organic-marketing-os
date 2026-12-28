@@ -1,3 +1,9 @@
+## ADMIN-BILLING-LISTS - 2026-12-28
+
+Admin billing reads cursor ownership and rows from one snapshot. Invoice and subscription pages verify workspace, dates, status, cursor and page size before displaying records or empty results.
+
+Production builds, 18 focused tests, 1 HTTP test, 40 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin-billing-lists-evidence.json. ADMIN-BILLING-TIMELINE at ec289037 passed all 41 steps of #784 with a paired receipt. Check the admin-billing-lists receipt. Review Growth #90 and #93 and the generated media stack #89, #91 and #92 against Antigravity handoff and current ownership. Leave #69 untouched. Check platform payment failure lists independently. Live providers, devices, deployment and full acceptance remain open.
+
 ## ADMIN-BILLING-TIMELINE - 2026-12-28
 
 Admin billing checks the requested event and pagination cursor before displaying webhook attempts. A mismatched empty response offers a keyboard-accessible retry without replaying any billing event.
@@ -1637,7 +1643,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-BILLING-TIMELINE | awaiting_exact_ci | Admin | Billing timeline scope | Check exact CI | docs/qa/admin-billing-timeline-evidence.json |
+| ADMIN-BILLING-LISTS | awaiting_exact_ci | Admin | Billing list filters | Check exact CI | docs/qa/admin-billing-lists-evidence.json |
+| ADMIN-BILLING-TIMELINE | completed_published_exact_ci_verified_package_receipt_paired | Admin | Billing timeline scope | Closed by #784 | docs/qa/admin-billing-timeline-evidence.json |
 | ADMIN-PAGE-RETRY | completed_published_exact_ci_verified_package_receipt_paired | Admin | Keyboard recovery on paged reads | Closed by #783 | docs/qa/admin-page-retry-evidence.json |
 | ADMIN-CREDIT-LISTS | completed_published_exact_ci_verified_package_receipt_paired | Admin | Credit list summaries | Closed by #782 | docs/qa/admin-credit-lists-evidence.json |
 | ADMIN-CREDIT-DETAIL | completed_published_exact_ci_verified_package_receipt_paired | Admin | Credit reservation detail | Closed by #775 | docs/qa/admin-credit-detail-evidence.json |

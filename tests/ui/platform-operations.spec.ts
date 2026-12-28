@@ -879,7 +879,20 @@ suite(
       await expect(main).not.toContainText(secret);
       await button(page, "Retry").click();
       await expect(records).toContainText("Amount paid unknown");
+      await page.route(
+        "**/api/platform/billing/invoices?**",
+        async (route) => {
+          const response = await route.fetch();
+          const json = await response.json();
+          json.appliedFilters.organizationId = randomUUID();
+          await route.fulfill({ response, json });
+        },
+        { times: 1 },
+      );
       await status.selectOption("OPEN");
+      await expect(main.getByRole("alert")).toContainText("Could not load");
+      await expect(main.getByText("No matching invoices.")).toHaveCount(0);
+      await button(page, "Retry").press("Enter");
       await expect(main.getByText("No matching invoices.")).toBeVisible();
       await db.user.update({
         where: { id: platformId },

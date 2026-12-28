@@ -1,0 +1,93 @@
+{
+  "regression": "The original reader accepted an empty page for a different workspace. Tests cover empty responses, mismatched status, dates, cursor and page size, plus successful retry.",
+  "schemaVersion": 1,
+  "taskId": "ADMIN-BILLING-LISTS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "ec28903714f6a29dd0b39c3dfc1c6f7f7ca7506b",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-billing.ts",
+    "apps/web/app/platform-billing-model.ts",
+    "apps/web/app/platform-billing.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin-billing-lists-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-billing.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-billing-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/admin-billing-lists-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-billing-lists-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-billing-lists-final-ci-receipt.json",
+  "title": "Verify invoice and subscription pages against applied filters",
+  "scope": "Admin billing reads cursor ownership and rows from one snapshot. Invoice and subscription pages verify workspace, dates, status, cursor and page size before displaying records or empty results.",
+  "recordedLocalDate": "2026-12-28",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 18,
+    "httpPassed": 1,
+    "browserPassed": 40,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 40
+      }
+    ],
+    "httpSpecs": [
+      "platform-admin.test.ts"
+    ],
+    "unit": [
+      "platform-billing-ui.test.ts",
+      "platform-admin.test.ts",
+      "platform-credit-review-ui.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the admin-billing-lists receipt. Review Growth #90 and #93 and the generated media stack #89, #91 and #92 against Antigravity handoff and current ownership. Leave #69 untouched. Check platform payment failure lists independently.",
+  "prior": [
+    {
+      "taskId": "ADMIN-BILLING-TIMELINE",
+      "commit": "ec28903714f6a29dd0b39c3dfc1c6f7f7ca7506b",
+      "tree": "823ebf12f6ae4e7bc8f2448518e3c10449e49ed1",
+      "runId": 52213922238,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52213922238",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 882,
+        "http": 153,
+        "browser": 343,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-billing-timeline-final-ci-receipt.json",
+      "sourcePackageSha256": "584a7cb12cc292e9a0dd80253b6969f9b787331ee6962103c2476ff424cf695f"
+    }
+  ]
+}

@@ -404,72 +404,79 @@ ORDER BY seq DESC LIMIT ${take + (cursor ? 2 : 1)}
     const query = parse(billingQuery(view), raw);
     const { cursor, take } = query;
     const filters = scope(view, query);
-    // Resolve the anchor inside the requested record type and active filters.
-    // Use the immutable sort tuple for paging even if the row later disappears.
-    const lookup = {
-      where: { ...filters, id: cursor },
-      select: { createdAt: true, id: true },
-    };
-    const anchor = cursor
-      ? view === "subscriptions"
-        ? await this.db.billingSubscription.findFirst(lookup)
-        : await this.db.billingInvoice.findFirst(lookup)
-      : null;
-    if (cursor && !anchor)
-      throw new BadRequestException(
-        "Billing cursor no longer matches these filters.",
-      );
-    const where = anchor
-      ? {
-          ...filters,
-          OR: [
-            { createdAt: { lt: anchor.createdAt } },
-            { createdAt: anchor.createdAt, id: { lt: anchor.id } },
-          ],
-        }
-      : filters;
-    const options = { where, orderBy, take: take + 1 };
-    // No provider identifiers, URLs, event payloads or free-text errors.
-    const rows =
-      view === "subscriptions"
-        ? await this.db.billingSubscription.findMany({
-            ...options,
-            select: {
-              ...commonFields,
-              plan: { select: { name: true } },
-              currentPeriodStart: true,
-              currentPeriodEnd: true,
-              cancelAtPeriodEnd: true,
-            },
-          })
-        : await this.db.billingInvoice.findMany({
-            ...options,
-            select: {
-              ...commonFields,
-              periodStart: true,
-              periodEnd: true,
-              amountDue: true,
-              amountPaid: true,
-              currency: true,
-              creditsGranted: true,
-            },
-          });
-    return {
-      view,
-      readOnly: true,
-      nextCursor: rows.length > take ? rows[take - 1].id : null,
-      items: rows.slice(0, take).map((row) => ({
-        ...row,
-        status: billingState(view, row.status),
-        ...("currency" in row
+    return this.db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+        // Resolve the anchor inside the requested record type and active filters.
+        // Use the immutable sort tuple for paging even if the row later disappears.
+        const lookup = {
+          where: { ...filters, id: cursor },
+          select: { createdAt: true, id: true },
+        };
+        const anchor = cursor
+          ? view === "subscriptions"
+            ? await tx.billingSubscription.findFirst(lookup)
+            : await tx.billingInvoice.findFirst(lookup)
+          : null;
+        if (cursor && !anchor)
+          throw new BadRequestException(
+            "Billing cursor no longer matches these filters.",
+          );
+        const where = anchor
           ? {
-              currency:
-                row.currency && /^[a-z]{3}$/i.test(row.currency)
-                  ? row.currency.toUpperCase()
-                  : null,
+              ...filters,
+              OR: [
+                { createdAt: { lt: anchor.createdAt } },
+                { createdAt: anchor.createdAt, id: { lt: anchor.id } },
+              ],
             }
-          : {}),
-      })),
-    };
+          : filters;
+        const options = { where, orderBy, take: take + 1 };
+        // No provider identifiers, URLs, event payloads or free-text errors.
+        const rows =
+          view === "subscriptions"
+            ? await tx.billingSubscription.findMany({
+                ...options,
+                select: {
+                  ...commonFields,
+                  plan: { select: { name: true } },
+                  currentPeriodStart: true,
+                  currentPeriodEnd: true,
+                  cancelAtPeriodEnd: true,
+                },
+              })
+            : await tx.billingInvoice.findMany({
+                ...options,
+                select: {
+                  ...commonFields,
+                  periodStart: true,
+                  periodEnd: true,
+                  amountDue: true,
+                  amountPaid: true,
+                  currency: true,
+                  creditsGranted: true,
+                },
+              });
+        return {
+          view,
+          appliedFilters: query,
+          readOnly: true,
+          nextCursor: rows.length > take ? rows[take - 1].id : null,
+          items: rows.slice(0, take).map((row) => ({
+            ...row,
+            status: billingState(view, row.status),
+            ...("currency" in row
+              ? {
+                  currency:
+                    row.currency && /^[a-z]{3}$/i.test(row.currency)
+                      ? row.currency.toUpperCase()
+                      : null,
+                }
+              : {}),
+          })),
+        };
+      },
+      { isolationLevel: "RepeatableRead" },
+    );
   }
 }

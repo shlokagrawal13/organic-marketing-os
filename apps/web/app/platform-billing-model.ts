@@ -45,11 +45,21 @@ export function readBillingPage(
   view: BillingView,
   filters: BillingFilters,
   raw: unknown,
+  cursor?: string,
 ) {
   const result = billingPage.parse(raw);
+  const applied = result.appliedFilters;
   const org = filters.organizationId.trim();
   if (
     result.view !== view ||
+    applied.take !== 20 ||
+    applied.cursor !== cursor ||
+    applied.organizationId !== (org || undefined) ||
+    applied.status !== (filters.status || undefined) ||
+    applied.startDate !==
+      (filters.start ? filters.start + "T00:00:00.000Z" : undefined) ||
+    applied.endDate !==
+      (filters.end ? filters.end + "T23:59:59.999Z" : undefined) ||
     result.items.length > 20 ||
     new Set(result.items.map((row) => row.id)).size !== result.items.length ||
     result.items.some(

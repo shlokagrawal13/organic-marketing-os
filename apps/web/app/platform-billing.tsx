@@ -155,7 +155,10 @@ export function PlatformBilling({
           onDenied={onDenied}
           delay={filters.organizationId ? 200 : 0}
           parse={(raw, cursors) =>
-            checkedBillingPage(readBillingPage(view, filters, raw), cursors)
+            checkedBillingPage(
+              readBillingPage(view, filters, raw, cursors.at(-1)),
+              cursors,
+            )
           }
         >
           {(result, paging) => (
