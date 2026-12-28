@@ -52,6 +52,8 @@ export interface MediaPickerTargetSelection {
   sceneId: string;
   sceneLabel: string;
   staleReason: string | null;
+  latestRevision?: number | null;
+  latestScenePresent?: boolean;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -379,9 +381,22 @@ export function reconcileTargetSelection(
     !Number.isInteger(item.revision) ||
     item.revision !== selection.revision
   ) {
+    const scenes = Array.isArray(item.scenes) ? item.scenes : [];
+    const latestRevision =
+      typeof item.revision === "number" &&
+      Number.isInteger(item.revision) &&
+      item.revision >= 1
+        ? item.revision
+        : null;
+    const latestScenePresent =
+      Boolean(latestRevision) &&
+      (!selection.sceneId ||
+        scenes.some((s) => isPlainObject(s) && s.id === selection.sceneId));
     return {
       ...selection,
       staleReason: `Target content updated to revision ${String(item.revision ?? "unknown")} (was revision ${selection.revision}). Reselect the target scene to confirm the latest revision.`,
+      latestRevision,
+      latestScenePresent,
     };
   }
   const scenes = Array.isArray(item.scenes) ? item.scenes : [];
@@ -393,12 +408,16 @@ export function reconcileTargetSelection(
       ...selection,
       staleReason:
         "The selected scene was removed from this draft. Reselect a current scene or clear the target.",
+      latestRevision: null,
+      latestScenePresent: false,
     };
   }
   return {
     ...selection,
     title: typeof item.title === "string" ? item.title : selection.title,
     staleReason: null,
+    latestRevision: null,
+    latestScenePresent: false,
   };
 }
 
@@ -483,11 +502,26 @@ export function reconcileTargetAfterSelfAttach(params: {
     !Number.isInteger(item.revision) ||
     item.revision !== attachResult.revision
   ) {
+    const scenes = Array.isArray(item.scenes) ? item.scenes : [];
+    const latestRevision =
+      typeof item.revision === "number" &&
+      Number.isInteger(item.revision) &&
+      item.revision >= 1
+        ? item.revision
+        : null;
+    const latestScenePresent =
+      Boolean(latestRevision) &&
+      (!currentSelection.sceneId ||
+        scenes.some(
+          (s) => isPlainObject(s) && s.id === currentSelection.sceneId,
+        ));
     return {
       updated: false,
       selection: {
         ...currentSelection,
         staleReason: `Target content updated to revision ${String(item.revision ?? "unknown")} (was revision ${currentSelection.revision}). Reselect the target scene to confirm the latest revision.`,
+        latestRevision,
+        latestScenePresent,
       },
     };
   }
@@ -502,6 +536,8 @@ export function reconcileTargetAfterSelfAttach(params: {
         ...currentSelection,
         staleReason:
           "The selected scene was removed from this draft. Reselect a current scene or clear the target.",
+        latestRevision: null,
+        latestScenePresent: false,
       },
     };
   }
@@ -514,8 +550,25 @@ export function reconcileTargetAfterSelfAttach(params: {
         typeof item.title === "string" ? item.title : currentSelection.title,
       revision: item.revision,
       staleReason: null,
+      latestRevision: null,
+      latestScenePresent: false,
     },
   };
+}
+
+export function extractReusablePromptJob(
+  job: unknown,
+): { kind: "image" | "video" | "voice"; prompt: string } | null {
+  if (!isPlainObject(job)) return null;
+  if (job.state !== "FAILED" && job.state !== "CANCELED") return null;
+  if (!isPlainObject(job.request)) return null;
+  const kind = job.request.kind;
+  if (kind !== "image" && kind !== "video" && kind !== "voice") return null;
+  const prompt = job.request.prompt;
+  if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 4000) {
+    return null;
+  }
+  return { kind, prompt };
 }
 
 export function formatPickerBytes(bytes: number): string {
