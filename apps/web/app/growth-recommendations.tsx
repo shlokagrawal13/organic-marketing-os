@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { api as request } from "./api-client";
 import { createWriteTracker } from "./workspace-switch-guards";
+import { toSafeGrowthError } from "./growth-recovery-helpers";
 import styles from "./growth-workspace.module.css";
 import GrowthRecommendationEvidence from "./growth-recommendation-evidence";
 import {
@@ -71,6 +72,8 @@ export default function GrowthRecommendationsPanel({
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
+  const [cursorExpired, setCursorExpired] = useState(false);
+  const [failedCursor, setFailedCursor] = useState<string | null>(null);
   const [separationNotice, setSeparationNotice] = useState(
     GROWTH_RECOMMENDATION_SEPARATION_NOTICE,
   );
@@ -84,6 +87,7 @@ export default function GrowthRecommendationsPanel({
   );
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [actionUncertain, setActionUncertain] = useState(false);
   const [actionNotice, setActionNotice] = useState("");
 
   // Per-recommendation review inputs keyed by recId
@@ -99,6 +103,7 @@ export default function GrowthRecommendationsPanel({
   const abortRef = useRef<AbortController | null>(null);
   const genRef = useRef(0);
   const scopeRef = useRef("");
+  const loadedScopeRef = useRef("");
   const submitLockRef = useRef(false);
   const loadingMoreRef = useRef(false);
   const evidenceToggleRefs = useRef<Record<string, HTMLButtonElement | null>>(
@@ -133,6 +138,8 @@ export default function GrowthRecommendationsPanel({
         abortRef.current = controller;
         setLoading(true);
         setError("");
+        setCursorExpired(false);
+        setFailedCursor(null);
         try {
           const [recRes, obsRes] = await Promise.all([
             api(
@@ -149,9 +156,11 @@ export default function GrowthRecommendationsPanel({
             ) as Promise<GrowthObservationListResponse>,
           ]);
           if (gen !== genRef.current || scopeRef.current !== scope) return;
+          loadedScopeRef.current = scope;
           setRecommendations(recRes.items);
           setHasMore(Boolean(recRes.hasMore));
           setNextCursor(recRes.nextCursor ?? null);
+          setFailedCursor(null);
           if (recRes.separationNotice) {
             setSeparationNotice(recRes.separationNotice);
           }
@@ -160,16 +169,25 @@ export default function GrowthRecommendationsPanel({
         } catch (err) {
           if (isAbortError(err)) return;
           if (gen !== genRef.current || scopeRef.current !== scope) return;
-          setError((err as Error).message);
-          setRecommendations([]);
+          setError(toSafeGrowthError(err, "recommendations").message);
+          setFailedCursor(null);
+          if (loadedScopeRef.current !== scope) {
+            setRecommendations([]);
+            setHasMore(false);
+            setNextCursor(null);
+          }
         } finally {
-          if (gen === genRef.current) setLoading(false);
+          if (gen === genRef.current && scopeRef.current === scope) {
+            setLoading(false);
+          }
         }
       } else {
         if (loadingMoreRef.current) return;
         loadingMoreRef.current = true;
         setLoadingMore(true);
         setError("");
+        setCursorExpired(false);
+        setFailedCursor(null);
         try {
           const recRes = (await api(
             `${base}/growth/experiments/${experiment.id}/recommendations?cursor=${encodeURIComponent(cursor)}&take=${DEFAULT_GROWTH_TAKE}`,
@@ -178,19 +196,32 @@ export default function GrowthRecommendationsPanel({
             AbortSignal.timeout(15000),
           )) as GrowthRecommendationListResponse;
           if (gen !== genRef.current || scopeRef.current !== scope) return;
+          loadedScopeRef.current = scope;
           setRecommendations((curr) => {
             const seen = new Set(curr.map((r) => r.id));
             return [...curr, ...recRes.items.filter((r) => !seen.has(r.id))];
           });
           setHasMore(Boolean(recRes.hasMore));
           setNextCursor(recRes.nextCursor ?? null);
+          setFailedCursor(null);
         } catch (err) {
           if (isAbortError(err)) return;
           if (gen !== genRef.current || scopeRef.current !== scope) return;
-          setError((err as Error).message);
+          const safe = toSafeGrowthError(err, "recommendationsMore");
+          if (safe.expiredCursor) {
+            setCursorExpired(true);
+            setFailedCursor(null);
+            setHasMore(false);
+            setNextCursor(null);
+          } else {
+            setFailedCursor(cursor);
+          }
+          setError(safe.message);
         } finally {
           loadingMoreRef.current = false;
-          if (gen === genRef.current) setLoadingMore(false);
+          if (gen === genRef.current && scopeRef.current === scope) {
+            setLoadingMore(false);
+          }
         }
       }
     },
@@ -200,18 +231,22 @@ export default function GrowthRecommendationsPanel({
   useEffect(() => {
     submitLockRef.current = false;
     loadingMoreRef.current = false;
+    loadedScopeRef.current = "";
     setRecommendations([]);
     setObservations([]);
     setObservationsHasMore(false);
     setHasMore(false);
     setNextCursor(null);
     setError("");
+    setCursorExpired(false);
+    setFailedCursor(null);
     setDraft(createInitialRecommendationDraft());
     setReviewNotes({});
     setOverrideValues({});
     setBrandConfirmations({});
     setOpenEvidenceRecId(null);
     setActionError("");
+    setActionUncertain(false);
     setActionNotice("");
     void loadData();
     return () => {
@@ -253,6 +288,7 @@ export default function GrowthRecommendationsPanel({
     const releaseWrite = writeTrackerRef.current!.begin();
     setSubmitting(true);
     setActionError("");
+    setActionUncertain(false);
     setActionNotice("");
     try {
       const requiresBrand =
@@ -283,13 +319,11 @@ export default function GrowthRecommendationsPanel({
       await onRecommendationChanged();
     } catch (err) {
       if (scopeRef.current !== expectedScope) return;
-      if ((err as any)?.status === 409) {
-        setActionError(
-          "Recommendation changed elsewhere. Latest revision has been reloaded.",
-        );
+      const safe = toSafeGrowthError(err, "recommendationPropose");
+      setActionError(safe.message);
+      setActionUncertain(safe.uncertainWrite);
+      if (safe.conflict) {
         await loadData();
-      } else {
-        setActionError((err as Error).message);
       }
     } finally {
       submitLockRef.current = false;
@@ -336,6 +370,7 @@ export default function GrowthRecommendationsPanel({
     const releaseReviewWrite = writeTrackerRef.current!.begin();
     setSubmitting(true);
     setActionError("");
+    setActionUncertain(false);
     setActionNotice("");
     try {
       const updated = (await api(
@@ -363,13 +398,11 @@ export default function GrowthRecommendationsPanel({
       await onRecommendationChanged();
     } catch (err) {
       if (scopeRef.current !== expectedScope) return;
-      if ((err as any)?.status === 409) {
-        setActionError(
-          "Recommendation changed elsewhere. Latest revision has been reloaded.",
-        );
+      const safe = toSafeGrowthError(err, "recommendationReview");
+      setActionError(safe.message);
+      setActionUncertain(safe.uncertainWrite);
+      if (safe.conflict) {
         await loadData();
-      } else {
-        setActionError((err as Error).message);
       }
     } finally {
       submitLockRef.current = false;
@@ -391,8 +424,26 @@ export default function GrowthRecommendationsPanel({
       </p>
 
       {actionError && (
-        <div className="alert error" role="alert">
-          <span>{actionError}</span>
+        <div className={styles.alertRow}>
+          <div className="alert error" role="alert">
+            <span>{actionError}</span>
+          </div>
+          {actionUncertain && (
+            <div className={styles.actionsGroup}>
+              <button
+                type="button"
+                className="button secondary"
+                disabled={loading}
+                onClick={() => {
+                  setActionUncertain(false);
+                  setActionError("");
+                  void loadData(null);
+                }}
+              >
+                Refresh recommendations
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -569,9 +620,10 @@ export default function GrowthRecommendationsPanel({
             <button
               type="button"
               className="button secondary"
-              onClick={() => void loadData()}
+              disabled={loading || loadingMore}
+              onClick={() => void loadData(cursorExpired ? null : failedCursor)}
             >
-              Retry
+              {cursorExpired ? "Reload first page" : "Retry"}
             </button>
           </div>
         </div>

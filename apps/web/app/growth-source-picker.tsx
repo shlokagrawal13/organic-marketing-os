@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { api as request } from "./api-client";
+import { toSafeGrowthError } from "./growth-recovery-helpers";
 import styles from "./growth-workspace.module.css";
 import {
   DEFAULT_GROWTH_TAKE,
@@ -51,6 +52,7 @@ export default function GrowthSourcePicker({
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [cursorExpired, setCursorExpired] = useState(false);
+  const [failedCursor, setFailedCursor] = useState<string | null>(null);
   const [kindClearedNotice, setKindClearedNotice] = useState("");
 
   const kindId = useId();
@@ -61,6 +63,7 @@ export default function GrowthSourcePicker({
   const abortRef = useRef<AbortController | null>(null);
   const genRef = useRef(0);
   const scopeRef = useRef("");
+  const loadedScopeRef = useRef("");
   const loadingMoreLockRef = useRef(false);
   const listRef = useRef<HTMLUListElement | null>(null);
   const loadMoreBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -76,6 +79,7 @@ export default function GrowthSourcePicker({
         setLoadingMore(true);
         setError("");
         setCursorExpired(false);
+        setFailedCursor(null);
       } else {
         scopeRef.current = scope;
         abortRef.current?.abort();
@@ -86,6 +90,7 @@ export default function GrowthSourcePicker({
         setLoadingMore(false);
         setError("");
         setCursorExpired(false);
+        setFailedCursor(null);
       }
 
       const gen = cursor ? genRef.current : ++genRef.current;
@@ -124,8 +129,10 @@ export default function GrowthSourcePicker({
         } else {
           setItems(parsed.items);
         }
+        loadedScopeRef.current = scope;
         setHasMore(parsed.hasMore);
         setNextCursor(parsed.nextCursor);
+        setFailedCursor(null);
 
         if (cursor && opts?.focusFirstNew && !parsed.hasMore) {
           requestAnimationFrame(() => {
@@ -138,18 +145,19 @@ export default function GrowthSourcePicker({
       } catch (err) {
         if (isAbortError(err)) return;
         if (gen !== genRef.current || scopeRef.current !== scope) return;
-        if (cursor && isExpiredCursorError(err)) {
+        const safe = toSafeGrowthError(err, cursor ? "sourcesMore" : "sources");
+        if (cursor && (safe.expiredCursor || isExpiredCursorError(err))) {
           setCursorExpired(true);
+          setFailedCursor(null);
           setNextCursor(null);
           setHasMore(false);
           setError(
             "Pagination cursor expired or changed. Reload from the first page to continue browsing eligible sources.",
           );
         } else {
-          setError(
-            (err as Error).message || "Unable to load internal sources.",
-          );
-          if (!cursor) {
+          setError(safe.message);
+          setFailedCursor(cursor ?? null);
+          if (!cursor && loadedScopeRef.current !== scope) {
             setItems([]);
             setHasMore(false);
             setNextCursor(null);
@@ -158,8 +166,10 @@ export default function GrowthSourcePicker({
       } finally {
         if (cursor) {
           loadingMoreLockRef.current = false;
-          if (gen === genRef.current) setLoadingMore(false);
-        } else if (gen === genRef.current) {
+          if (gen === genRef.current && scopeRef.current === scope) {
+            setLoadingMore(false);
+          }
+        } else if (gen === genRef.current && scopeRef.current === scope) {
           setLoading(false);
         }
       }
@@ -171,6 +181,7 @@ export default function GrowthSourcePicker({
   useEffect(() => {
     abortRef.current?.abort();
     genRef.current += 1;
+    loadedScopeRef.current = "";
     loadingMoreLockRef.current = false;
     setSearchInput("");
     setAppliedQ("");
@@ -179,6 +190,7 @@ export default function GrowthSourcePicker({
     setNextCursor(null);
     setError("");
     setCursorExpired(false);
+    setFailedCursor(null);
     setKindClearedNotice("");
   }, [base, experimentId]);
 
@@ -349,8 +361,10 @@ export default function GrowthSourcePicker({
             <button
               type="button"
               className="button secondary"
-              disabled={disabled || loading}
-              onClick={() => void loadSources(cursorExpired ? null : null)}
+              disabled={disabled || loading || loadingMore}
+              onClick={() =>
+                void loadSources(cursorExpired ? null : failedCursor)
+              }
             >
               {cursorExpired ? "Reload first page" : "Retry source search"}
             </button>

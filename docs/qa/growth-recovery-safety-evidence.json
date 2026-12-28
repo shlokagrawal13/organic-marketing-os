@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "taskId": "growth-recovery-safety",
+  "baseSha": "362799611b0cd46945e2a31598875b2ee7e39cbf",
+  "recordedAtUtc": "2026-12-28T00:09:00.000Z",
+  "scope": {
+    "summary": "Eliminates raw server error message leaks across all Growth UI surfaces, preserves drafts and loaded rows on transient failures, fixes failed-cursor retries, guards duplicate Experiment save/transition submits synchronously, and provides read-only reconciliation after uncertain writes without auto-replay.",
+    "changedFiles": [
+      "apps/web/app/growth-recovery-helpers.ts",
+      "apps/web/app/growth-helpers.ts",
+      "apps/web/app/growth-workspace.tsx",
+      "apps/web/app/growth-observations.tsx",
+      "apps/web/app/growth-comparison.tsx",
+      "apps/web/app/growth-source-picker.tsx",
+      "apps/web/app/growth-audit-history.tsx",
+      "apps/web/app/growth-recommendations.tsx",
+      "apps/web/app/growth-recommendation-evidence.tsx",
+      "tests/growth-recovery-safety.test.ts",
+      "tests/ui/growth-recovery-safety.spec.ts",
+      "tests/ui/growth-evidence-review.spec.ts",
+      "docs/qa/growth-recovery-safety-evidence.json"
+    ],
+    "excludedBoundaries": [
+      "No backend (apps/api/src/growth*.ts, packages/core/growth.ts), shared api-client.ts, protected-snapshot.ts, workspace-switch-guards.ts, schema, migration, lockfile, workflow, global CSS, or shared shell edits.",
+      "apps/api/src/growth-export.ts has no frontend download button in apps/web/app/growth-*.tsx; backend export remains untouched."
+    ]
+  },
+  "updatedExistingAssertions": [
+    {
+      "file": "tests/ui/growth-evidence-review.spec.ts",
+      "change": "Replaced two assertions expecting raw 503 error.message passthrough ('Temporary source outage' and 'Temporary history outage') with assertions verifying fixed safe messages AND confirming the raw server messages are absent (strictly stronger privacy contract)."
+    }
+  ],
+  "redBaselineBeforeFix": {
+    "command": "tests/ui/growth-recovery-safety.spec.ts on untouched 36279961",
+    "result": "0/1 passed (RAW_GROWTH_SENTINEL_LIST_SECRET rendered in DOM; Expected: 0, Received: 1)"
+  },
+  "localVerification": {
+    "host": "Windows (Node v22.22.2, npm 10.9.7, PGlite, Redis 5, S3Proxy 4.1.1, Chrome)",
+    "unitAndPgliteTests": "20/20 passed (growth-recovery-safety, growth-ui, growth, growth-evidence-review)",
+    "playwrightTests": [
+      "growth-recovery-safety.spec.ts: 1/1 passed (all raw sentinels suppressed across list, detail, save, history, observations GET/POST, source picker, comparison, evidence, review; drafts & loaded rows preserved; read-only reconciliation without replay)",
+      "growth.spec.ts: passed",
+      "growth-evidence-review.spec.ts: passed (updated 2 raw outage assertions to fixed safe messages)",
+      "workspace-finder.spec.ts: 11/11 passed",
+      "Total across 2 runs: 21/21 passed"
+    ],
+    "httpIntegrationTests": "Verified separately via run-worktree-media-http.mjs (results recorded in PR description and CI)."
+  },
+  "knownDisclosures": [
+    "No frontend download button invokes apps/api/src/growth-export.ts; download error sanitization applies only when a UI download control is added.",
+    "All tests use isolated synthetic fixtures; external platform analytics ingestion remains pending."
+  ]
+}

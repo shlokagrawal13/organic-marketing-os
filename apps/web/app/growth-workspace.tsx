@@ -13,6 +13,7 @@ import { FlaskConical, Plus, RefreshCw, ShieldAlert } from "lucide-react";
 import { accessDenied } from "./protected-snapshot";
 import { api as request } from "./api-client";
 import { createWriteTracker } from "./workspace-switch-guards";
+import { toSafeGrowthError } from "./growth-recovery-helpers";
 import styles from "./growth-workspace.module.css";
 import GrowthObservationsPanel from "./growth-observations";
 import GrowthComparisonPanel from "./growth-comparison";
@@ -116,6 +117,8 @@ function GrowthView({
   const [loadingList, setLoadingList] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [listError, setListError] = useState("");
+  const [listCursorExpired, setListCursorExpired] = useState(false);
+  const [failedListCursor, setFailedListCursor] = useState<string | null>(null);
   const [externalNotice, setExternalNotice] = useState(
     EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
   );
@@ -139,6 +142,7 @@ function GrowthView({
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [actionUncertain, setActionUncertain] = useState(false);
   const [actionNotice, setActionNotice] = useState("");
   const [transitionNote, setTransitionNote] = useState("");
 
@@ -152,6 +156,11 @@ function GrowthView({
   const controlRadioGroupName = useId();
 
   const activeScopeRef = useRef("");
+  const loadedListScopeRef = useRef("");
+  const selectedExperimentIdRef = useRef<string | null>(null);
+  selectedExperimentIdRef.current = selectedExperiment?.id ?? null;
+  const submitLockRef = useRef(false);
+  const optionsGenRef = useRef(0);
   const modeRef = useRef<"VIEW_OR_EDIT" | "CREATE">("VIEW_OR_EDIT");
   modeRef.current = mode;
   const listAbortRef = useRef<AbortController | null>(null);
@@ -213,6 +222,7 @@ function GrowthView({
 
   const loadWorkspaceOptions = useCallback(async () => {
     if (!readable) return;
+    const gen = ++optionsGenRef.current;
     try {
       const [campaignRes, contentRes] = await Promise.all([
         api(
@@ -228,6 +238,7 @@ function GrowthView({
           AbortSignal.timeout(10000),
         ).catch(() => ({ items: [] })),
       ]);
+      if (gen !== optionsGenRef.current) return;
       const campList = Array.isArray(campaignRes)
         ? campaignRes
         : Array.isArray(campaignRes?.items)
@@ -266,6 +277,8 @@ function GrowthView({
         listAbortRef.current = controller;
         setLoadingList(true);
         setListError("");
+        setListCursorExpired(false);
+        setFailedListCursor(null);
         try {
           const qs = buildGrowthListQueryString({
             status: statusFilter || undefined,
@@ -284,9 +297,11 @@ function GrowthView({
           ) {
             return;
           }
+          loadedListScopeRef.current = scope;
           setItems(res.items);
           setHasMore(Boolean(res.hasMore));
           setNextCursor(res.nextCursor ?? null);
+          setFailedListCursor(null);
           if (res.externalAnalyticsNotice) {
             setExternalNotice(res.externalAnalyticsNotice);
           }
@@ -303,19 +318,32 @@ function GrowthView({
           });
         } catch (error) {
           if (isAbortError(error)) return;
-          if (generation !== listGenRef.current) return;
-          setListError((error as Error).message);
-          setItems([]);
-          setHasMore(false);
-          setNextCursor(null);
+          if (
+            generation !== listGenRef.current ||
+            activeScopeRef.current !== scope
+          ) {
+            return;
+          }
+          setListError(toSafeGrowthError(error, "list").message);
+          setFailedListCursor(null);
+          if (loadedListScopeRef.current !== scope) {
+            setItems([]);
+            setHasMore(false);
+            setNextCursor(null);
+          }
         } finally {
-          if (generation === listGenRef.current) {
+          if (
+            generation === listGenRef.current &&
+            activeScopeRef.current === scope
+          ) {
             setLoadingList(false);
           }
         }
       } else {
         setLoadingMore(true);
         setListError("");
+        setListCursorExpired(false);
+        setFailedListCursor(null);
         try {
           const qs = buildGrowthListQueryString({
             status: statusFilter || undefined,
@@ -335,17 +363,39 @@ function GrowthView({
           ) {
             return;
           }
+          loadedListScopeRef.current = scope;
           setItems((current) => {
             const seen = new Set(current.map((e) => e.id));
             return [...current, ...res.items.filter((e) => !seen.has(e.id))];
           });
           setHasMore(Boolean(res.hasMore));
           setNextCursor(res.nextCursor ?? null);
+          setFailedListCursor(null);
         } catch (error) {
           if (isAbortError(error)) return;
-          setListError((error as Error).message);
+          if (
+            generation !== listGenRef.current ||
+            activeScopeRef.current !== scope
+          ) {
+            return;
+          }
+          const safe = toSafeGrowthError(error, "listMore");
+          if (safe.expiredCursor) {
+            setListCursorExpired(true);
+            setFailedListCursor(null);
+            setHasMore(false);
+            setNextCursor(null);
+          } else {
+            setFailedListCursor(cursor);
+          }
+          setListError(safe.message);
         } finally {
-          setLoadingMore(false);
+          if (
+            generation === listGenRef.current &&
+            activeScopeRef.current === scope
+          ) {
+            setLoadingMore(false);
+          }
         }
       }
     },
@@ -373,14 +423,17 @@ function GrowthView({
         setHistoryRefreshKey((n) => n + 1);
         setDraft(experimentToDraft(res.experiment));
         setDirty(false);
+        setActionUncertain(false);
         if (res.externalAnalyticsNotice) {
           setExternalNotice(res.externalAnalyticsNotice);
         }
       } catch (error) {
         if (isAbortError(error)) return;
         if (generation !== detailGenRef.current) return;
-        setDetailError((error as Error).message);
-        setSelectedExperiment(null);
+        setDetailError(toSafeGrowthError(error, "detail").message);
+        if (selectedExperimentIdRef.current !== id) {
+          setSelectedExperiment(null);
+        }
       } finally {
         if (generation === detailGenRef.current) {
           setLoadingDetail(false);
@@ -391,13 +444,20 @@ function GrowthView({
   );
 
   useEffect(() => {
+    loadedListScopeRef.current = "";
+    submitLockRef.current = false;
     setItems([]);
     setSelectedExperiment(null);
     setSelectedId(initialExperimentId ?? null);
     setMode("VIEW_OR_EDIT");
     setDetailTab("SETUP");
     setDirty(false);
+    setListError("");
+    setListCursorExpired(false);
+    setFailedListCursor(null);
+    setDetailError("");
     setActionError("");
+    setActionUncertain(false);
     setActionNotice("");
     if (readable) {
       void loadWorkspaceOptions();
@@ -558,16 +618,18 @@ function GrowthView({
 
   async function handleSave(e: FormEvent) {
     e.preventDefault();
-    if (!editable || saving) return;
+    if (!editable || saving || submitLockRef.current) return;
     const validationError = validateExperimentDraft(draft);
     if (validationError) {
       setActionError(validationError);
       return;
     }
 
+    submitLockRef.current = true;
     const releaseWrite = writeTrackerRef.current!.begin();
     setSaving(true);
     setActionError("");
+    setActionUncertain(false);
     setActionNotice("");
     try {
       const payload = buildExperimentPayloadFromDraft(draft);
@@ -609,25 +671,25 @@ function GrowthView({
         await loadExperimentDetail(updated.id);
       }
     } catch (error) {
-      const status = (error as any)?.status;
-      if (status === 409) {
-        setActionError(
-          "This experiment changed elsewhere. Reload the latest revision before saving again.",
-        );
-      } else {
-        setActionError((error as Error).message);
-      }
+      const safe = toSafeGrowthError(error, "save");
+      setActionError(safe.message);
+      setActionUncertain(safe.uncertainWrite);
     } finally {
+      submitLockRef.current = false;
       releaseWrite();
       setSaving(false);
     }
   }
 
   async function handleTransition(nextStatus: GrowthExperimentStatus) {
-    if (!selectedExperiment || !approvable || saving) return;
+    if (!selectedExperiment || !approvable || saving || submitLockRef.current) {
+      return;
+    }
+    submitLockRef.current = true;
     const releaseWrite = writeTrackerRef.current!.begin();
     setSaving(true);
     setActionError("");
+    setActionUncertain(false);
     setActionNotice("");
     try {
       const updated = (await api(
@@ -651,8 +713,11 @@ function GrowthView({
       await loadExperiments();
       await loadExperimentDetail(updated.id);
     } catch (error) {
-      setActionError((error as Error).message);
+      const safe = toSafeGrowthError(error, "transition");
+      setActionError(safe.message);
+      setActionUncertain(safe.uncertainWrite);
     } finally {
+      submitLockRef.current = false;
       releaseWrite();
       setSaving(false);
     }
@@ -749,15 +814,24 @@ function GrowthView({
       </div>
 
       {listError && (
-        <div className="alert error" role="alert">
-          <span>{listError}</span>
-          <button
-            type="button"
-            className="button secondary"
-            onClick={() => void loadExperiments()}
-          >
-            Retry
-          </button>
+        <div className={styles.alertRow}>
+          <div className="alert error" role="alert">
+            <span>{listError}</span>
+          </div>
+          <div className={styles.actionsGroup}>
+            <button
+              type="button"
+              className="button secondary"
+              disabled={loadingList || loadingMore}
+              onClick={() =>
+                void loadExperiments(
+                  listCursorExpired ? null : failedListCursor,
+                )
+              }
+            >
+              {listCursorExpired ? "Reload first page" : "Retry"}
+            </button>
+          </div>
         </div>
       )}
 
@@ -875,21 +949,44 @@ function GrowthView({
           </div>
 
           {actionError && (
-            <div className="alert error" role="alert">
-              <ShieldAlert size={16} aria-hidden="true" />
-              <span>{actionError}</span>
-              {mode === "VIEW_OR_EDIT" && selectedId && (
-                <button
-                  type="button"
-                  className="button secondary"
-                  onClick={() => {
-                    setActionError("");
-                    void loadExperimentDetail(selectedId);
-                  }}
-                >
-                  Reload latest
-                </button>
-              )}
+            <div className={styles.alertRow}>
+              <div className="alert error" role="alert">
+                <ShieldAlert size={16} aria-hidden="true" />
+                <span>{actionError}</span>
+              </div>
+              {mode === "VIEW_OR_EDIT" && selectedId ? (
+                <div className={styles.actionsGroup}>
+                  <button
+                    type="button"
+                    className="button secondary"
+                    disabled={loadingDetail}
+                    onClick={() => {
+                      setActionError("");
+                      setActionUncertain(false);
+                      void loadExperimentDetail(selectedId);
+                    }}
+                  >
+                    {actionUncertain
+                      ? "Refresh latest status"
+                      : "Reload latest"}
+                  </button>
+                </div>
+              ) : actionUncertain ? (
+                <div className={styles.actionsGroup}>
+                  <button
+                    type="button"
+                    className="button secondary"
+                    disabled={loadingList}
+                    onClick={() => {
+                      setActionError("");
+                      setActionUncertain(false);
+                      void loadExperiments(null);
+                    }}
+                  >
+                    Refresh latest status
+                  </button>
+                </div>
+              ) : null}
             </div>
           )}
 
@@ -900,16 +997,21 @@ function GrowthView({
           )}
 
           {detailError && mode === "VIEW_OR_EDIT" && (
-            <div className="alert error" role="alert">
-              <span>{detailError}</span>
+            <div className={styles.alertRow}>
+              <div className="alert error" role="alert">
+                <span>{detailError}</span>
+              </div>
               {selectedId && (
-                <button
-                  type="button"
-                  className="button secondary"
-                  onClick={() => void loadExperimentDetail(selectedId)}
-                >
-                  Reload detail
-                </button>
+                <div className={styles.actionsGroup}>
+                  <button
+                    type="button"
+                    className="button secondary"
+                    disabled={loadingDetail}
+                    onClick={() => void loadExperimentDetail(selectedId)}
+                  >
+                    Reload detail
+                  </button>
+                </div>
               )}
             </div>
           )}

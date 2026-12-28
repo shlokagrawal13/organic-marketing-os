@@ -1,3 +1,4 @@
+import { GrowthClientError } from "./growth-recovery-helpers";
 import {
   ALLOWED_EXPERIMENT_TRANSITIONS,
   DEFAULT_GROWTH_TAKE,
@@ -637,10 +638,10 @@ export function parseGrowthInternalSourceSearchResponse(
   },
 ): GrowthInternalSourceSearchResponse {
   if (!raw || typeof raw !== "object") {
-    throw new Error("Unexpected internal source response format.");
+    throw new GrowthClientError("Unexpected internal source response format.");
   }
   if (findForbiddenGrowthFields(raw).length > 0) {
-    throw new Error(
+    throw new GrowthClientError(
       "Internal source response was blocked because it contained restricted fields.",
     );
   }
@@ -651,27 +652,31 @@ export function parseGrowthInternalSourceSearchResponse(
       obj.organizationId.toLowerCase() !==
         expected.organizationId.toLowerCase())
   ) {
-    throw new Error("Internal source response did not match this workspace.");
+    throw new GrowthClientError(
+      "Internal source response did not match this workspace.",
+    );
   }
   if (obj.kind !== expected.kind) {
-    throw new Error(
+    throw new GrowthClientError(
       "Internal source response did not match the selected source type.",
     );
   }
   const expectedNormalizedQ = expected.q.trim();
   if (typeof obj.q !== "string" || obj.q !== expectedNormalizedQ) {
-    throw new Error(
+    throw new GrowthClientError(
       "Internal source response did not match the applied search filter.",
     );
   }
   if (!Array.isArray(obj.items)) {
-    throw new Error("Internal source list was missing from the response.");
+    throw new GrowthClientError(
+      "Internal source list was missing from the response.",
+    );
   }
   const items: GrowthInternalSourceItem[] = [];
   const seenRefs = new Set<string>();
   for (const entry of obj.items) {
     if (!entry || typeof entry !== "object") {
-      throw new Error("Internal source entry was malformed.");
+      throw new GrowthClientError("Internal source entry was malformed.");
     }
     const row = entry as Record<string, unknown>;
     if (
@@ -688,7 +693,9 @@ export function parseGrowthInternalSourceSearchResponse(
       typeof row.status !== "string" ||
       !row.status.trim()
     ) {
-      throw new Error("Internal source entry failed contract validation.");
+      throw new GrowthClientError(
+        "Internal source entry failed contract validation.",
+      );
     }
     if (
       row.completedAt !== null &&
@@ -696,7 +703,9 @@ export function parseGrowthInternalSourceSearchResponse(
       (typeof row.completedAt !== "string" ||
         !Number.isFinite(Date.parse(row.completedAt)))
     ) {
-      throw new Error("Internal source completion timestamp was invalid.");
+      throw new GrowthClientError(
+        "Internal source completion timestamp was invalid.",
+      );
     }
     if (
       row.updatedAt !== null &&
@@ -704,7 +713,9 @@ export function parseGrowthInternalSourceSearchResponse(
       (typeof row.updatedAt !== "string" ||
         !Number.isFinite(Date.parse(row.updatedAt)))
     ) {
-      throw new Error("Internal source update timestamp was invalid.");
+      throw new GrowthClientError(
+        "Internal source update timestamp was invalid.",
+      );
     }
     const canonicalRef = `${expected.kind}:${row.entityId.toLowerCase()}`;
     if (seenRefs.has(canonicalRef)) continue;
@@ -727,7 +738,9 @@ export function parseGrowthInternalSourceSearchResponse(
       ? obj.nextCursor
       : null;
   if (hasMore && !nextCursor) {
-    throw new Error("Internal source pagination cursor was missing.");
+    throw new GrowthClientError(
+      "Internal source pagination cursor was missing.",
+    );
   }
   return {
     organizationId:
@@ -1101,10 +1114,10 @@ export function parseGrowthHistoryResponse(
   },
 ): GrowthHistoryResponse {
   if (!raw || typeof raw !== "object") {
-    throw new Error("Unexpected audit history response format.");
+    throw new GrowthClientError("Unexpected audit history response format.");
   }
   if (findForbiddenGrowthFields(raw).length > 0) {
-    throw new Error(
+    throw new GrowthClientError(
       "Audit history response was blocked because it contained restricted fields.",
     );
   }
@@ -1115,13 +1128,17 @@ export function parseGrowthHistoryResponse(
       obj.organizationId.toLowerCase() !==
         expected.organizationId.toLowerCase())
   ) {
-    throw new Error("Audit history response did not match this workspace.");
+    throw new GrowthClientError(
+      "Audit history response did not match this workspace.",
+    );
   }
   if (
     typeof obj.experimentId !== "string" ||
     obj.experimentId.toLowerCase() !== expected.experimentId.toLowerCase()
   ) {
-    throw new Error("Audit history response did not match this experiment.");
+    throw new GrowthClientError(
+      "Audit history response did not match this experiment.",
+    );
   }
   const af = obj.appliedFilters as Record<string, unknown> | undefined;
   if (
@@ -1131,22 +1148,24 @@ export function parseGrowthHistoryResponse(
     (af.from ?? null) !== expected.from ||
     (af.to ?? null) !== expected.to
   ) {
-    throw new Error(
+    throw new GrowthClientError(
       "Audit history response did not match the applied filters.",
     );
   }
   if (!Array.isArray(obj.items)) {
-    throw new Error("Audit history entries were missing from the response.");
+    throw new GrowthClientError(
+      "Audit history entries were missing from the response.",
+    );
   }
   const seen = new Set<string>();
   const items: SafeGrowthAuditEntry[] = [];
   for (const rawEntry of obj.items) {
     if (!rawEntry || typeof rawEntry !== "object") {
-      throw new Error("Audit history entry was malformed.");
+      throw new GrowthClientError("Audit history entry was malformed.");
     }
     const row = rawEntry as Record<string, unknown>;
     if ("actorId" in row || "detail" in row) {
-      throw new Error(
+      throw new GrowthClientError(
         "Audit history entry unexpectedly exposed raw actor or detail fields.",
       );
     }
@@ -1162,7 +1181,9 @@ export function parseGrowthHistoryResponse(
       typeof row.metadata !== "object" ||
       Array.isArray(row.metadata)
     ) {
-      throw new Error("Audit history entry failed contract validation.");
+      throw new GrowthClientError(
+        "Audit history entry failed contract validation.",
+      );
     }
     const idLower = row.id.toLowerCase();
     if (seen.has(idLower)) continue;
@@ -1181,7 +1202,7 @@ export function parseGrowthHistoryResponse(
       ? obj.nextCursor
       : null;
   if (hasMore && !nextCursor) {
-    throw new Error("Audit history pagination cursor was missing.");
+    throw new GrowthClientError("Audit history pagination cursor was missing.");
   }
   return {
     organizationId:
@@ -1288,10 +1309,12 @@ export function parseGrowthRecommendationEvidenceResponse(
   },
 ): GrowthRecommendationEvidenceResponse {
   if (!raw || typeof raw !== "object") {
-    throw new Error("Unexpected recommendation evidence response format.");
+    throw new GrowthClientError(
+      "Unexpected recommendation evidence response format.",
+    );
   }
   if (findForbiddenGrowthFields(raw).length > 0) {
-    throw new Error(
+    throw new GrowthClientError(
       "Recommendation evidence response was blocked because it contained restricted fields.",
     );
   }
@@ -1302,7 +1325,7 @@ export function parseGrowthRecommendationEvidenceResponse(
       obj.organizationId.toLowerCase() !==
         expected.organizationId.toLowerCase())
   ) {
-    throw new Error(
+    throw new GrowthClientError(
       "Recommendation evidence response did not match this workspace.",
     );
   }
@@ -1310,7 +1333,7 @@ export function parseGrowthRecommendationEvidenceResponse(
     typeof obj.experimentId !== "string" ||
     obj.experimentId.toLowerCase() !== expected.experimentId.toLowerCase()
   ) {
-    throw new Error(
+    throw new GrowthClientError(
       "Recommendation evidence response did not match this experiment.",
     );
   }
@@ -1319,12 +1342,12 @@ export function parseGrowthRecommendationEvidenceResponse(
     obj.recommendationId.toLowerCase() !==
       expected.recommendationId.toLowerCase()
   ) {
-    throw new Error(
+    throw new GrowthClientError(
       "Recommendation evidence response did not match this recommendation.",
     );
   }
   if (obj.relationshipType !== "EXPERIMENT_AND_OBSERVATION_ID_LINKS") {
-    throw new Error(
+    throw new GrowthClientError(
       "Recommendation evidence relationship descriptor was invalid.",
     );
   }
@@ -1335,7 +1358,7 @@ export function parseGrowthRecommendationEvidenceResponse(
     decision.appliedToBrandBrain !== false ||
     decision.appliedToPromptsOrPublishing !== false
   ) {
-    throw new Error(
+    throw new GrowthClientError(
       "Recommendation governance boundary flags failed validation.",
     );
   }
@@ -1347,7 +1370,7 @@ export function parseGrowthRecommendationEvidenceResponse(
     !obj.comparison ||
     typeof obj.comparison !== "object"
   ) {
-    throw new Error(
+    throw new GrowthClientError(
       "Recommendation evidence payload was missing required sections.",
     );
   }

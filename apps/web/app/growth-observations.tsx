@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { api as request } from "./api-client";
 import { createWriteTracker } from "./workspace-switch-guards";
+import { toSafeGrowthError } from "./growth-recovery-helpers";
 import styles from "./growth-workspace.module.css";
 import GrowthSourcePicker from "./growth-source-picker";
 import {
@@ -63,6 +64,8 @@ export default function GrowthObservationsPanel({
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
+  const [cursorExpired, setCursorExpired] = useState(false);
+  const [failedCursor, setFailedCursor] = useState<string | null>(null);
 
   const [selectedSourceKind, setSelectedSourceKind] =
     useState<InternalSourceKind>("publication_attempt");
@@ -72,6 +75,7 @@ export default function GrowthObservationsPanel({
   );
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [submitUncertain, setSubmitUncertain] = useState(false);
   const [submitNotice, setSubmitNotice] = useState("");
 
   const variantFilterId = useId();
@@ -79,6 +83,7 @@ export default function GrowthObservationsPanel({
   const abortRef = useRef<AbortController | null>(null);
   const genRef = useRef(0);
   const scopeRef = useRef("");
+  const loadedScopeRef = useRef("");
   const submitLockRef = useRef(false);
   const loadingMoreRef = useRef(false);
   const writePendingCbRef = useRef(onWritePendingChange);
@@ -110,6 +115,8 @@ export default function GrowthObservationsPanel({
         abortRef.current = controller;
         setLoading(true);
         setError("");
+        setCursorExpired(false);
+        setFailedCursor(null);
         try {
           const qs = buildGrowthObservationsQueryString({
             variantId: variantFilter || undefined,
@@ -123,26 +130,35 @@ export default function GrowthObservationsPanel({
             controller.signal,
           )) as GrowthObservationListResponse;
           if (gen !== genRef.current || scopeRef.current !== scope) return;
+          loadedScopeRef.current = scope;
           setItems(res.items);
           setSummary(res.summary);
           setHasMore(Boolean(res.hasMore));
           setNextCursor(res.nextCursor ?? null);
+          setFailedCursor(null);
         } catch (err) {
           if (isAbortError(err)) return;
-          if (gen !== genRef.current) return;
-          setError((err as Error).message);
-          setItems([]);
-          setSummary(null);
-          setHasMore(false);
-          setNextCursor(null);
+          if (gen !== genRef.current || scopeRef.current !== scope) return;
+          setError(toSafeGrowthError(err, "observations").message);
+          setFailedCursor(null);
+          if (loadedScopeRef.current !== scope) {
+            setItems([]);
+            setSummary(null);
+            setHasMore(false);
+            setNextCursor(null);
+          }
         } finally {
-          if (gen === genRef.current) setLoading(false);
+          if (gen === genRef.current && scopeRef.current === scope) {
+            setLoading(false);
+          }
         }
       } else {
         if (loadingMoreRef.current) return;
         loadingMoreRef.current = true;
         setLoadingMore(true);
         setError("");
+        setCursorExpired(false);
+        setFailedCursor(null);
         try {
           const qs = buildGrowthObservationsQueryString({
             variantId: variantFilter || undefined,
@@ -157,6 +173,7 @@ export default function GrowthObservationsPanel({
             AbortSignal.timeout(15000),
           )) as GrowthObservationListResponse;
           if (gen !== genRef.current || scopeRef.current !== scope) return;
+          loadedScopeRef.current = scope;
           setItems((curr) => {
             const seen = new Set(curr.map((o) => o.id));
             return [...curr, ...res.items.filter((o) => !seen.has(o.id))];
@@ -164,13 +181,25 @@ export default function GrowthObservationsPanel({
           setSummary(res.summary);
           setHasMore(Boolean(res.hasMore));
           setNextCursor(res.nextCursor ?? null);
+          setFailedCursor(null);
         } catch (err) {
           if (isAbortError(err)) return;
           if (gen !== genRef.current || scopeRef.current !== scope) return;
-          setError((err as Error).message);
+          const safe = toSafeGrowthError(err, "observationsMore");
+          if (safe.expiredCursor) {
+            setCursorExpired(true);
+            setFailedCursor(null);
+            setHasMore(false);
+            setNextCursor(null);
+          } else {
+            setFailedCursor(cursor);
+          }
+          setError(safe.message);
         } finally {
           loadingMoreRef.current = false;
-          if (gen === genRef.current) setLoadingMore(false);
+          if (gen === genRef.current && scopeRef.current === scope) {
+            setLoadingMore(false);
+          }
         }
       }
     },
@@ -180,15 +209,19 @@ export default function GrowthObservationsPanel({
   useEffect(() => {
     loadingMoreRef.current = false;
     submitLockRef.current = false;
+    loadedScopeRef.current = "";
     setItems([]);
     setSummary(null);
     setHasMore(false);
     setNextCursor(null);
     setError("");
+    setCursorExpired(false);
+    setFailedCursor(null);
     setSelectedSourceKind("publication_attempt");
     setSelectedSourceLabel("");
     setDraft(createInitialObservationDraft(experiment));
     setSubmitError("");
+    setSubmitUncertain(false);
     setSubmitNotice("");
   }, [base, experiment.id]);
 
@@ -230,6 +263,7 @@ export default function GrowthObservationsPanel({
     const releaseWrite = writeTrackerRef.current!.begin();
     setSubmitting(true);
     setSubmitError("");
+    setSubmitUncertain(false);
     setSubmitNotice("");
     try {
       const payload = buildObservationPayloadFromDraft(draft, experiment);
@@ -260,7 +294,9 @@ export default function GrowthObservationsPanel({
       await onObservationRecorded();
     } catch (err) {
       if (`${base}|${experiment.id}` === expectedScope) {
-        setSubmitError((err as Error).message);
+        const safe = toSafeGrowthError(err, "observationSubmit");
+        setSubmitError(safe.message);
+        setSubmitUncertain(safe.uncertainWrite);
       }
     } finally {
       submitLockRef.current = false;
@@ -336,8 +372,26 @@ export default function GrowthObservationsPanel({
         ) : (
           <form onSubmit={handleSubmit} className={styles.formGrid} noValidate>
             {submitError && (
-              <div className={`alert error ${styles.fullSpan}`} role="alert">
-                <span>{submitError}</span>
+              <div className={`${styles.alertRow} ${styles.fullSpan}`}>
+                <div className="alert error" role="alert">
+                  <span>{submitError}</span>
+                </div>
+                {submitUncertain && (
+                  <div className={styles.actionsGroup}>
+                    <button
+                      type="button"
+                      className="button secondary"
+                      disabled={loading}
+                      onClick={() => {
+                        setSubmitUncertain(false);
+                        setSubmitError("");
+                        void loadObservations(null);
+                      }}
+                    >
+                      Refresh observations
+                    </button>
+                  </div>
+                )}
               </div>
             )}
             {submitNotice && (
@@ -613,9 +667,12 @@ export default function GrowthObservationsPanel({
             <button
               type="button"
               className="button secondary"
-              onClick={() => void loadObservations()}
+              disabled={loading || loadingMore}
+              onClick={() =>
+                void loadObservations(cursorExpired ? null : failedCursor)
+              }
             >
-              Retry
+              {cursorExpired ? "Reload first page" : "Retry"}
             </button>
           </div>
         </div>

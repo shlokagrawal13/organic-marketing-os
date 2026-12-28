@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { api as request } from "./api-client";
+import { toSafeGrowthError } from "./growth-recovery-helpers";
 import styles from "./growth-workspace.module.css";
 import {
   computeChartBarPercent,
@@ -37,12 +38,14 @@ export default function GrowthComparisonPanel({
   const abortRef = useRef<AbortController | null>(null);
   const genRef = useRef(0);
   const scopeRef = useRef("");
+  const loadedScopeRef = useRef("");
 
   useEffect(() => {
+    loadedScopeRef.current = "";
     setComparison(null);
     setError("");
     setSelectedMetric(experiment.primaryMetric);
-  }, [experiment.id, experiment.primaryMetric]);
+  }, [base, experiment.id, experiment.primaryMetric]);
 
   const loadComparison = useCallback(async () => {
     const scope = `${base}|${experiment.id}|${selectedMetric}`;
@@ -63,14 +66,19 @@ export default function GrowthComparisonPanel({
         controller.signal,
       )) as GrowthComparisonApiResponse;
       if (gen !== genRef.current || scopeRef.current !== scope) return;
+      loadedScopeRef.current = scope;
       setComparison(res.comparison);
     } catch (err) {
       if (isAbortError(err)) return;
-      if (gen !== genRef.current) return;
-      setError((err as Error).message);
-      setComparison(null);
+      if (gen !== genRef.current || scopeRef.current !== scope) return;
+      setError(toSafeGrowthError(err, "comparison").message);
+      if (loadedScopeRef.current !== scope) {
+        setComparison(null);
+      }
     } finally {
-      if (gen === genRef.current) setLoading(false);
+      if (gen === genRef.current && scopeRef.current === scope) {
+        setLoading(false);
+      }
     }
   }, [api, base, experiment.id, selectedMetric]);
 
@@ -133,15 +141,19 @@ export default function GrowthComparisonPanel({
       </div>
 
       {error && (
-        <div className="alert error" role="alert">
-          <span>{error}</span>
-          <button
-            type="button"
-            className="button secondary"
-            onClick={() => void loadComparison()}
-          >
-            Retry
-          </button>
+        <div className={styles.alertRow}>
+          <div className="alert error" role="alert">
+            <span>{error}</span>
+          </div>
+          <div className={styles.actionsGroup}>
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => void loadComparison()}
+            >
+              Retry
+            </button>
+          </div>
         </div>
       )}
 
