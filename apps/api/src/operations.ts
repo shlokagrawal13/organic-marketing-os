@@ -35,6 +35,11 @@ import {
 } from "../../../packages/core/ai";
 import { evaluateYoutubeLiveReadiness } from "../../../packages/core/youtube-live-readiness";
 import { WebhooksController, WebhooksService } from "./webhooks";
+import {
+  getRetentionReviewHistory,
+  getRetentionReviewStatus,
+  streamRetentionReviewReport,
+} from "./retention-review";
 
 const legalHoldEnableSchema = z.object({
   reason: z.string().min(3).max(500),
@@ -660,6 +665,32 @@ export class OperationsController {
     @Query("dryRun") dryRunQuery?: string,
   ) {
     return this.pruneRecords(req, dryRunQuery === "true");
+  }
+
+  // Read-only retention review status, bounded history and verified NDJSON report.
+  @Get("retention-review/status")
+  async retentionReviewStatus(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return getRetentionReviewStatus(this.db, req.organizationId, query);
+  }
+
+  @Get("retention-review/history")
+  async retentionReviewHistory(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return getRetentionReviewHistory(this.db, req.organizationId, query);
+  }
+
+  @Get("retention-review/report")
+  async retentionReviewReport(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+    @Res() res: Response,
+  ) {
+    return streamRetentionReviewReport(this.db, req.organizationId, query, res);
   }
 
   // Distinct route prevents older servers from treating preview requests as writes.

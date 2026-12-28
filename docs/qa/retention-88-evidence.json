@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "pr": {
+    "number": 88,
+    "head": "9086a851b7fec62f335ca2e61b68b25e1804736f",
+    "testedBase": "c5422597edb7601b6a6db72419fdb1ecc8178618",
+    "testedMerge": "9ec7e2251f7735382abeee24a1e9b159adec572a",
+    "pushRun": 52189208567,
+    "prRun": 52189212363,
+    "stepsVerified": 82
+  },
+  "regression": "The original read issued two archived candidate queries. The integration test now asserts exact summed bytes for 100 and 103 rows. Unit coverage checks a single query and unsafe totals.",
+  "taskId": "RETENTION-88",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "62190ef31c5aeaec91c896da71a84ecf90ec8813",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/operations.ts",
+    "apps/api/src/retention-review.ts",
+    "apps/web/app/operations-governance-panel.tsx",
+    "apps/web/app/retention-review-helpers.ts",
+    "apps/web/app/retention-review-panel.tsx",
+    "apps/web/app/retention-review.module.css",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/RETENTION_REVIEW.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/retention-88-evidence.json",
+    "docs/qa/retention-review-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/retention-review.ts",
+    "scripts/retention-review-report.mjs",
+    "tests/integration/retention-review.test.ts",
+    "tests/retention-review-cli.test.ts",
+    "tests/retention-review.test.ts",
+    "tests/ui/retention-review.spec.ts"
+  ],
+  "evidence": "docs/qa/retention-88-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-retention-88-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/retention-88-final-ci-receipt.json",
+  "title": "Integrate PR #88 and aggregate archived asset estimates once",
+  "scope": "Retention review adds read-only status, paged history, a verified NDJSON report and CLI. One SQL query computes batch and total archived bytes without loading names. Unsafe estimates fail instead of showing zero. Manual cleanup is unchanged. Policy approval, scheduling and private object deletion remain open.",
+  "recordedLocalDate": "2026-12-28",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 53,
+    "httpPassed": 30,
+    "browserPassed": 7,
+    "flows": [
+      {
+        "spec": "retention-review",
+        "http": 5,
+        "browser": 1
+      },
+      {
+        "spec": "operations-governance",
+        "http": 4,
+        "browser": 3
+      },
+      {
+        "spec": "operations-export",
+        "http": 21,
+        "browser": 2
+      },
+      {
+        "spec": "operations",
+        "http": 0,
+        "browser": 1
+      }
+    ],
+    "httpSpecs": [
+      "retention-review.test.ts",
+      "data-governance-cleanup-regression.test.ts",
+      "data-export.test.ts"
+    ],
+    "unit": [
+      "retention-review.test.ts",
+      "retention-review-cli.test.ts",
+      "operations-governance-ui.test.ts",
+      "data-governance.test.ts",
+      "ndjson-export-verifier.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic workspaces and archived assets. Windows permissions differ from POSIX.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the retention-88 receipt. Review Admin credit detail scope and verify handoffs before reviewing PRs #89, #90 and dependent #91. Keep #69 untouched.",
+  "prior": [
+    {
+      "taskId": "BILLING-LEDGER-SCOPE",
+      "commit": "62190ef31c5aeaec91c896da71a84ecf90ec8813",
+      "tree": "9b5b87dae2e68dac6dd4b7599c7496a2d2f7173a",
+      "runId": 52193454419,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52193454419",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 870,
+        "http": 148,
+        "browser": 341,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-ledger-scope-final-ci-receipt.json",
+      "sourcePackageSha256": "87606e6bfb36bc085089f11866262fbde09c202bf973942fe85d6cd018dadeb7"
+    }
+  ]
+}

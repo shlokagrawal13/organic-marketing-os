@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "billing-ledger-scope-20261228",
-  "savedAtUtc": "2026-12-28T00:14:12.746Z",
+  "checkpointRevision": "retention-88-20261228",
+  "savedAtUtc": "2026-12-28T00:47:49.603Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "BILLING-LEDGER-SCOPE",
+  "activeTaskId": "RETENTION-88",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "BILLING-LEDGER-SCOPE",
-  "nextAction": "Check the billing-ledger-scope receipt. Review retention PR #88 after the handoff. Keep Generated Media and Growth work separate. Review Admin credit detail scope.",
+  "nextTaskId": "RETENTION-88",
+  "nextAction": "Check the retention-88 receipt. Review Admin credit detail scope and verify handoffs before reviewing PRs #89, #90 and dependent #91. Keep #69 untouched.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,25 +91,31 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/credits.ts",
-    "apps/web/app/credit-history.ts",
-    "apps/web/app/credits-workspace.tsx",
+    "apps/api/src/operations.ts",
+    "apps/api/src/retention-review.ts",
+    "apps/web/app/operations-governance-panel.tsx",
+    "apps/web/app/retention-review-helpers.ts",
+    "apps/web/app/retention-review-panel.tsx",
+    "apps/web/app/retention-review.module.css",
     "docs/ACTIVE_HANDOFF.md",
-    "docs/BILLING.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
+    "docs/RETENTION_REVIEW.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/billing-ledger-scope-evidence.json",
+    "docs/qa/retention-88-evidence.json",
+    "docs/qa/retention-review-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/credit-history.test.ts",
-    "tests/integration/billing-history.test.ts",
-    "tests/integration/credit-reservation-pages.test.ts",
-    "tests/ui/credits.spec.ts"
+    "packages/core/retention-review.ts",
+    "scripts/retention-review-report.mjs",
+    "tests/integration/retention-review.test.ts",
+    "tests/retention-review-cli.test.ts",
+    "tests/retention-review.test.ts",
+    "tests/ui/retention-review.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6834,8 +6840,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "362799611b0cd46945e2a31598875b2ee7e39cbf",
-    "status": "BILLING_INVOICE_SCOPE_VERIFIED_BILLING_LEDGER_SCOPE_AWAITING_EXACT_CI",
+    "commit": "62190ef31c5aeaec91c896da71a84ecf90ec8813",
+    "status": "BILLING_LEDGER_SCOPE_VERIFIED_RETENTION_88_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6850,9 +6856,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for BILLING-LEDGER-SCOPE. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for RETENTION-88. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "362799611b0cd46945e2a31598875b2ee7e39cbf",
+    "lastLocalCheckpointCommit": "62190ef31c5aeaec91c896da71a84ecf90ec8813",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7159,7 +7165,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for BILLING-LEDGER-SCOPE. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for RETENTION-88. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7877,20 +7883,20 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "362799611b0cd46945e2a31598875b2ee7e39cbf",
+    "latestApplicationSourceCommit": "62190ef31c5aeaec91c896da71a84ecf90ec8813",
     "localBranch": "main",
     "publication": {
-      "taskId": "BILLING-INVOICE-SCOPE",
-      "commit": "362799611b0cd46945e2a31598875b2ee7e39cbf",
-      "tree": "c513b4e7e433f84e4f81f10d261b5b78cad52f5a",
-      "runId": 52189229734,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52189229734",
+      "taskId": "BILLING-LEDGER-SCOPE",
+      "commit": "62190ef31c5aeaec91c896da71a84ecf90ec8813",
+      "tree": "9b5b87dae2e68dac6dd4b7599c7496a2d2f7173a",
+      "runId": 52193454419,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52193454419",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 868,
+        "unit": 870,
         "http": 148,
         "browser": 341,
         "recovery": 5,
@@ -7898,21 +7904,21 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-invoice-scope-final-ci-receipt.json",
-      "sourcePackageSha256": "0222f43df81007a474495583c78b4a7e6757e3f4c2744723035a830eb6913a84"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-ledger-scope-final-ci-receipt.json",
+      "sourcePackageSha256": "87606e6bfb36bc085089f11866262fbde09c202bf973942fe85d6cd018dadeb7"
     },
     "latestPublication": {
-      "taskId": "BILLING-INVOICE-SCOPE",
-      "commit": "362799611b0cd46945e2a31598875b2ee7e39cbf",
-      "tree": "c513b4e7e433f84e4f81f10d261b5b78cad52f5a",
-      "runId": 52189229734,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52189229734",
+      "taskId": "BILLING-LEDGER-SCOPE",
+      "commit": "62190ef31c5aeaec91c896da71a84ecf90ec8813",
+      "tree": "9b5b87dae2e68dac6dd4b7599c7496a2d2f7173a",
+      "runId": 52193454419,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52193454419",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 868,
+        "unit": 870,
         "http": 148,
         "browser": 341,
         "recovery": 5,
@@ -7920,13 +7926,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-invoice-scope-final-ci-receipt.json",
-      "sourcePackageSha256": "0222f43df81007a474495583c78b4a7e6757e3f4c2744723035a830eb6913a84"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-ledger-scope-final-ci-receipt.json",
+      "sourcePackageSha256": "87606e6bfb36bc085089f11866262fbde09c202bf973942fe85d6cd018dadeb7"
     },
     "currentUploadGate": {
-      "taskId": "BILLING-LEDGER-SCOPE",
+      "taskId": "RETENTION-88",
       "status": "awaiting_exact_ci",
-      "baseCommit": "362799611b0cd46945e2a31598875b2ee7e39cbf",
+      "baseCommit": "62190ef31c5aeaec91c896da71a84ecf90ec8813",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7935,34 +7941,40 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/credits.ts",
-        "apps/web/app/credit-history.ts",
-        "apps/web/app/credits-workspace.tsx",
+        "apps/api/src/operations.ts",
+        "apps/api/src/retention-review.ts",
+        "apps/web/app/operations-governance-panel.tsx",
+        "apps/web/app/retention-review-helpers.ts",
+        "apps/web/app/retention-review-panel.tsx",
+        "apps/web/app/retention-review.module.css",
         "docs/ACTIVE_HANDOFF.md",
-        "docs/BILLING.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
+        "docs/RETENTION_REVIEW.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/billing-ledger-scope-evidence.json",
+        "docs/qa/retention-88-evidence.json",
+        "docs/qa/retention-review-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/credit-history.test.ts",
-        "tests/integration/billing-history.test.ts",
-        "tests/integration/credit-reservation-pages.test.ts",
-        "tests/ui/credits.spec.ts"
+        "packages/core/retention-review.ts",
+        "scripts/retention-review-report.mjs",
+        "tests/integration/retention-review.test.ts",
+        "tests/retention-review-cli.test.ts",
+        "tests/retention-review.test.ts",
+        "tests/ui/retention-review.spec.ts"
       ],
-      "evidence": "docs/qa/billing-ledger-scope-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-ledger-scope-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-ledger-scope-final-ci-receipt.json"
+      "evidence": "docs/qa/retention-88-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-retention-88-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/retention-88-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "BILLING-LEDGER-SCOPE",
+      "taskId": "RETENTION-88",
       "status": "awaiting_exact_ci",
-      "baseCommit": "362799611b0cd46945e2a31598875b2ee7e39cbf",
+      "baseCommit": "62190ef31c5aeaec91c896da71a84ecf90ec8813",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7971,39 +7983,52 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/credits.ts",
-        "apps/web/app/credit-history.ts",
-        "apps/web/app/credits-workspace.tsx",
+        "apps/api/src/operations.ts",
+        "apps/api/src/retention-review.ts",
+        "apps/web/app/operations-governance-panel.tsx",
+        "apps/web/app/retention-review-helpers.ts",
+        "apps/web/app/retention-review-panel.tsx",
+        "apps/web/app/retention-review.module.css",
         "docs/ACTIVE_HANDOFF.md",
-        "docs/BILLING.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
+        "docs/RETENTION_REVIEW.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/billing-ledger-scope-evidence.json",
+        "docs/qa/retention-88-evidence.json",
+        "docs/qa/retention-review-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/credit-history.test.ts",
-        "tests/integration/billing-history.test.ts",
-        "tests/integration/credit-reservation-pages.test.ts",
-        "tests/ui/credits.spec.ts"
+        "packages/core/retention-review.ts",
+        "scripts/retention-review-report.mjs",
+        "tests/integration/retention-review.test.ts",
+        "tests/retention-review-cli.test.ts",
+        "tests/retention-review.test.ts",
+        "tests/ui/retention-review.spec.ts"
       ],
-      "evidence": "docs/qa/billing-ledger-scope-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-ledger-scope-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-ledger-scope-final-ci-receipt.json"
+      "evidence": "docs/qa/retention-88-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-retention-88-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/retention-88-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "BILLING-LEDGER-SCOPE",
+      "id": "RETENTION-88",
       "state": "awaiting_exact_ci",
+      "title": "Integrate PR #88 and aggregate archived asset estimates once",
+      "nextAction": "Check the retention-88 receipt. Review Admin credit detail scope and verify handoffs before reviewing PRs #89, #90 and dependent #91. Keep #69 untouched.",
+      "currentEvidence": "docs/qa/retention-88-evidence.json"
+    },
+    {
+      "id": "BILLING-LEDGER-SCOPE",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Bind credit history and open reservations to workspace and page",
-      "nextAction": "Check the billing-ledger-scope receipt. Review retention PR #88 after the handoff. Keep Generated Media and Growth work separate. Review Admin credit detail scope.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/billing-ledger-scope-evidence.json"
     },
     {
@@ -9681,6 +9706,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-28 RETENTION-88. Retention review adds read-only status, paged history, a verified NDJSON report and CLI. One SQL query computes batch and total archived bytes without loading names. Unsafe estimates fail instead of showing zero. Manual cleanup is unchanged. Policy approval, scheduling and private object deletion remain open.",
     "2026-12-28 BILLING-LEDGER-SCOPE. Credits validates the workspace, cursor, selected reservation state, row ordering and unique IDs before rendering ledger and hold pages. Invalid pages leave verified rows available. Denial clears billing data. Ledger writes and settlement are unchanged.",
     "2026-12-28 BILLING-INVOICE-SCOPE. Workspace invoice history checks workspace IDs, continuation markers and duplicate rows before display. Unsupported links are suppressed on list and detail reads. The browser checks destinations again before showing a link. Stored invoices and credits are unchanged.",
     "2026-12-28 ADMIN-CLOSING. Admin Activity and the price CSV separate past due, unpaid, paused and trialing workspaces. Counts reconcile with active and canceled outcomes. Their combined opening price stays separate from cancellations, active changes and payments.",
@@ -10035,10 +10061,49 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/billing-ledger-scope-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/retention-88-evidence.json",
   "latestStatus": {
-    "taskId": "BILLING-LEDGER-SCOPE",
+    "taskId": "RETENTION-88",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/operations.ts",
+      "apps/api/src/retention-review.ts",
+      "apps/web/app/operations-governance-panel.tsx",
+      "apps/web/app/retention-review-helpers.ts",
+      "apps/web/app/retention-review-panel.tsx",
+      "apps/web/app/retention-review.module.css",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/RETENTION_REVIEW.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/retention-88-evidence.json",
+      "docs/qa/retention-review-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/retention-review.ts",
+      "scripts/retention-review-report.mjs",
+      "tests/integration/retention-review.test.ts",
+      "tests/retention-review-cli.test.ts",
+      "tests/retention-review.test.ts",
+      "tests/ui/retention-review.spec.ts"
+    ],
+    "nextAction": "Check the retention-88 receipt. Review Admin credit detail scope and verify handoffs before reviewing PRs #89, #90 and dependent #91. Keep #69 untouched."
+  },
+  "previousLatestStatus": {
+    "taskId": "BILLING-LEDGER-SCOPE",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10067,48 +10132,16 @@
       "tests/integration/credit-reservation-pages.test.ts",
       "tests/ui/credits.spec.ts"
     ],
-    "nextAction": "Check the billing-ledger-scope receipt. Review retention PR #88 after the handoff. Keep Generated Media and Growth work separate. Review Admin credit detail scope."
-  },
-  "previousLatestStatus": {
-    "taskId": "BILLING-INVOICE-SCOPE",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/credits.ts",
-      "apps/web/app/credits-workspace.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/BILLING.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/billing-invoice-scope-evidence.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/invoice-history.ts",
-      "tests/integration/billing-history.test.ts",
-      "tests/invoice-history.test.ts",
-      "tests/ui/credits.spec.ts"
-    ],
-    "nextAction": "Closed by #764",
-    "commit": "362799611b0cd46945e2a31598875b2ee7e39cbf",
-    "tree": "c513b4e7e433f84e4f81f10d261b5b78cad52f5a",
-    "runId": 52189229734,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52189229734",
+    "nextAction": "Closed by #769",
+    "commit": "62190ef31c5aeaec91c896da71a84ecf90ec8813",
+    "tree": "9b5b87dae2e68dac6dd4b7599c7496a2d2f7173a",
+    "runId": 52193454419,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52193454419",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 868,
+      "unit": 870,
       "http": 148,
       "browser": 341,
       "recovery": 5,
@@ -10116,12 +10149,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-invoice-scope-final-ci-receipt.json",
-    "sourcePackageSha256": "0222f43df81007a474495583c78b4a7e6757e3f4c2744723035a830eb6913a84"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-ledger-scope-final-ci-receipt.json",
+    "sourcePackageSha256": "87606e6bfb36bc085089f11866262fbde09c202bf973942fe85d6cd018dadeb7"
   },
   "activeTask": {
-    "id": "BILLING-LEDGER-SCOPE",
-    "title": "Bind credit history and open reservations to workspace and page",
+    "id": "RETENTION-88",
+    "title": "Integrate PR #88 and aggregate archived asset estimates once",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10135,9 +10168,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "BILLING-LEDGER-SCOPE",
+    "taskId": "RETENTION-88",
     "status": "awaiting_exact_ci",
-    "baseCommit": "362799611b0cd46945e2a31598875b2ee7e39cbf",
+    "baseCommit": "62190ef31c5aeaec91c896da71a84ecf90ec8813",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10146,29 +10179,35 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/credits.ts",
-      "apps/web/app/credit-history.ts",
-      "apps/web/app/credits-workspace.tsx",
+      "apps/api/src/operations.ts",
+      "apps/api/src/retention-review.ts",
+      "apps/web/app/operations-governance-panel.tsx",
+      "apps/web/app/retention-review-helpers.ts",
+      "apps/web/app/retention-review-panel.tsx",
+      "apps/web/app/retention-review.module.css",
       "docs/ACTIVE_HANDOFF.md",
-      "docs/BILLING.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
+      "docs/RETENTION_REVIEW.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/billing-ledger-scope-evidence.json",
+      "docs/qa/retention-88-evidence.json",
+      "docs/qa/retention-review-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/credit-history.test.ts",
-      "tests/integration/billing-history.test.ts",
-      "tests/integration/credit-reservation-pages.test.ts",
-      "tests/ui/credits.spec.ts"
+      "packages/core/retention-review.ts",
+      "scripts/retention-review-report.mjs",
+      "tests/integration/retention-review.test.ts",
+      "tests/retention-review-cli.test.ts",
+      "tests/retention-review.test.ts",
+      "tests/ui/retention-review.spec.ts"
     ],
-    "evidence": "docs/qa/billing-ledger-scope-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-ledger-scope-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-ledger-scope-final-ci-receipt.json"
+    "evidence": "docs/qa/retention-88-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-retention-88-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/retention-88-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10800,10 +10839,19 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "regression": "Initial ledger HTTP check failed on missing workspace ID. First browser pass rejected an invoice mock with a ledger field. Split mock page metadata by endpoint and all 15 browser cases passed with strict invoice validation intact.",
-    "taskId": "BILLING-LEDGER-SCOPE",
+    "pr": {
+      "number": 88,
+      "head": "9086a851b7fec62f335ca2e61b68b25e1804736f",
+      "testedBase": "c5422597edb7601b6a6db72419fdb1ecc8178618",
+      "testedMerge": "9ec7e2251f7735382abeee24a1e9b159adec572a",
+      "pushRun": 52189208567,
+      "prRun": 52189212363,
+      "stepsVerified": 82
+    },
+    "regression": "The original read issued two archived candidate queries. The integration test now asserts exact summed bytes for 100 and 103 rows. Unit coverage checks a single query and unsafe totals.",
+    "taskId": "RETENTION-88",
     "status": "awaiting_exact_ci",
-    "baseCommit": "362799611b0cd46945e2a31598875b2ee7e39cbf",
+    "baseCommit": "62190ef31c5aeaec91c896da71a84ecf90ec8813",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10812,86 +10860,98 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/credits.ts",
-      "apps/web/app/credit-history.ts",
-      "apps/web/app/credits-workspace.tsx",
+      "apps/api/src/operations.ts",
+      "apps/api/src/retention-review.ts",
+      "apps/web/app/operations-governance-panel.tsx",
+      "apps/web/app/retention-review-helpers.ts",
+      "apps/web/app/retention-review-panel.tsx",
+      "apps/web/app/retention-review.module.css",
       "docs/ACTIVE_HANDOFF.md",
-      "docs/BILLING.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
+      "docs/RETENTION_REVIEW.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/billing-ledger-scope-evidence.json",
+      "docs/qa/retention-88-evidence.json",
+      "docs/qa/retention-review-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/credit-history.test.ts",
-      "tests/integration/billing-history.test.ts",
-      "tests/integration/credit-reservation-pages.test.ts",
-      "tests/ui/credits.spec.ts"
+      "packages/core/retention-review.ts",
+      "scripts/retention-review-report.mjs",
+      "tests/integration/retention-review.test.ts",
+      "tests/retention-review-cli.test.ts",
+      "tests/retention-review.test.ts",
+      "tests/ui/retention-review.spec.ts"
     ],
-    "evidence": "docs/qa/billing-ledger-scope-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-ledger-scope-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-ledger-scope-final-ci-receipt.json",
-    "title": "Bind credit history and open reservations to workspace and page",
-    "scope": "Credits validates the workspace, cursor, selected reservation state, row ordering and unique IDs before rendering ledger and hold pages. Invalid pages leave verified rows available. Denial clears billing data. Ledger writes and settlement are unchanged.",
+    "evidence": "docs/qa/retention-88-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-retention-88-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/retention-88-final-ci-receipt.json",
+    "title": "Integrate PR #88 and aggregate archived asset estimates once",
+    "scope": "Retention review adds read-only status, paged history, a verified NDJSON report and CLI. One SQL query computes batch and total archived bytes without loading names. Unsafe estimates fail instead of showing zero. Manual cleanup is unchanged. Policy approval, scheduling and private object deletion remain open.",
     "recordedLocalDate": "2026-12-28",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 19,
-      "httpPassed": 4,
-      "browserPassed": 15,
+      "unitPassed": 53,
+      "httpPassed": 30,
+      "browserPassed": 7,
       "flows": [
         {
-          "spec": "credits",
-          "http": 2,
-          "browser": 15
+          "spec": "retention-review",
+          "http": 5,
+          "browser": 1
         },
         {
-          "spec": "credit-reservation-pages.test.ts",
-          "http": 1,
-          "browser": 0
+          "spec": "operations-governance",
+          "http": 4,
+          "browser": 3
         },
         {
-          "spec": "credits.test.ts",
-          "http": 1,
-          "browser": 0
+          "spec": "operations-export",
+          "http": 21,
+          "browser": 2
+        },
+        {
+          "spec": "operations",
+          "http": 0,
+          "browser": 1
         }
       ],
       "httpSpecs": [
-        "billing-history.test.ts",
-        "credit-reservation-pages.test.ts",
-        "credits.test.ts"
+        "retention-review.test.ts",
+        "data-governance-cleanup-regression.test.ts",
+        "data-export.test.ts"
       ],
       "unit": [
-        "credit-history.test.ts",
-        "invoice-history.test.ts",
-        "platform-credits.test.ts",
-        "platform-billing-ui.test.ts"
+        "retention-review.test.ts",
+        "retention-review-cli.test.ts",
+        "operations-governance-ui.test.ts",
+        "data-governance.test.ts",
+        "ndjson-export-verifier.test.ts"
       ],
-      "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing history.",
+      "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic workspaces and archived assets. Windows permissions differ from POSIX.",
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the billing-ledger-scope receipt. Review retention PR #88 after the handoff. Keep Generated Media and Growth work separate. Review Admin credit detail scope.",
+    "nextAction": "Check the retention-88 receipt. Review Admin credit detail scope and verify handoffs before reviewing PRs #89, #90 and dependent #91. Keep #69 untouched.",
     "prior": [
       {
-        "taskId": "BILLING-INVOICE-SCOPE",
-        "commit": "362799611b0cd46945e2a31598875b2ee7e39cbf",
-        "tree": "c513b4e7e433f84e4f81f10d261b5b78cad52f5a",
-        "runId": 52189229734,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52189229734",
+        "taskId": "BILLING-LEDGER-SCOPE",
+        "commit": "62190ef31c5aeaec91c896da71a84ecf90ec8813",
+        "tree": "9b5b87dae2e68dac6dd4b7599c7496a2d2f7173a",
+        "runId": 52193454419,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52193454419",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 868,
+          "unit": 870,
           "http": 148,
           "browser": 341,
           "recovery": 5,
@@ -10899,8 +10959,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-invoice-scope-final-ci-receipt.json",
-        "sourcePackageSha256": "0222f43df81007a474495583c78b4a7e6757e3f4c2744723035a830eb6913a84"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-ledger-scope-final-ci-receipt.json",
+        "sourcePackageSha256": "87606e6bfb36bc085089f11866262fbde09c202bf973942fe85d6cd018dadeb7"
       }
     ]
   },
@@ -24334,25 +24394,31 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/credits.ts",
-    "apps/web/app/credit-history.ts",
-    "apps/web/app/credits-workspace.tsx",
+    "apps/api/src/operations.ts",
+    "apps/api/src/retention-review.ts",
+    "apps/web/app/operations-governance-panel.tsx",
+    "apps/web/app/retention-review-helpers.ts",
+    "apps/web/app/retention-review-panel.tsx",
+    "apps/web/app/retention-review.module.css",
     "docs/ACTIVE_HANDOFF.md",
-    "docs/BILLING.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
+    "docs/RETENTION_REVIEW.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/billing-ledger-scope-evidence.json",
+    "docs/qa/retention-88-evidence.json",
+    "docs/qa/retention-review-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/credit-history.test.ts",
-    "tests/integration/billing-history.test.ts",
-    "tests/integration/credit-reservation-pages.test.ts",
-    "tests/ui/credits.spec.ts"
+    "packages/core/retention-review.ts",
+    "scripts/retention-review-report.mjs",
+    "tests/integration/retention-review.test.ts",
+    "tests/retention-review-cli.test.ts",
+    "tests/retention-review.test.ts",
+    "tests/ui/retention-review.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -29225,49 +29291,55 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "BILLING-LEDGER-SCOPE",
+    "taskId": "RETENTION-88",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 19,
-      "httpPassed": 4,
-      "browserPassed": 15,
+      "unitPassed": 53,
+      "httpPassed": 30,
+      "browserPassed": 7,
       "flows": [
         {
-          "spec": "credits",
-          "http": 2,
-          "browser": 15
+          "spec": "retention-review",
+          "http": 5,
+          "browser": 1
         },
         {
-          "spec": "credit-reservation-pages.test.ts",
-          "http": 1,
-          "browser": 0
+          "spec": "operations-governance",
+          "http": 4,
+          "browser": 3
         },
         {
-          "spec": "credits.test.ts",
-          "http": 1,
-          "browser": 0
+          "spec": "operations-export",
+          "http": 21,
+          "browser": 2
+        },
+        {
+          "spec": "operations",
+          "http": 0,
+          "browser": 1
         }
       ],
       "httpSpecs": [
-        "billing-history.test.ts",
-        "credit-reservation-pages.test.ts",
-        "credits.test.ts"
+        "retention-review.test.ts",
+        "data-governance-cleanup-regression.test.ts",
+        "data-export.test.ts"
       ],
       "unit": [
-        "credit-history.test.ts",
-        "invoice-history.test.ts",
-        "platform-credits.test.ts",
-        "platform-billing-ui.test.ts"
+        "retention-review.test.ts",
+        "retention-review-cli.test.ts",
+        "operations-governance-ui.test.ts",
+        "data-governance.test.ts",
+        "ndjson-export-verifier.test.ts"
       ],
-      "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing history.",
+      "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic workspaces and archived assets. Windows permissions differ from POSIX.",
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/billing-ledger-scope-evidence.json"
+    "evidence": "docs/qa/retention-88-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",
