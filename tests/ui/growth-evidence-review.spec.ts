@@ -474,8 +474,11 @@ test("GROWTH M1 UI: temporary error retry stays outside alert, stale delayed res
   const picker = page.getByRole("region", {
     name: "Verified internal source picker",
   });
+  await expect(picker.getByText(/Temporary source outage/)).toHaveCount(0);
   await expect(
-    picker.getByRole("alert").filter({ hasText: /Temporary source outage/ }),
+    picker
+      .getByRole("alert")
+      .filter({ hasText: /Could not load eligible internal sources/i }),
   ).toBeVisible();
   // Retry button must NOT live inside role="alert"
   await expect(
@@ -620,10 +623,13 @@ test("GROWTH M2 UI: audit history paginates past 30 without raw JSON or private 
     });
   });
   await auditSection.getByRole("button", { name: "Refresh history" }).click();
+  await expect(auditSection.getByText(/Temporary history outage/)).toHaveCount(
+    0,
+  );
   await expect(
     auditSection
       .getByRole("alert")
-      .filter({ hasText: /Temporary history outage/ }),
+      .filter({ hasText: /Could not load audit history/i }),
   ).toBeVisible();
   await expect(
     auditSection

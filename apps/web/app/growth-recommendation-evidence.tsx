@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { api as request } from "./api-client";
+import { toSafeGrowthError } from "./growth-recovery-helpers";
 import styles from "./growth-workspace.module.css";
 import {
   extractOrganizationIdFromBase,
@@ -42,6 +43,7 @@ export default function GrowthRecommendationEvidence({
   const abortRef = useRef<AbortController | null>(null);
   const genRef = useRef(0);
   const scopeRef = useRef("");
+  const loadedScopeRef = useRef("");
   const activeOrgId = extractOrganizationIdFromBase(base);
 
   const loadEvidence = useCallback(async () => {
@@ -67,27 +69,33 @@ export default function GrowthRecommendationEvidence({
         experimentId,
         recommendationId,
       });
+      loadedScopeRef.current = scope;
       setData(parsed);
     } catch (err) {
       if (isAbortError(err)) return;
       if (gen !== genRef.current || scopeRef.current !== scope) return;
-      setError(
-        (err as Error).message || "Unable to load recommendation evidence.",
-      );
-      setData(null);
+      setError(toSafeGrowthError(err, "evidence").message);
+      if (loadedScopeRef.current !== scope) {
+        setData(null);
+      }
     } finally {
-      if (gen === genRef.current) setLoading(false);
+      if (gen === genRef.current && scopeRef.current === scope) {
+        setLoading(false);
+      }
     }
   }, [activeOrgId, api, base, experimentId, recommendationId]);
 
   useEffect(() => {
-    setData(null);
+    const scope = `${base}|${experimentId}|${recommendationId}`;
+    if (loadedScopeRef.current !== scope) {
+      setData(null);
+    }
     setError("");
     void loadEvidence();
     return () => {
       abortRef.current?.abort();
     };
-  }, [loadEvidence, refreshKey]);
+  }, [base, experimentId, loadEvidence, recommendationId, refreshKey]);
 
   return (
     <section

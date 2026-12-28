@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { api as request } from "./api-client";
+import { toSafeGrowthError } from "./growth-recovery-helpers";
 import styles from "./growth-workspace.module.css";
 import {
   DEFAULT_GROWTH_TAKE,
@@ -45,6 +46,7 @@ export default function GrowthAuditHistory({
   const [error, setError] = useState("");
   const [filterError, setFilterError] = useState("");
   const [cursorExpired, setCursorExpired] = useState(false);
+  const [failedCursor, setFailedCursor] = useState<string | null>(null);
 
   const headingId = useId();
   const actionId = useId();
@@ -54,6 +56,7 @@ export default function GrowthAuditHistory({
   const abortRef = useRef<AbortController | null>(null);
   const genRef = useRef(0);
   const scopeRef = useRef("");
+  const loadedScopeRef = useRef("");
   const loadingMoreLockRef = useRef(false);
   const listRef = useRef<HTMLUListElement | null>(null);
   const activeOrgId = extractOrganizationIdFromBase(base);
@@ -67,6 +70,7 @@ export default function GrowthAuditHistory({
         setLoadingMore(true);
         setError("");
         setCursorExpired(false);
+        setFailedCursor(null);
       } else {
         scopeRef.current = scope;
         abortRef.current?.abort();
@@ -77,6 +81,7 @@ export default function GrowthAuditHistory({
         setLoadingMore(false);
         setError("");
         setCursorExpired(false);
+        setFailedCursor(null);
       }
 
       const gen = cursor ? genRef.current : ++genRef.current;
@@ -118,8 +123,10 @@ export default function GrowthAuditHistory({
         } else {
           setItems(parsed.items);
         }
+        loadedScopeRef.current = scope;
         setHasMore(parsed.hasMore);
         setNextCursor(parsed.nextCursor);
+        setFailedCursor(null);
 
         if (cursor && opts?.focusFirstNew && !parsed.hasMore) {
           requestAnimationFrame(() => {
@@ -130,16 +137,19 @@ export default function GrowthAuditHistory({
       } catch (err) {
         if (isAbortError(err)) return;
         if (gen !== genRef.current || scopeRef.current !== scope) return;
-        if (cursor && isExpiredCursorError(err)) {
+        const safe = toSafeGrowthError(err, cursor ? "historyMore" : "history");
+        if (cursor && (safe.expiredCursor || isExpiredCursorError(err))) {
           setCursorExpired(true);
+          setFailedCursor(null);
           setHasMore(false);
           setNextCursor(null);
           setError(
             "Audit history cursor expired or no longer matches these filters. Reload from the first page.",
           );
         } else {
-          setError((err as Error).message || "Unable to load audit history.");
-          if (!cursor) {
+          setError(safe.message);
+          setFailedCursor(cursor ?? null);
+          if (!cursor && loadedScopeRef.current !== scope) {
             setItems([]);
             setHasMore(false);
             setNextCursor(null);
@@ -148,8 +158,10 @@ export default function GrowthAuditHistory({
       } finally {
         if (cursor) {
           loadingMoreLockRef.current = false;
-          if (gen === genRef.current) setLoadingMore(false);
-        } else if (gen === genRef.current) {
+          if (gen === genRef.current && scopeRef.current === scope) {
+            setLoadingMore(false);
+          }
+        } else if (gen === genRef.current && scopeRef.current === scope) {
           setLoading(false);
         }
       }
@@ -170,6 +182,7 @@ export default function GrowthAuditHistory({
   useEffect(() => {
     abortRef.current?.abort();
     genRef.current += 1;
+    loadedScopeRef.current = "";
     loadingMoreLockRef.current = false;
     setActionInput("");
     setFromInput("");
@@ -181,6 +194,7 @@ export default function GrowthAuditHistory({
     setError("");
     setFilterError("");
     setCursorExpired(false);
+    setFailedCursor(null);
   }, [base, experimentId]);
 
   useEffect(() => {
@@ -375,8 +389,10 @@ export default function GrowthAuditHistory({
             <button
               type="button"
               className="button secondary"
-              disabled={loading}
-              onClick={() => void loadHistory(null)}
+              disabled={loading || loadingMore}
+              onClick={() =>
+                void loadHistory(cursorExpired ? null : failedCursor)
+              }
             >
               {cursorExpired ? "Reload first page" : "Retry history"}
             </button>
