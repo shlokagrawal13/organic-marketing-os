@@ -1,0 +1,118 @@
+{
+  "regression": "The earlier picker accepted empty rows at offset 24 with 25 or 50 assets. The revised helper rejects both and allows legitimate recovery when totals fall to 24, 10 or zero.",
+  "mergedHead": "db7af51c60f2249015e6a1b1a1177101958b0ef7",
+  "schemaVersion": 1,
+  "taskId": "SCENE-ASSETS-94",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "acd8180cb5f0bdc5392a6420b25bd27f5b1895a7",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/assets.ts",
+    "apps/web/app/scene-asset-picker-helpers.ts",
+    "apps/web/app/scene-asset-picker.module.css",
+    "apps/web/app/scene-asset-picker.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/scene-asset-picker-evidence.json",
+    "docs/qa/scene-assets-94-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/integration/scene-asset-picker.test.ts",
+    "tests/scene-asset-picker-helpers.test.ts",
+    "tests/ui/scene-asset-picker.spec.ts"
+  ],
+  "evidence": "docs/qa/scene-assets-94-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-scene-assets-94-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/scene-assets-94-final-ci-receipt.json",
+  "title": "Integrate scene asset selection from PR 94",
+  "scope": "Video Studio separates draft searches from applied results, checks the latest asset before selection and handles archived assets. The API filters visual assets before pagination and reads counts and rows in one snapshot. The picker rejects incomplete pages and restores keyboard focus on retry.",
+  "recordedLocalDate": "2026-12-29",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 21,
+    "httpPassed": 4,
+    "browserPassed": 13,
+    "flows": [
+      {
+        "spec": "scene-asset-picker",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "asset-library-pages",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "asset-intelligence",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "asset-reuse-history",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "video-studio-completion",
+        "http": 0,
+        "browser": 2
+      }
+    ],
+    "httpSpecs": [
+      "scene-asset-picker.test.ts",
+      "asset-library-pages.test.ts",
+      "asset-intelligence.test.ts",
+      "asset-reuse-history.test.ts"
+    ],
+    "unit": [
+      "scene-asset-picker-helpers.test.ts",
+      "asset-intelligence.test.ts",
+      "asset-intelligence-access.test.ts",
+      "asset-reuse-history.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic assets.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the scene-assets-94 receipt. Leave #69 untouched. Review remaining Admin and billing scope and external acceptance dependencies against the master spec.",
+  "prior": [
+    {
+      "taskId": "ADMIN-HISTORY-PAGES",
+      "commit": "acd8180cb5f0bdc5392a6420b25bd27f5b1895a7",
+      "tree": "3b23b453f4483ca536b8f9248c9188bda31f0be3",
+      "runId": 52376456936,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52376456936",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 900,
+        "http": 155,
+        "browser": 348,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-history-pages-final-ci-receipt.json",
+      "sourcePackageSha256": "48db5e92f3c4f3131e6bf99c668ad9692e237af2579c6bbc76960aace0c89fe7"
+    }
+  ]
+}

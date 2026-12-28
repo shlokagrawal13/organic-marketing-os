@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "ADMIN-HISTORY-PAGES",
+    "taskId": "SCENE-ASSETS-94",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-history-pages-evidence.json",
-    "scope": "Admin plan history and credit reversal responses include the applied page size and cursor. The browser checks both on empty and populated pages. Keyboard retry reads the same page without replaying a billing operation.",
-    "nextAction": "Check the admin-history-pages receipt. Review PR 94 after the scene picker pagination handoff. Leave #69 untouched. Check remaining Admin and billing scope against master acceptance."
+    "evidence": "docs/qa/scene-assets-94-evidence.json",
+    "scope": "Video Studio separates draft searches from applied results, checks the latest asset before selection and handles archived assets. The API filters visual assets before pagination and reads counts and rows in one snapshot. The picker rejects incomplete pages and restores keyboard focus on retry.",
+    "nextAction": "Check the scene-assets-94 receipt. Leave #69 untouched. Review remaining Admin and billing scope and external acceptance dependencies against the master spec."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,40 +841,57 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "ADMIN-HISTORY-PAGES",
+    "taskId": "SCENE-ASSETS-94",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 23,
-    "httpPassed": 2,
-    "browserPassed": 55,
+    "unitPassed": 21,
+    "httpPassed": 4,
+    "browserPassed": 13,
     "flows": [
       {
-        "spec": "platform-operations",
+        "spec": "scene-asset-picker",
         "http": 1,
-        "browser": 40
+        "browser": 2
       },
       {
-        "spec": "credits",
+        "spec": "asset-library-pages",
         "http": 1,
-        "browser": 15
+        "browser": 3
+      },
+      {
+        "spec": "asset-intelligence",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "asset-reuse-history",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "video-studio-completion",
+        "http": 0,
+        "browser": 2
       }
     ],
     "httpSpecs": [
-      "platform-admin.test.ts",
-      "billing.test.ts"
+      "scene-asset-picker.test.ts",
+      "asset-library-pages.test.ts",
+      "asset-intelligence.test.ts",
+      "asset-reuse-history.test.ts"
     ],
     "unit": [
-      "platform-billing-ui.test.ts",
-      "platform-admin.test.ts",
-      "platform-credit-review-ui.test.ts",
-      "research-lineage.test.ts"
+      "scene-asset-picker-helpers.test.ts",
+      "asset-intelligence.test.ts",
+      "asset-intelligence-access.test.ts",
+      "asset-reuse-history.test.ts"
     ],
-    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events.",
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic assets.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/admin-history-pages-evidence.json"
+    "evidence": "docs/qa/scene-assets-94-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7623,13 +7640,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/admin-history-pages-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/scene-assets-94-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "ADMIN-HISTORY-PAGES",
+    "taskId": "SCENE-ASSETS-94",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-history-pages-evidence.json",
-    "scope": "Admin plan history and credit reversal responses include the applied page size and cursor. The browser checks both on empty and populated pages. Keyboard retry reads the same page without replaying a billing operation.",
-    "nextAction": "Check the admin-history-pages receipt. Review PR 94 after the scene picker pagination handoff. Leave #69 untouched. Check remaining Admin and billing scope against master acceptance."
+    "evidence": "docs/qa/scene-assets-94-evidence.json",
+    "scope": "Video Studio separates draft searches from applied results, checks the latest asset before selection and handles archived assets. The API filters visual assets before pagination and reads counts and rows in one snapshot. The picker rejects incomplete pages and restores keyboard focus on retry.",
+    "nextAction": "Check the scene-assets-94 receipt. Leave #69 untouched. Review remaining Admin and billing scope and external acceptance dependencies against the master spec."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13328,13 +13345,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "ADMIN-HISTORY-PAGES",
+  "taskId": "SCENE-ASSETS-94",
   "currentWork": {
-    "taskId": "ADMIN-HISTORY-PAGES",
+    "taskId": "SCENE-ASSETS-94",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-history-pages-evidence.json",
-    "scope": "Admin plan history and credit reversal responses include the applied page size and cursor. The browser checks both on empty and populated pages. Keyboard retry reads the same page without replaying a billing operation.",
-    "nextAction": "Check the admin-history-pages receipt. Review PR 94 after the scene picker pagination handoff. Leave #69 untouched. Check remaining Admin and billing scope against master acceptance."
+    "evidence": "docs/qa/scene-assets-94-evidence.json",
+    "scope": "Video Studio separates draft searches from applied results, checks the latest asset before selection and handles archived assets. The API filters visual assets before pagination and reads counts and rows in one snapshot. The picker rejects incomplete pages and restores keyboard focus on retry.",
+    "nextAction": "Check the scene-assets-94 receipt. Leave #69 untouched. Review remaining Admin and billing scope and external acceptance dependencies against the master spec."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13989,7 +14006,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused billing history checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused scene asset checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15287,47 +15304,64 @@
     }
   },
   "currentLocal": {
-    "taskId": "ADMIN-HISTORY-PAGES",
+    "taskId": "SCENE-ASSETS-94",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 23,
-    "httpPassed": 2,
-    "browserPassed": 55,
+    "unitPassed": 21,
+    "httpPassed": 4,
+    "browserPassed": 13,
     "flows": [
       {
-        "spec": "platform-operations",
+        "spec": "scene-asset-picker",
         "http": 1,
-        "browser": 40
+        "browser": 2
       },
       {
-        "spec": "credits",
+        "spec": "asset-library-pages",
         "http": 1,
-        "browser": 15
+        "browser": 3
+      },
+      {
+        "spec": "asset-intelligence",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "asset-reuse-history",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "video-studio-completion",
+        "http": 0,
+        "browser": 2
       }
     ],
     "httpSpecs": [
-      "platform-admin.test.ts",
-      "billing.test.ts"
+      "scene-asset-picker.test.ts",
+      "asset-library-pages.test.ts",
+      "asset-intelligence.test.ts",
+      "asset-reuse-history.test.ts"
     ],
     "unit": [
-      "platform-billing-ui.test.ts",
-      "platform-admin.test.ts",
-      "platform-credit-review-ui.test.ts",
-      "research-lineage.test.ts"
+      "scene-asset-picker-helpers.test.ts",
+      "asset-intelligence.test.ts",
+      "asset-intelligence-access.test.ts",
+      "asset-reuse-history.test.ts"
     ],
-    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events.",
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic assets.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/admin-history-pages-evidence.json"
+    "evidence": "docs/qa/scene-assets-94-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "ADMIN-HISTORY-PAGES",
+    "taskId": "SCENE-ASSETS-94",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-history-pages-evidence.json",
-    "scope": "Admin plan history and credit reversal responses include the applied page size and cursor. The browser checks both on empty and populated pages. Keyboard retry reads the same page without replaying a billing operation.",
-    "nextAction": "Check the admin-history-pages receipt. Review PR 94 after the scene picker pagination handoff. Leave #69 untouched. Check remaining Admin and billing scope against master acceptance."
+    "evidence": "docs/qa/scene-assets-94-evidence.json",
+    "scope": "Video Studio separates draft searches from applied results, checks the latest asset before selection and handles archived assets. The API filters visual assets before pagination and reads counts and rows in one snapshot. The picker rejects incomplete pages and restores keyboard focus on retry.",
+    "nextAction": "Check the scene-assets-94 receipt. Leave #69 untouched. Review remaining Admin and billing scope and external acceptance dependencies against the master spec."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

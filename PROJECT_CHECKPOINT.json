@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "admin-history-pages-20261229",
-  "savedAtUtc": "2026-12-28T20:11:53.457Z",
+  "checkpointRevision": "scene-assets-94-20261229",
+  "savedAtUtc": "2026-12-28T20:44:12.285Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "ADMIN-HISTORY-PAGES",
+  "activeTaskId": "SCENE-ASSETS-94",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "ADMIN-HISTORY-PAGES",
-  "nextAction": "Check the admin-history-pages receipt. Review PR 94 after the scene picker pagination handoff. Leave #69 untouched. Check remaining Admin and billing scope against master acceptance.",
+  "nextTaskId": "SCENE-ASSETS-94",
+  "nextAction": "Check the scene-assets-94 receipt. Leave #69 untouched. Review remaining Admin and billing scope and external acceptance dependencies against the master spec.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,26 +91,25 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/platform-billing.ts",
-    "apps/web/app/platform-billing-model.ts",
-    "apps/web/app/platform-billing.tsx",
+    "apps/api/src/assets.ts",
+    "apps/web/app/scene-asset-picker-helpers.ts",
+    "apps/web/app/scene-asset-picker.module.css",
+    "apps/web/app/scene-asset-picker.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
-    "docs/PLATFORM_ADMIN.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin-history-pages-evidence.json",
+    "docs/qa/scene-asset-picker-evidence.json",
+    "docs/qa/scene-assets-94-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-billing.ts",
-    "tests/integration/billing.test.ts",
-    "tests/integration/platform-admin.test.ts",
-    "tests/platform-billing-ui.test.ts",
-    "tests/ui/platform-operations.spec.ts"
+    "tests/integration/scene-asset-picker.test.ts",
+    "tests/scene-asset-picker-helpers.test.ts",
+    "tests/ui/scene-asset-picker.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6835,8 +6834,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "8437c87d56a37ff617658b5e1672f4ade3dd4df0",
-    "status": "INTEGRATION_89_93_VERIFIED_ADMIN_HISTORY_PAGES_AWAITING_EXACT_CI",
+    "commit": "acd8180cb5f0bdc5392a6420b25bd27f5b1895a7",
+    "status": "ADMIN_HISTORY_PAGES_VERIFIED_SCENE_ASSETS_94_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6851,9 +6850,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for ADMIN-HISTORY-PAGES. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for SCENE-ASSETS-94. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "8437c87d56a37ff617658b5e1672f4ade3dd4df0",
+    "lastLocalCheckpointCommit": "acd8180cb5f0bdc5392a6420b25bd27f5b1895a7",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7160,7 +7159,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-HISTORY-PAGES. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for SCENE-ASSETS-94. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7878,20 +7877,20 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "8437c87d56a37ff617658b5e1672f4ade3dd4df0",
+    "latestApplicationSourceCommit": "acd8180cb5f0bdc5392a6420b25bd27f5b1895a7",
     "localBranch": "main",
     "publication": {
-      "taskId": "INTEGRATION-89-93",
-      "commit": "8437c87d56a37ff617658b5e1672f4ade3dd4df0",
-      "tree": "15f2afeba9f5c3a051e180b86a5949286fc163b7",
-      "runId": 52358185402,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52358185402",
+      "taskId": "ADMIN-HISTORY-PAGES",
+      "commit": "acd8180cb5f0bdc5392a6420b25bd27f5b1895a7",
+      "tree": "3b23b453f4483ca536b8f9248c9188bda31f0be3",
+      "runId": 52376456936,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52376456936",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 899,
+        "unit": 900,
         "http": 155,
         "browser": 348,
         "recovery": 5,
@@ -7899,21 +7898,21 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration-89-93-final-ci-receipt.json",
-      "sourcePackageSha256": "c878e03910f1d9c3beef30366130e032e51448acfaaf27fdb144d762a53f75e7"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-history-pages-final-ci-receipt.json",
+      "sourcePackageSha256": "48db5e92f3c4f3131e6bf99c668ad9692e237af2579c6bbc76960aace0c89fe7"
     },
     "latestPublication": {
-      "taskId": "INTEGRATION-89-93",
-      "commit": "8437c87d56a37ff617658b5e1672f4ade3dd4df0",
-      "tree": "15f2afeba9f5c3a051e180b86a5949286fc163b7",
-      "runId": 52358185402,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52358185402",
+      "taskId": "ADMIN-HISTORY-PAGES",
+      "commit": "acd8180cb5f0bdc5392a6420b25bd27f5b1895a7",
+      "tree": "3b23b453f4483ca536b8f9248c9188bda31f0be3",
+      "runId": 52376456936,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52376456936",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 899,
+        "unit": 900,
         "http": 155,
         "browser": 348,
         "recovery": 5,
@@ -7921,13 +7920,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration-89-93-final-ci-receipt.json",
-      "sourcePackageSha256": "c878e03910f1d9c3beef30366130e032e51448acfaaf27fdb144d762a53f75e7"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-history-pages-final-ci-receipt.json",
+      "sourcePackageSha256": "48db5e92f3c4f3131e6bf99c668ad9692e237af2579c6bbc76960aace0c89fe7"
     },
     "currentUploadGate": {
-      "taskId": "ADMIN-HISTORY-PAGES",
+      "taskId": "SCENE-ASSETS-94",
       "status": "awaiting_exact_ci",
-      "baseCommit": "8437c87d56a37ff617658b5e1672f4ade3dd4df0",
+      "baseCommit": "acd8180cb5f0bdc5392a6420b25bd27f5b1895a7",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7936,35 +7935,34 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/platform-billing.ts",
-        "apps/web/app/platform-billing-model.ts",
-        "apps/web/app/platform-billing.tsx",
+        "apps/api/src/assets.ts",
+        "apps/web/app/scene-asset-picker-helpers.ts",
+        "apps/web/app/scene-asset-picker.module.css",
+        "apps/web/app/scene-asset-picker.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
-        "docs/PLATFORM_ADMIN.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin-history-pages-evidence.json",
+        "docs/qa/scene-asset-picker-evidence.json",
+        "docs/qa/scene-assets-94-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/platform-billing.ts",
-        "tests/integration/billing.test.ts",
-        "tests/integration/platform-admin.test.ts",
-        "tests/platform-billing-ui.test.ts",
-        "tests/ui/platform-operations.spec.ts"
+        "tests/integration/scene-asset-picker.test.ts",
+        "tests/scene-asset-picker-helpers.test.ts",
+        "tests/ui/scene-asset-picker.spec.ts"
       ],
-      "evidence": "docs/qa/admin-history-pages-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-history-pages-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-history-pages-final-ci-receipt.json"
+      "evidence": "docs/qa/scene-assets-94-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-scene-assets-94-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/scene-assets-94-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "ADMIN-HISTORY-PAGES",
+      "taskId": "SCENE-ASSETS-94",
       "status": "awaiting_exact_ci",
-      "baseCommit": "8437c87d56a37ff617658b5e1672f4ade3dd4df0",
+      "baseCommit": "acd8180cb5f0bdc5392a6420b25bd27f5b1895a7",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7973,40 +7971,46 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/platform-billing.ts",
-        "apps/web/app/platform-billing-model.ts",
-        "apps/web/app/platform-billing.tsx",
+        "apps/api/src/assets.ts",
+        "apps/web/app/scene-asset-picker-helpers.ts",
+        "apps/web/app/scene-asset-picker.module.css",
+        "apps/web/app/scene-asset-picker.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
-        "docs/PLATFORM_ADMIN.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin-history-pages-evidence.json",
+        "docs/qa/scene-asset-picker-evidence.json",
+        "docs/qa/scene-assets-94-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/platform-billing.ts",
-        "tests/integration/billing.test.ts",
-        "tests/integration/platform-admin.test.ts",
-        "tests/platform-billing-ui.test.ts",
-        "tests/ui/platform-operations.spec.ts"
+        "tests/integration/scene-asset-picker.test.ts",
+        "tests/scene-asset-picker-helpers.test.ts",
+        "tests/ui/scene-asset-picker.spec.ts"
       ],
-      "evidence": "docs/qa/admin-history-pages-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-history-pages-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-history-pages-final-ci-receipt.json"
+      "evidence": "docs/qa/scene-assets-94-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-scene-assets-94-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/scene-assets-94-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "ADMIN-HISTORY-PAGES",
+      "id": "SCENE-ASSETS-94",
       "state": "awaiting_exact_ci",
+      "title": "Integrate scene asset selection from PR 94",
+      "nextAction": "Check the scene-assets-94 receipt. Leave #69 untouched. Review remaining Admin and billing scope and external acceptance dependencies against the master spec.",
+      "currentEvidence": "docs/qa/scene-assets-94-evidence.json"
+    },
+    {
+      "id": "ADMIN-HISTORY-PAGES",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Verify plan history and credit reversal pages",
-      "nextAction": "Check the admin-history-pages receipt. Review PR 94 after the scene picker pagination handoff. Leave #69 untouched. Check remaining Admin and billing scope against master acceptance.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/admin-history-pages-evidence.json"
     },
     {
@@ -9747,6 +9751,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-29 SCENE-ASSETS-94. Video Studio separates draft searches from applied results, checks the latest asset before selection and handles archived assets. The API filters visual assets before pagination and reads counts and rows in one snapshot. The picker rejects incomplete pages and restores keyboard focus on retry.",
     "2026-12-29 ADMIN-HISTORY-PAGES. Admin plan history and credit reversal responses include the applied page size and cursor. The browser checks both on empty and populated pages. Keyboard retry reads the same page without replaying a billing operation.",
     "2026-12-28 INTEGRATION-89-93. Generated media adds paged history, source selection and target revision checks. Growth reads related records in a consistent snapshot. After an uncertain experiment update or transition, the editor blocks new writes until a matching detail refresh succeeds.",
     "CI #786 passed both recovery jobs but failed one of 883 unit tests. A historical research fixture used the system date. The test now checks approval at capture and one millisecond before expiry, then rejection at expiry. Production checks are unchanged.",
@@ -10111,10 +10116,43 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/admin-history-pages-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/scene-assets-94-evidence.json",
   "latestStatus": {
-    "taskId": "ADMIN-HISTORY-PAGES",
+    "taskId": "SCENE-ASSETS-94",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/assets.ts",
+      "apps/web/app/scene-asset-picker-helpers.ts",
+      "apps/web/app/scene-asset-picker.module.css",
+      "apps/web/app/scene-asset-picker.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/scene-asset-picker-evidence.json",
+      "docs/qa/scene-assets-94-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/integration/scene-asset-picker.test.ts",
+      "tests/scene-asset-picker-helpers.test.ts",
+      "tests/ui/scene-asset-picker.spec.ts"
+    ],
+    "nextAction": "Check the scene-assets-94 receipt. Leave #69 untouched. Review remaining Admin and billing scope and external acceptance dependencies against the master spec."
+  },
+  "previousLatestStatus": {
+    "taskId": "ADMIN-HISTORY-PAGES",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10144,77 +10182,16 @@
       "tests/platform-billing-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Check the admin-history-pages receipt. Review PR 94 after the scene picker pagination handoff. Leave #69 untouched. Check remaining Admin and billing scope against master acceptance."
-  },
-  "previousLatestStatus": {
-    "taskId": "INTEGRATION-89-93",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/generated-media-history.ts",
-      "apps/api/src/generated-media.ts",
-      "apps/api/src/growth.ts",
-      "apps/web/app/generated-media-history-helpers.ts",
-      "apps/web/app/generated-media-history.module.css",
-      "apps/web/app/generated-media-panel.tsx",
-      "apps/web/app/generated-media-picker-helpers.ts",
-      "apps/web/app/generated-media-source-picker.module.css",
-      "apps/web/app/generated-media-source-picker.tsx",
-      "apps/web/app/growth-audit-history.tsx",
-      "apps/web/app/growth-comparison.tsx",
-      "apps/web/app/growth-helpers.ts",
-      "apps/web/app/growth-observations.tsx",
-      "apps/web/app/growth-recommendation-evidence.tsx",
-      "apps/web/app/growth-recommendations.tsx",
-      "apps/web/app/growth-recovery-helpers.ts",
-      "apps/web/app/growth-source-picker.tsx",
-      "apps/web/app/growth-workspace.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/GROWTH_ENGINE.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/generated-media-history-evidence.json",
-      "docs/qa/generated-media-source-picker-evidence.json",
-      "docs/qa/generated-media-workflow-polish-evidence.json",
-      "docs/qa/growth-recovery-safety-evidence.json",
-      "docs/qa/growth-snapshot-consistency-evidence.json",
-      "docs/qa/integration-89-93-evidence.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/generated-media-history.ts",
-      "tests/generated-media-history.test.ts",
-      "tests/generated-media-source-picker.test.ts",
-      "tests/generated-media-workflow-polish.test.ts",
-      "tests/growth-recovery-safety.test.ts",
-      "tests/integration/generated-media-history.test.ts",
-      "tests/integration/growth-snapshot-consistency.test.ts",
-      "tests/ui/generated-media-history.spec.ts",
-      "tests/ui/generated-media-source-picker.spec.ts",
-      "tests/ui/generated-media-workflow-polish.spec.ts",
-      "tests/ui/growth-evidence-review.spec.ts",
-      "tests/ui/growth-recovery-safety.spec.ts"
-    ],
-    "nextAction": "Closed by #788",
-    "commit": "8437c87d56a37ff617658b5e1672f4ade3dd4df0",
-    "tree": "15f2afeba9f5c3a051e180b86a5949286fc163b7",
-    "runId": 52358185402,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52358185402",
+    "nextAction": "Closed by #793",
+    "commit": "acd8180cb5f0bdc5392a6420b25bd27f5b1895a7",
+    "tree": "3b23b453f4483ca536b8f9248c9188bda31f0be3",
+    "runId": 52376456936,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52376456936",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 899,
+      "unit": 900,
       "http": 155,
       "browser": 348,
       "recovery": 5,
@@ -10222,12 +10199,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration-89-93-final-ci-receipt.json",
-    "sourcePackageSha256": "c878e03910f1d9c3beef30366130e032e51448acfaaf27fdb144d762a53f75e7"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-history-pages-final-ci-receipt.json",
+    "sourcePackageSha256": "48db5e92f3c4f3131e6bf99c668ad9692e237af2579c6bbc76960aace0c89fe7"
   },
   "activeTask": {
-    "id": "ADMIN-HISTORY-PAGES",
-    "title": "Verify plan history and credit reversal pages",
+    "id": "SCENE-ASSETS-94",
+    "title": "Integrate scene asset selection from PR 94",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10241,9 +10218,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "ADMIN-HISTORY-PAGES",
+    "taskId": "SCENE-ASSETS-94",
     "status": "awaiting_exact_ci",
-    "baseCommit": "8437c87d56a37ff617658b5e1672f4ade3dd4df0",
+    "baseCommit": "acd8180cb5f0bdc5392a6420b25bd27f5b1895a7",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10252,30 +10229,29 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-billing.ts",
-      "apps/web/app/platform-billing-model.ts",
-      "apps/web/app/platform-billing.tsx",
+      "apps/api/src/assets.ts",
+      "apps/web/app/scene-asset-picker-helpers.ts",
+      "apps/web/app/scene-asset-picker.module.css",
+      "apps/web/app/scene-asset-picker.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-history-pages-evidence.json",
+      "docs/qa/scene-asset-picker-evidence.json",
+      "docs/qa/scene-assets-94-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-billing.ts",
-      "tests/integration/billing.test.ts",
-      "tests/integration/platform-admin.test.ts",
-      "tests/platform-billing-ui.test.ts",
-      "tests/ui/platform-operations.spec.ts"
+      "tests/integration/scene-asset-picker.test.ts",
+      "tests/scene-asset-picker-helpers.test.ts",
+      "tests/ui/scene-asset-picker.spec.ts"
     ],
-    "evidence": "docs/qa/admin-history-pages-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-history-pages-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-history-pages-final-ci-receipt.json"
+    "evidence": "docs/qa/scene-assets-94-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-scene-assets-94-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/scene-assets-94-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10906,11 +10882,12 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "regression": "Both readers accepted an empty response missing the requested cursor. Tests now check missing and incorrect page metadata, valid next pages, stale rows and keyboard recovery.",
+    "regression": "The earlier picker accepted empty rows at offset 24 with 25 or 50 assets. The revised helper rejects both and allows legitimate recovery when totals fall to 24, 10 or zero.",
+    "mergedHead": "db7af51c60f2249015e6a1b1a1177101958b0ef7",
     "schemaVersion": 1,
-    "taskId": "ADMIN-HISTORY-PAGES",
+    "taskId": "SCENE-ASSETS-94",
     "status": "awaiting_exact_ci",
-    "baseCommit": "8437c87d56a37ff617658b5e1672f4ade3dd4df0",
+    "baseCommit": "acd8180cb5f0bdc5392a6420b25bd27f5b1895a7",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10919,81 +10896,97 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-billing.ts",
-      "apps/web/app/platform-billing-model.ts",
-      "apps/web/app/platform-billing.tsx",
+      "apps/api/src/assets.ts",
+      "apps/web/app/scene-asset-picker-helpers.ts",
+      "apps/web/app/scene-asset-picker.module.css",
+      "apps/web/app/scene-asset-picker.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-history-pages-evidence.json",
+      "docs/qa/scene-asset-picker-evidence.json",
+      "docs/qa/scene-assets-94-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-billing.ts",
-      "tests/integration/billing.test.ts",
-      "tests/integration/platform-admin.test.ts",
-      "tests/platform-billing-ui.test.ts",
-      "tests/ui/platform-operations.spec.ts"
+      "tests/integration/scene-asset-picker.test.ts",
+      "tests/scene-asset-picker-helpers.test.ts",
+      "tests/ui/scene-asset-picker.spec.ts"
     ],
-    "evidence": "docs/qa/admin-history-pages-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-history-pages-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-history-pages-final-ci-receipt.json",
-    "title": "Verify plan history and credit reversal pages",
-    "scope": "Admin plan history and credit reversal responses include the applied page size and cursor. The browser checks both on empty and populated pages. Keyboard retry reads the same page without replaying a billing operation.",
+    "evidence": "docs/qa/scene-assets-94-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-scene-assets-94-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/scene-assets-94-final-ci-receipt.json",
+    "title": "Integrate scene asset selection from PR 94",
+    "scope": "Video Studio separates draft searches from applied results, checks the latest asset before selection and handles archived assets. The API filters visual assets before pagination and reads counts and rows in one snapshot. The picker rejects incomplete pages and restores keyboard focus on retry.",
     "recordedLocalDate": "2026-12-29",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 23,
-      "httpPassed": 2,
-      "browserPassed": 55,
+      "unitPassed": 21,
+      "httpPassed": 4,
+      "browserPassed": 13,
       "flows": [
         {
-          "spec": "platform-operations",
+          "spec": "scene-asset-picker",
           "http": 1,
-          "browser": 40
+          "browser": 2
         },
         {
-          "spec": "credits",
+          "spec": "asset-library-pages",
           "http": 1,
-          "browser": 15
+          "browser": 3
+        },
+        {
+          "spec": "asset-intelligence",
+          "http": 1,
+          "browser": 3
+        },
+        {
+          "spec": "asset-reuse-history",
+          "http": 1,
+          "browser": 3
+        },
+        {
+          "spec": "video-studio-completion",
+          "http": 0,
+          "browser": 2
         }
       ],
       "httpSpecs": [
-        "platform-admin.test.ts",
-        "billing.test.ts"
+        "scene-asset-picker.test.ts",
+        "asset-library-pages.test.ts",
+        "asset-intelligence.test.ts",
+        "asset-reuse-history.test.ts"
       ],
       "unit": [
-        "platform-billing-ui.test.ts",
-        "platform-admin.test.ts",
-        "platform-credit-review-ui.test.ts",
-        "research-lineage.test.ts"
+        "scene-asset-picker-helpers.test.ts",
+        "asset-intelligence.test.ts",
+        "asset-intelligence-access.test.ts",
+        "asset-reuse-history.test.ts"
       ],
-      "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events.",
+      "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic assets.",
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the admin-history-pages receipt. Review PR 94 after the scene picker pagination handoff. Leave #69 untouched. Check remaining Admin and billing scope against master acceptance.",
+    "nextAction": "Check the scene-assets-94 receipt. Leave #69 untouched. Review remaining Admin and billing scope and external acceptance dependencies against the master spec.",
     "prior": [
       {
-        "taskId": "INTEGRATION-89-93",
-        "commit": "8437c87d56a37ff617658b5e1672f4ade3dd4df0",
-        "tree": "15f2afeba9f5c3a051e180b86a5949286fc163b7",
-        "runId": 52358185402,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52358185402",
+        "taskId": "ADMIN-HISTORY-PAGES",
+        "commit": "acd8180cb5f0bdc5392a6420b25bd27f5b1895a7",
+        "tree": "3b23b453f4483ca536b8f9248c9188bda31f0be3",
+        "runId": 52376456936,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52376456936",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 899,
+          "unit": 900,
           "http": 155,
           "browser": 348,
           "recovery": 5,
@@ -11001,8 +10994,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration-89-93-final-ci-receipt.json",
-        "sourcePackageSha256": "c878e03910f1d9c3beef30366130e032e51448acfaaf27fdb144d762a53f75e7"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-history-pages-final-ci-receipt.json",
+        "sourcePackageSha256": "48db5e92f3c4f3131e6bf99c668ad9692e237af2579c6bbc76960aace0c89fe7"
       }
     ]
   },
@@ -24436,26 +24429,25 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/platform-billing.ts",
-    "apps/web/app/platform-billing-model.ts",
-    "apps/web/app/platform-billing.tsx",
+    "apps/api/src/assets.ts",
+    "apps/web/app/scene-asset-picker-helpers.ts",
+    "apps/web/app/scene-asset-picker.module.css",
+    "apps/web/app/scene-asset-picker.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
-    "docs/PLATFORM_ADMIN.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin-history-pages-evidence.json",
+    "docs/qa/scene-asset-picker-evidence.json",
+    "docs/qa/scene-assets-94-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-billing.ts",
-    "tests/integration/billing.test.ts",
-    "tests/integration/platform-admin.test.ts",
-    "tests/platform-billing-ui.test.ts",
-    "tests/ui/platform-operations.spec.ts"
+    "tests/integration/scene-asset-picker.test.ts",
+    "tests/scene-asset-picker-helpers.test.ts",
+    "tests/ui/scene-asset-picker.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -29328,43 +29320,60 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "ADMIN-HISTORY-PAGES",
+    "taskId": "SCENE-ASSETS-94",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 23,
-      "httpPassed": 2,
-      "browserPassed": 55,
+      "unitPassed": 21,
+      "httpPassed": 4,
+      "browserPassed": 13,
       "flows": [
         {
-          "spec": "platform-operations",
+          "spec": "scene-asset-picker",
           "http": 1,
-          "browser": 40
+          "browser": 2
         },
         {
-          "spec": "credits",
+          "spec": "asset-library-pages",
           "http": 1,
-          "browser": 15
+          "browser": 3
+        },
+        {
+          "spec": "asset-intelligence",
+          "http": 1,
+          "browser": 3
+        },
+        {
+          "spec": "asset-reuse-history",
+          "http": 1,
+          "browser": 3
+        },
+        {
+          "spec": "video-studio-completion",
+          "http": 0,
+          "browser": 2
         }
       ],
       "httpSpecs": [
-        "platform-admin.test.ts",
-        "billing.test.ts"
+        "scene-asset-picker.test.ts",
+        "asset-library-pages.test.ts",
+        "asset-intelligence.test.ts",
+        "asset-reuse-history.test.ts"
       ],
       "unit": [
-        "platform-billing-ui.test.ts",
-        "platform-admin.test.ts",
-        "platform-credit-review-ui.test.ts",
-        "research-lineage.test.ts"
+        "scene-asset-picker-helpers.test.ts",
+        "asset-intelligence.test.ts",
+        "asset-intelligence-access.test.ts",
+        "asset-reuse-history.test.ts"
       ],
-      "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events.",
+      "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic assets.",
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/admin-history-pages-evidence.json"
+    "evidence": "docs/qa/scene-assets-94-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",
