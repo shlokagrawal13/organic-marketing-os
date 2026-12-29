@@ -309,25 +309,38 @@ test("parseIntentList enforces contentId match, externallySubmitted false, and s
   );
 });
 
-test("parseChannelList rejects token fields and malformed scopes", () => {
-  const ch = parseChannelList([
-    {
-      id: "ch1",
-      provider: "YOUTUBE",
-      accountLabel: "Demo",
-      externalAccountId: "UC123",
-      scopes: [YOUTUBE_UPLOAD_SCOPE],
-      revokedAt: null,
-      refreshPendingAt: null,
-      tokenExpiresAt: FUTURE,
-      refreshTokenExpiresAt: null,
-    },
-  ]);
+test("parseChannelList rejects token fields, missing workspace/provider, and malformed scopes", () => {
+  const orgId = "11111111-1111-4111-8111-111111111111";
+  const ch = parseChannelList(
+    [
+      {
+        id: "ch1",
+        organizationId: orgId,
+        provider: "YOUTUBE",
+        accountLabel: "Demo",
+        externalAccountId: "UC123",
+        scopes: [YOUTUBE_UPLOAD_SCOPE],
+        revokedAt: null,
+        refreshPendingAt: null,
+        tokenExpiresAt: FUTURE,
+        refreshTokenExpiresAt: null,
+      },
+    ],
+    orgId,
+  );
   assert.equal(ch.length, 1);
   assert.throws(() =>
-    parseChannelList([{ ...ch[0], accessTokenCiphertext: "secret" }]),
+    parseChannelList([{ ...ch[0], accessTokenCiphertext: "secret" }], orgId),
   );
-  assert.throws(() => parseChannelList([{ ...ch[0], scopes: "invalid" }]));
+  assert.throws(() =>
+    parseChannelList([{ ...ch[0], scopes: "invalid" }], orgId),
+  );
+  assert.throws(() =>
+    parseChannelList([{ ...ch[0], organizationId: "other-org" }], orgId),
+  );
+  assert.throws(() =>
+    parseChannelList([{ ...ch[0], provider: undefined }], orgId),
+  );
 });
 
 test("parsePreview and parseReview validate intent, revision, render, and rules consistency", () => {
@@ -480,6 +493,7 @@ test("parseAttemptState and parseScheduleState enforce intent match and hide unc
 test("eligibility, expiry, and consistency checks detect mismatches without false historical noise", () => {
   const goodChannel = {
     id: "ch1",
+    organizationId: "11111111-1111-4111-8111-111111111111",
     provider: "YOUTUBE",
     accountLabel: "Demo",
     externalAccountId: "UC1",

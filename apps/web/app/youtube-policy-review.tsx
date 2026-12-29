@@ -1,8 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { api } from "./api-client";
 import { readProtectedSnapshot } from "./protected-snapshot";
+import {
+  classifyChannelHealth,
+  extractWorkspaceIdFromBase,
+  isSupportedYoutubeProvider,
+  nextExpiryDelayMs,
+} from "./social-channel-helpers";
 import {
   AttemptItem,
   attemptNoticeForStatus,
@@ -114,6 +120,10 @@ export default function YoutubePolicyReview({
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [denied, setDenied] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const expectedOrgId = extractWorkspaceIdFromBase(base);
+  const channelSelectId = useId();
+  const channelSelectRef = useRef<HTMLSelectElement | null>(null);
   const [publishOutcomeUncertain, setPublishOutcomeUncertain] = useState(false);
   const [scheduleOutcomeUncertain, setScheduleOutcomeUncertain] =
     useState(false);
@@ -144,6 +154,31 @@ export default function YoutubePolicyReview({
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, []);
+
+  useEffect(() => {
+    if (denied || (channels.length === 0 && !review)) return;
+    const syncClock = () => setNowMs(Date.now());
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") syncClock();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", syncClock);
+    const timestamps: Array<string | null> = [];
+    for (const ch of channels) {
+      if (!ch.revokedAt && isSupportedYoutubeProvider(ch.provider)) {
+        timestamps.push(ch.tokenExpiresAt, ch.refreshTokenExpiresAt);
+      }
+    }
+    if (review) timestamps.push(review.expiresAt);
+    const delay = nextExpiryDelayMs(timestamps, nowMs, 60_000);
+    const timer =
+      delay !== null ? window.setTimeout(syncClock, delay) : undefined;
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", syncClock);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [channels, denied, nowMs, review]);
 
   useEffect(() => {
     if (!manualGuidance) return;
@@ -231,6 +266,13 @@ export default function YoutubePolicyReview({
     const scopeGen = scopeGenRef.current;
     const reqGen = ++loadGenRef.current;
     const reqScope = scopeKey;
+    const reqOrgId = expectedOrgId;
+    if (!reqOrgId) {
+      clearProtectedState();
+      setLoading(false);
+      setError("Workspace identity is invalid. Reload and try again.");
+      return;
+    }
     setLoading(true);
     setError("");
     try {
@@ -253,7 +295,8 @@ export default function YoutubePolicyReview({
       }
       const eligible = parseRenderList(rawRenders, revision);
       const parsedIntents = parseIntentList(rawIntents, contentId);
-      const parsedChannels = parseChannelList(rawChannels);
+      const parsedChannels = parseChannelList(rawChannels, reqOrgId);
+      setNowMs(Date.now());
       setDenied(false);
       setRenders(eligible);
       setRenderId((old) =>
@@ -287,7 +330,15 @@ export default function YoutubePolicyReview({
         setLoading(false);
       }
     }
-  }, [base, contentId, revision, scopeKey, handleDenial, clearProtectedState]);
+  }, [
+    base,
+    contentId,
+    expectedOrgId,
+    revision,
+    scopeKey,
+    handleDenial,
+    clearProtectedState,
+  ]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -553,6 +604,16 @@ export default function YoutubePolicyReview({
     ) {
       return;
     }
+    const clickNowMs = Date.now();
+    setNowMs(clickNowMs);
+    const chosenChannel = channels.find((c) => c.id === connectionId);
+    if (!chosenChannel || !isChannelEligible(chosenChannel, clickNowMs)) {
+      setError(
+        "The selected channel is no longer locally eligible or available in this workspace. Choose an eligible YouTube channel before saving.",
+      );
+      channelSelectRef.current?.focus();
+      return;
+    }
     actionLockRef.current = true;
     activeMutationCountRef.current += 1;
     const scopeGen = scopeGenRef.current;
@@ -725,6 +786,15 @@ export default function YoutubePolicyReview({
       );
       return;
     }
+    const clickNowMs = Date.now();
+    setNowMs(clickNowMs);
+    const reviewedChannel = channels.find((c) => c.id === review.connectionId);
+    if (!reviewedChannel || !isChannelEligible(reviewedChannel, clickNowMs)) {
+      setError(
+        "The reviewed YouTube channel is no longer locally eligible or available in this workspace. Reconnect or review an eligible channel before publishing.",
+      );
+      return;
+    }
     actionLockRef.current = true;
     activeMutationCountRef.current += 1;
     const scopeGen = scopeGenRef.current;
@@ -828,6 +898,15 @@ export default function YoutubePolicyReview({
       actionLockRef.current
     )
       return;
+    const clickNowMs = Date.now();
+    setNowMs(clickNowMs);
+    const reviewedChannel = channels.find((c) => c.id === review.connectionId);
+    if (!reviewedChannel || !isChannelEligible(reviewedChannel, clickNowMs)) {
+      setError(
+        "The reviewed YouTube channel is no longer locally eligible or available in this workspace. Reconnect or review an eligible channel before checking guidance.",
+      );
+      return;
+    }
     actionLockRef.current = true;
     const scopeGen = scopeGenRef.current;
     const openGen = openGenRef.current;
@@ -887,6 +966,15 @@ export default function YoutubePolicyReview({
       busy ||
       actionLockRef.current
     ) {
+      return;
+    }
+    const clickNowMs = Date.now();
+    setNowMs(clickNowMs);
+    const reviewedChannel = channels.find((c) => c.id === review.connectionId);
+    if (!reviewedChannel || !isChannelEligible(reviewedChannel, clickNowMs)) {
+      setError(
+        "The reviewed YouTube channel is no longer locally eligible or available in this workspace. Reconnect or review an eligible channel before scheduling.",
+      );
       return;
     }
     actionLockRef.current = true;
@@ -993,6 +1081,15 @@ export default function YoutubePolicyReview({
       busy ||
       actionLockRef.current
     ) {
+      return;
+    }
+    const clickNowMs = Date.now();
+    setNowMs(clickNowMs);
+    const reviewedChannel = channels.find((c) => c.id === review.connectionId);
+    if (!reviewedChannel || !isChannelEligible(reviewedChannel, clickNowMs)) {
+      setError(
+        "The reviewed YouTube channel is no longer locally eligible or available in this workspace. Reconnect or review an eligible channel before checking guidance.",
+      );
       return;
     }
     actionLockRef.current = true;
@@ -1255,9 +1352,18 @@ export default function YoutubePolicyReview({
     }
   }
 
-  const nowMs = Date.now();
   const activeChannels = channels.filter((channel) =>
     isChannelEligible(channel, nowMs),
+  );
+  const selectedChannel = connectionId
+    ? (channels.find((channel) => channel.id === connectionId) ?? null)
+    : null;
+  const selectedChannelHealth = selectedChannel
+    ? classifyChannelHealth(selectedChannel, nowMs)
+    : null;
+  const selectedChannelInvalid = Boolean(
+    connectionId &&
+    (!selectedChannel || selectedChannelHealth?.state !== "LOCALLY_ELIGIBLE"),
   );
   const reviewExpired = isReviewExpired(review, nowMs);
   const consistencyIssues = intent
@@ -1518,23 +1624,45 @@ export default function YoutubePolicyReview({
                   </div>
                 ) : preview && reviewStatus === "missing" ? (
                   <>
-                    <label>
-                      Channel
-                      <select
-                        value={connectionId}
-                        disabled={busy}
-                        onChange={(event) =>
-                          setConnectionId(event.target.value)
-                        }
-                      >
-                        <option value="">Select a connected channel</option>
-                        {activeChannels.map((channel) => (
-                          <option key={channel.id} value={channel.id}>
-                            {channel.accountLabel}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <label htmlFor={channelSelectId}>Channel</label>
+                    <select
+                      id={channelSelectId}
+                      ref={channelSelectRef}
+                      value={selectedChannelInvalid ? "" : connectionId}
+                      disabled={busy}
+                      aria-invalid={selectedChannelInvalid || undefined}
+                      onChange={(event) => setConnectionId(event.target.value)}
+                    >
+                      <option value="">Select a connected channel</option>
+                      {activeChannels.map((channel) => (
+                        <option key={channel.id} value={channel.id}>
+                          {channel.accountLabel}
+                        </option>
+                      ))}
+                    </select>
+                    {selectedChannelInvalid && (
+                      <div className={styles.consistencyAlert} role="status">
+                        <p>
+                          The previously selected channel is no longer locally
+                          eligible or available in this workspace
+                          {selectedChannelHealth
+                            ? ` (${selectedChannelHealth.label}).`
+                            : "."}{" "}
+                          Choose another eligible YouTube channel before saving.
+                        </p>
+                        <button
+                          className="button"
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            setConnectionId("");
+                            channelSelectRef.current?.focus();
+                          }}
+                        >
+                          Clear selected channel
+                        </button>
+                      </div>
+                    )}
                     {activeChannels.length === 0 && (
                       <p>
                         No eligible channel is connected.{" "}
@@ -1641,6 +1769,7 @@ export default function YoutubePolicyReview({
                         busy ||
                         !policyChoicesValid ||
                         !connectionId ||
+                        selectedChannelInvalid ||
                         !privacyStatus ||
                         !madeForKids ||
                         !syntheticMedia ||

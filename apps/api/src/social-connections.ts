@@ -17,7 +17,10 @@ import {
 import { Response } from "express";
 import { z } from "zod";
 import { digest } from "../../../packages/core/security";
-import { decryptSocialToken, encryptSocialToken } from "../../../packages/core/social-tokens";
+import {
+  decryptSocialToken,
+  encryptSocialToken,
+} from "../../../packages/core/social-tokens";
 import {
   exchangeYoutubeCode,
   newYoutubeOAuthProof,
@@ -71,6 +74,7 @@ export class YoutubeOAuthProvider {
 
 const metadata = {
   id: true,
+  organizationId: true,
   provider: true,
   externalAccountId: true,
   accountLabel: true,
@@ -128,7 +132,9 @@ export class SocialConnectionsController {
       select: { id: true },
     });
     if (pendingRevocation)
-      throw new ConflictException("Complete provider revocation before reconnecting.");
+      throw new ConflictException(
+        "Complete provider revocation before reconnecting.",
+      );
     const proof = newYoutubeOAuthProof();
     const saved = await this.cache.client.set(
       oauthStateKey(proof.state, req.sessionId),
@@ -162,7 +168,11 @@ export class SocialConnectionsController {
     return { ok: true, providerRevocation: "NOT_CONFIRMED" };
   }
 
-  private async revokeLocally(req: AuthedRequest, id: string, allowAlready: boolean) {
+  private async revokeLocally(
+    req: AuthedRequest,
+    id: string,
+    allowAlready: boolean,
+  ) {
     idSchema.parse(id);
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${req.organizationId} FOR UPDATE`;
@@ -229,7 +239,9 @@ export class SocialConnectionsController {
       where: { id, organizationId: req.organizationId },
     });
     if (!row || !row.revokedAt)
-      throw new ServiceUnavailableException("Provider revocation was not confirmed.");
+      throw new ServiceUnavailableException(
+        "Provider revocation was not confirmed.",
+      );
     if (!row.refreshTokenCiphertext)
       return { ok: true, providerRevocation: "CONFIRMED" };
     const context = {
@@ -241,14 +253,19 @@ export class SocialConnectionsController {
       const token = decryptSocialToken(row.refreshTokenCiphertext, context);
       await this.provider.revoke(token);
     } catch {
-      throw new ServiceUnavailableException("Provider revocation was not confirmed.");
+      throw new ServiceUnavailableException(
+        "Provider revocation was not confirmed.",
+      );
     }
     await this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${req.organizationId} FOR UPDATE`;
       const current = await tx.socialConnection.findFirst({
         where: { id, organizationId: req.organizationId },
       });
-      if (!current?.revokedAt || current.refreshTokenCiphertext !== row.refreshTokenCiphertext)
+      if (
+        !current?.revokedAt ||
+        current.refreshTokenCiphertext !== row.refreshTokenCiphertext
+      )
         throw new ConflictException("Connection changed during revocation.");
       await tx.socialConnection.update({
         where: { id },
@@ -260,7 +277,10 @@ export class SocialConnectionsController {
           actorId: req.userId,
           action: "social_connection.provider_revocation_confirmed",
           entityId: id,
-          detail: { provider: original.provider, externalAccountId: original.externalAccountId },
+          detail: {
+            provider: original.provider,
+            externalAccountId: original.externalAccountId,
+          },
         },
       });
     });
@@ -396,85 +416,157 @@ export class SocialConnectionsController {
       });
       if (!row) throw new NotFoundException("Social connection not found.");
       if (row.refreshPendingAt)
-        throw new ConflictException("Refresh outcome is uncertain. Reconnect the channel.");
-      if (row.revokedAt || !row.refreshTokenCiphertext ||
-          (row.refreshTokenExpiresAt && row.refreshTokenExpiresAt <= new Date()))
-        throw new ConflictException("Connection requires reconnect or revocation.");
-      const session = await tx.session.findUnique({ where: { id: req.sessionId } });
-      const member = await tx.membership.findUnique({
-        where: { userId_organizationId: { userId: req.userId, organizationId: req.organizationId } },
+        throw new ConflictException(
+          "Refresh outcome is uncertain. Reconnect the channel.",
+        );
+      if (
+        row.revokedAt ||
+        !row.refreshTokenCiphertext ||
+        (row.refreshTokenExpiresAt && row.refreshTokenExpiresAt <= new Date())
+      )
+        throw new ConflictException(
+          "Connection requires reconnect or revocation.",
+        );
+      const session = await tx.session.findUnique({
+        where: { id: req.sessionId },
       });
-      if (!session || session.userId !== req.userId || session.expiresAt <= new Date() ||
-          !member || !["OWNER", "ADMIN"].includes(member.role))
+      const member = await tx.membership.findUnique({
+        where: {
+          userId_organizationId: {
+            userId: req.userId,
+            organizationId: req.organizationId,
+          },
+        },
+      });
+      if (
+        !session ||
+        session.userId !== req.userId ||
+        session.expiresAt <= new Date() ||
+        !member ||
+        !["OWNER", "ADMIN"].includes(member.role)
+      )
         throw new ConflictException("Workspace authorization changed.");
       const context = {
         organizationId: req.organizationId,
         provider: "YOUTUBE" as const,
         externalAccountId: row.externalAccountId,
       };
-      const refreshToken = decryptSocialToken(row.refreshTokenCiphertext, context);
+      const refreshToken = decryptSocialToken(
+        row.refreshTokenCiphertext,
+        context,
+      );
       const marker = new Date();
       await tx.socialConnection.update({
-        where: { id }, data: { refreshPendingAt: marker },
+        where: { id },
+        data: { refreshPendingAt: marker },
       });
       await tx.auditLog.create({
-        data: { organizationId: req.organizationId, actorId: req.userId,
-          action: "social_connection.refresh_boundary", entityId: id,
-          detail: { provider: row.provider, externalAccountId: row.externalAccountId } },
+        data: {
+          organizationId: req.organizationId,
+          actorId: req.userId,
+          action: "social_connection.refresh_boundary",
+          entityId: id,
+          detail: {
+            provider: row.provider,
+            externalAccountId: row.externalAccountId,
+          },
+        },
       });
-      return { marker, refreshToken, priorCiphertext: row.refreshTokenCiphertext, context };
+      return {
+        marker,
+        refreshToken,
+        priorCiphertext: row.refreshTokenCiphertext,
+        context,
+      };
     });
     try {
       const granted = await this.provider.refresh(pending.refreshToken);
-      return await this.db.$transaction(async (tx) => {
-        await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${req.organizationId} FOR UPDATE`;
-        const row = await tx.socialConnection.findFirst({
-          where: { id, organizationId: req.organizationId },
-        });
-        if (!row || row.revokedAt ||
+      return await this.db.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${req.organizationId} FOR UPDATE`;
+          const row = await tx.socialConnection.findFirst({
+            where: { id, organizationId: req.organizationId },
+          });
+          if (
+            !row ||
+            row.revokedAt ||
             row.refreshPendingAt?.getTime() !== pending.marker.getTime() ||
-            row.refreshTokenCiphertext !== pending.priorCiphertext)
-          throw new ConflictException("Connection changed during token refresh.");
-        const session = await tx.session.findUnique({ where: { id: req.sessionId } });
-        const member = await tx.membership.findUnique({
-          where: { userId_organizationId: { userId: req.userId, organizationId: req.organizationId } },
-        });
-        if (!session || session.userId !== req.userId || session.expiresAt <= new Date() ||
-            !member || !["OWNER", "ADMIN"].includes(member.role))
-          throw new Error("Workspace authorization changed.");
-        const now = Date.now();
-        const updated = await tx.socialConnection.update({
-          where: { id },
-          data: {
-            accessTokenCiphertext: encryptSocialToken(granted.access_token, pending.context),
-            refreshTokenCiphertext: granted.refresh_token
-              ? encryptSocialToken(granted.refresh_token, pending.context)
-              : row.refreshTokenCiphertext,
-            refreshPendingAt: null,
-            tokenExpiresAt: new Date(now + Math.max(1, granted.expires_in - 60) * 1000),
-            refreshTokenExpiresAt: granted.refresh_token_expires_in
-              ? new Date(now + granted.refresh_token_expires_in * 1000)
-              : row.refreshTokenExpiresAt,
-            scopes: granted.scope ? granted.scope.trim().split(/\s+/) : row.scopes,
-          },
-        });
-        await tx.auditLog.create({
-          data: { organizationId: req.organizationId, actorId: req.userId,
-            action: "social_connection.refreshed", entityId: id,
-            detail: { provider: row.provider, externalAccountId: row.externalAccountId } },
-        });
-        return {
-          id: updated.id, provider: updated.provider,
-          externalAccountId: updated.externalAccountId,
-          tokenExpiresAt: updated.tokenExpiresAt,
-          refreshTokenExpiresAt: updated.refreshTokenExpiresAt,
-        };
-      }, { timeout: 20000, maxWait: 5000 });
+            row.refreshTokenCiphertext !== pending.priorCiphertext
+          )
+            throw new ConflictException(
+              "Connection changed during token refresh.",
+            );
+          const session = await tx.session.findUnique({
+            where: { id: req.sessionId },
+          });
+          const member = await tx.membership.findUnique({
+            where: {
+              userId_organizationId: {
+                userId: req.userId,
+                organizationId: req.organizationId,
+              },
+            },
+          });
+          if (
+            !session ||
+            session.userId !== req.userId ||
+            session.expiresAt <= new Date() ||
+            !member ||
+            !["OWNER", "ADMIN"].includes(member.role)
+          )
+            throw new Error("Workspace authorization changed.");
+          const now = Date.now();
+          const updated = await tx.socialConnection.update({
+            where: { id },
+            data: {
+              accessTokenCiphertext: encryptSocialToken(
+                granted.access_token,
+                pending.context,
+              ),
+              refreshTokenCiphertext: granted.refresh_token
+                ? encryptSocialToken(granted.refresh_token, pending.context)
+                : row.refreshTokenCiphertext,
+              refreshPendingAt: null,
+              tokenExpiresAt: new Date(
+                now + Math.max(1, granted.expires_in - 60) * 1000,
+              ),
+              refreshTokenExpiresAt: granted.refresh_token_expires_in
+                ? new Date(now + granted.refresh_token_expires_in * 1000)
+                : row.refreshTokenExpiresAt,
+              scopes: granted.scope
+                ? granted.scope.trim().split(/\s+/)
+                : row.scopes,
+            },
+          });
+          await tx.auditLog.create({
+            data: {
+              organizationId: req.organizationId,
+              actorId: req.userId,
+              action: "social_connection.refreshed",
+              entityId: id,
+              detail: {
+                provider: row.provider,
+                externalAccountId: row.externalAccountId,
+              },
+            },
+          });
+          return {
+            id: updated.id,
+            provider: updated.provider,
+            externalAccountId: updated.externalAccountId,
+            tokenExpiresAt: updated.tokenExpiresAt,
+            refreshTokenExpiresAt: updated.refreshTokenExpiresAt,
+          };
+        },
+        { timeout: 20000, maxWait: 5000 },
+      );
     } catch (error) {
       // The marker survives provider failure, timeout, DB error or process death.
       // We cannot know whether Google rotated the old token; require fresh OAuth.
       if (error instanceof ConflictException) throw error;
-      throw new ServiceUnavailableException("YouTube token refresh was not completed.");
+      throw new ServiceUnavailableException(
+        "YouTube token refresh was not completed.",
+      );
     }
   }
 }
@@ -595,7 +687,9 @@ export class YoutubeOAuthCallbackController {
           where: { organizationId_provider_externalAccountId: context },
         });
         if (prior?.revokedAt && prior.refreshTokenCiphertext)
-          throw new Error("Provider revocation must complete before reconnecting.");
+          throw new Error(
+            "Provider revocation must complete before reconnecting.",
+          );
         const connection = await tx.socialConnection.upsert({
           where: { organizationId_provider_externalAccountId: context },
           create: { ...context, ...data },

@@ -82,37 +82,66 @@ test("sanitizePolicyMessage preserves plain application copy and redacts secrets
   );
 });
 
-test("parseSocialConnections validates required fields and rejects private token fields", () => {
-  const rows = parseSocialConnections([
-    {
-      id: "c1",
-      provider: "YOUTUBE",
-      accountLabel: "Test Channel",
-      externalAccountId: "UC123",
-      scopes: ["https://www.googleapis.com/auth/youtube.upload"],
-      tokenExpiresAt: null,
-      refreshTokenExpiresAt: null,
-      refreshPendingAt: null,
-      revokedAt: null,
-    },
-  ]);
+test("parseSocialConnections validates required fields, workspace identity, explicit provider, and rejects private token fields", () => {
+  const orgId = "11111111-1111-4111-8111-111111111111";
+  const rows = parseSocialConnections(
+    [
+      {
+        id: "c1",
+        organizationId: orgId,
+        provider: "YOUTUBE",
+        accountLabel: "Test Channel",
+        externalAccountId: "UC123",
+        scopes: ["https://www.googleapis.com/auth/youtube.upload"],
+        tokenExpiresAt: null,
+        refreshTokenExpiresAt: null,
+        refreshPendingAt: null,
+        revokedAt: null,
+      },
+    ],
+    orgId,
+  );
   assert.equal(rows.length, 1);
-  const minimal = parseSocialConnections([
-    {
-      id: "channel",
-      accountLabel: "Minimal Channel",
-      externalAccountId: "UC-MIN",
-      scopes: [],
-    },
-  ]);
-  assert.equal(minimal[0].provider, "YOUTUBE");
-  assert.throws(() => parseSocialConnections([{ ...rows[0], provider: "" }]));
-  assert.throws(() => parseSocialConnections({ items: [] }));
+  assert.equal(rows[0].organizationId, orgId);
+  assert.equal(rows[0].provider, "YOUTUBE");
+  assert.deepEqual(parseSocialConnections([], orgId), []);
+  // Missing provider must never silently default to YOUTUBE.
   assert.throws(() =>
-    parseSocialConnections([{ ...rows[0], refreshTokenCiphertext: "secret" }]),
+    parseSocialConnections(
+      [
+        {
+          id: "channel",
+          organizationId: orgId,
+          accountLabel: "Minimal Channel",
+          externalAccountId: "UC-MIN",
+          scopes: [],
+          tokenExpiresAt: null,
+          refreshTokenExpiresAt: null,
+          refreshPendingAt: null,
+          revokedAt: null,
+        },
+      ],
+      orgId,
+    ),
   );
   assert.throws(() =>
-    parseSocialConnections([{ ...rows[0], tokenExpiresAt: "bad-date" }]),
+    parseSocialConnections(
+      [{ ...rows[0], organizationId: "other-org" }],
+      orgId,
+    ),
+  );
+  assert.throws(() =>
+    parseSocialConnections([{ ...rows[0], provider: "" }], orgId),
+  );
+  assert.throws(() => parseSocialConnections({ items: [] }, orgId));
+  assert.throws(() =>
+    parseSocialConnections(
+      [{ ...rows[0], refreshTokenCiphertext: "secret" }],
+      orgId,
+    ),
+  );
+  assert.throws(() =>
+    parseSocialConnections([{ ...rows[0], tokenExpiresAt: "bad-date" }], orgId),
   );
 });
 

@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "taskId": "SOCIAL-CHANNEL-READINESS",
+  "branch": "social-channel-readiness",
+  "baseSha": "8ade8646167630dd72e462573847db46ec394df1",
+  "latestObservedMain": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
+  "masterSections": [36],
+  "ownedFiles": [
+    "apps/api/src/social-connections.ts",
+    "apps/web/app/social-channel-helpers.ts",
+    "apps/web/app/publishing-settings-helpers.ts",
+    "apps/web/app/social-connections-panel.tsx",
+    "apps/web/app/social-connections-panel.module.css",
+    "apps/web/app/youtube-policy-review-helpers.ts",
+    "apps/web/app/youtube-policy-review.tsx",
+    "tests/social-channel-readiness.test.ts",
+    "tests/publishing-settings-helpers.test.ts",
+    "tests/youtube-policy-review-helpers.test.ts",
+    "tests/integration/social-channel-readiness.test.ts",
+    "tests/ui/social-channel-readiness.spec.ts",
+    "tests/ui/workspace-switch-media-social.spec.ts",
+    "docs/qa/social-channel-readiness-evidence.json"
+  ],
+  "redBeforeImplementation": {
+    "unit": "AssertionError [ERR_ASSERTION]: Missing expected exception at tests/social-channel-readiness.test.ts:33 — unmodified parseSocialConnections silently defaulted absent provider to YOUTUBE"
+  },
+  "priorLocalAttempts": [
+    "task-27648: build:api passed, web tsc caught TS2345 createdAt narrowing in social-channel-helpers.ts -> fixed with explicit hasCreatedAt/rawCreatedAt",
+    "task-27671 (6/8, publishing-connections-policy 5/5 & social-policy-review 1/1 passed): Test 1 asserted 'invalid' instead of fixed allowlisted safe copy; Test 2 missed updatedBy on workspaceYoutubePolicy.create",
+    "task-27679 (1/2, Test 1 passed): Test 2 passed unknown policyVersion to workspaceYoutubePolicy.create",
+    "task-27685 (20/21, workspace-switch-media-social 12/12, youtube-policy-dispatch-safety 4/4, youtube-policy-review-safety 3/3, Test 1 passed): Test 2 used getByLabel exact on wrapped select labels -> switched to getByRole('combobox', { name }) and rerun task-27693 passed 2/2"
+  ],
+  "localVerification": {
+    "unit": {
+      "passed": 24,
+      "failed": 0,
+      "breakdown": {
+        "social-channel-readiness.test.ts": "4/4",
+        "publishing-settings-helpers.test.ts": "4/4",
+        "youtube-policy-review-helpers.test.ts": "9/9",
+        "youtube-policy-action-confirmations.test.ts": "7/7 (with dispatch safety)"
+      }
+    },
+    "httpIntegration": {
+      "passed": 8,
+      "failed": 0,
+      "breakdown": {
+        "social-channel-readiness.test.ts": "1/1",
+        "social-oauth.test.ts": "5/5",
+        "social-attempts.test.ts": "1/1",
+        "social-dispatch.test.ts": "1/1"
+      }
+    },
+    "builds": [
+      "npm run build:api",
+      "npx tsc --noEmit -p apps/web/tsconfig.json",
+      "npm run build:web"
+    ],
+    "playwright": {
+      "passed": 27,
+      "failed": 0,
+      "breakdown": {
+        "social-channel-readiness.spec.ts": "2/2",
+        "publishing-connections-policy.spec.ts": "5/5",
+        "social-policy-review.spec.ts": "1/1",
+        "workspace-switch-media-social.spec.ts": "12/12",
+        "youtube-policy-review-safety.spec.ts": "3/3",
+        "youtube-policy-dispatch-safety.spec.ts": "4/4"
+      }
+    },
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069446,
+      "sha256": "3ffa5815276730703a35a52bab384cc71c1e1924a32d87d3a9dd27a817ca862f"
+    },
+    "audits": { "production": 0, "full": 0 },
+    "formatting": "prettier --write and git diff --check clean"
+  },
+  "limitations": [
+    "All checks use synthetic local fixtures and offline mock OAuth/provider paths; live Google/YouTube provider consent, grant revocation, upload execution, and physical device / screen-reader acceptance remain open.",
+    "Empty list response [] stays valid for zero-channel workspaces but is never treated as proof of server workspace identity.",
+    "Alerts, analytics, attribution, and platform-admin socialConnection counts outside this scope still count revokedAt: null only (documented for Codex in external progress note)."
+  ]
+}
