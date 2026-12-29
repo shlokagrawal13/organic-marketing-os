@@ -80,6 +80,7 @@ import {
   PlatformCalendarView,
   WeeklyCalendarView,
 } from "./content-calendar-views";
+import { CalendarScheduleOverlapPanel } from "./calendar-schedule-overlap-panel";
 import { createWriteTracker } from "./workspace-switch-guards";
 import styles from "./content-calendar-panel.module.css";
 
@@ -1372,6 +1373,18 @@ export default function ContentCalendarPanel({
                 </span>
               </div>
             </dl>
+
+            {!error && (
+              <CalendarScheduleOverlapPanel
+                base={base}
+                scopeKey={scopeKey}
+                data={activeData}
+                needsRefresh={Boolean(snapshot?.needsRefresh)}
+                appliedFilters={filters}
+                displayTimeZone={viewMode === "month" ? timezoneLabel : "UTC"}
+                onOpenItem={onOpenItem}
+              />
+            )}
 
             {viewMode === "month" && (
               <div className="calendar-scroll">
