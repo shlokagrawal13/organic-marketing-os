@@ -15,6 +15,12 @@ import {
   stepMatchIndex,
   type SavedRenderScene,
 } from "./render-review-helpers";
+import {
+  buildCaptionMatches,
+  findActiveCaptionAtPosition,
+  hasValidSceneTimeline,
+} from "./render-caption-helpers";
+import { RenderCaptionSummary } from "./render-caption-summary";
 import styles from "./render-review.module.css";
 
 // The parent keys this component by job ID, and this component also resets
@@ -38,6 +44,10 @@ export function RenderReview({
   const retryButtonRef = useRef<HTMLButtonElement>(null);
   const retryLimitNoticeRef = useRef<HTMLParagraphElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const cueButtonRefs = useRef<Map<string, HTMLButtonElement | null>>(
+    new Map(),
+  );
+  const lastScrolledCueKeyRef = useRef<string | null>(null);
 
   const mountedRef = useRef(true);
   const activeScopeRef = useRef(scope);
@@ -58,6 +68,8 @@ export function RenderReview({
 
   const [query, setQuery] = useState("");
   const [activeMatchIndex, setActiveMatchIndex] = useState(-1);
+  const [activeCaptionMatchIndex, setActiveCaptionMatchIndex] = useState(-1);
+  const [followPlayback, setFollowPlayback] = useState(false);
 
   const searchInputId = useId();
   const videoSrc = `/api${base}/renders/${jobId}/file/video`;
@@ -68,6 +80,8 @@ export function RenderReview({
     return () => {
       mountedRef.current = false;
       pendingFocusAfterRetryRef.current = false;
+      lastScrolledCueKeyRef.current = null;
+      cueButtonRefs.current.clear();
     };
   }, []);
 
@@ -76,6 +90,8 @@ export function RenderReview({
     attemptGenRef.current += 1;
     retryLockRef.current = false;
     pendingFocusAfterRetryRef.current = false;
+    lastScrolledCueKeyRef.current = null;
+    cueButtonRefs.current.clear();
     setAttempt(attemptGenRef.current);
     setReady(false);
     setFailed(false);
@@ -86,6 +102,8 @@ export function RenderReview({
     setFocusAfterRetry(null);
     setQuery("");
     setActiveMatchIndex(-1);
+    setActiveCaptionMatchIndex(-1);
+    setFollowPlayback(false);
   }, [scope]);
 
   useEffect(() => {
@@ -114,27 +132,76 @@ export function RenderReview({
     }
   }, [focusAfterRetry, ready, failed, invalidDuration, retrying]);
 
-  const timeline = useMemo(() => sceneTimeline(scenes), [scenes]);
+  const timelineValid = useMemo(() => hasValidSceneTimeline(scenes), [scenes]);
+  const timeline = useMemo(
+    () => (timelineValid ? sceneTimeline(scenes) : []),
+    [scenes, timelineValid],
+  );
   const trimmedQuery = query.trim();
   const matches = useMemo(
-    () => buildRenderReviewMatches(scenes, trimmedQuery),
-    [scenes, trimmedQuery],
+    () => (timelineValid ? buildRenderReviewMatches(scenes, trimmedQuery) : []),
+    [scenes, trimmedQuery, timelineValid],
+  );
+  const captionMatches = useMemo(
+    () =>
+      timelineValid ? buildCaptionMatches(scenes, trimmedQuery, captions) : [],
+    [scenes, trimmedQuery, captions, timelineValid],
   );
   const filteredTimeline = useMemo(
-    () => filterTimelineForSearch(scenes, trimmedQuery),
-    [scenes, trimmedQuery],
+    () => (timelineValid ? filterTimelineForSearch(scenes, trimmedQuery) : []),
+    [scenes, trimmedQuery, timelineValid],
   );
 
   const current = timeline.find(
     ({ start, end }) => position >= start && position < end,
   );
+  const activeCue = useMemo(
+    () =>
+      timelineValid ? findActiveCaptionAtPosition(scenes, position) : null,
+    [scenes, position, timelineValid],
+  );
   const activeMatch =
     activeMatchIndex >= 0 && activeMatchIndex < matches.length
       ? matches[activeMatchIndex]
       : null;
+  const activeCaptionMatch =
+    activeCaptionMatchIndex >= 0 &&
+    activeCaptionMatchIndex < captionMatches.length
+      ? captionMatches[activeCaptionMatchIndex]
+      : null;
+  const selectedMatchKey = activeCaptionMatch
+    ? `caption:${activeCaptionMatch.key}`
+    : activeMatch
+      ? activeMatch.kind === "caption" && activeMatch.cueIndex !== null
+        ? `caption:${activeMatch.sceneIndex}:${activeMatch.cueIndex}`
+        : `scene:${activeMatch.sceneIndex}`
+      : null;
 
-  const canSeek = ready && !failed && !invalidDuration;
+  const canSeek = ready && !failed && !invalidDuration && timelineValid;
   const retriesExhausted = retryCount >= MAX_PREVIEW_RETRIES;
+  const captionSourceBadge = captions ? "Burned-in" : "SRT-only";
+
+  // Optional follow-playback scrolling triggers only when the active cue identity
+  // changes (never on every timeupdate frame) and never steals keyboard focus.
+  useEffect(() => {
+    if (!followPlayback || !canSeek || !activeCue) {
+      if (!activeCue) lastScrolledCueKeyRef.current = null;
+      return;
+    }
+    if (lastScrolledCueKeyRef.current === activeCue.key) return;
+    lastScrolledCueKeyRef.current = activeCue.key;
+    const el = cueButtonRefs.current.get(activeCue.key);
+    if (el && typeof el.scrollIntoView === "function") {
+      const reduced =
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({
+        block: "nearest",
+        behavior: reduced ? "auto" : "smooth",
+      });
+    }
+  }, [followPlayback, canSeek, activeCue]);
 
   function isCurrentPlayerEvent(
     target: HTMLVideoElement,
@@ -184,11 +251,13 @@ export function RenderReview({
     // Local search never seeks while typing.
     setQuery(nextValue);
     setActiveMatchIndex(-1);
+    setActiveCaptionMatchIndex(-1);
   }
 
   function handleClearSearch() {
     setQuery("");
     setActiveMatchIndex(-1);
+    setActiveCaptionMatchIndex(-1);
     searchInputRef.current?.focus();
   }
 
@@ -201,7 +270,21 @@ export function RenderReview({
     );
     if (nextIndex < 0) return;
     setActiveMatchIndex(nextIndex);
+    setActiveCaptionMatchIndex(-1);
     seek(matches[nextIndex].start);
+  }
+
+  function handleStepCaptionMatch(direction: 1 | -1) {
+    if (!canSeek || captionMatches.length === 0) return;
+    const nextIndex = stepMatchIndex(
+      activeCaptionMatchIndex,
+      captionMatches.length,
+      direction,
+    );
+    if (nextIndex < 0) return;
+    setActiveCaptionMatchIndex(nextIndex);
+    setActiveMatchIndex(-1);
+    seek(captionMatches[nextIndex].start);
   }
 
   const eventScope = scope;
@@ -369,17 +452,91 @@ export function RenderReview({
             </div>
           </div>
           {trimmedQuery.length > 0 && (
-            <p className={styles.matchMeta} aria-live="polite">
-              {matches.length === 0
-                ? "No matching scenes or captions."
-                : activeMatch
-                  ? `Match ${activeMatchIndex + 1} of ${matches.length}: ${activeMatch.label} (${timelineTime(activeMatch.start)}–${timelineTime(activeMatch.end)})`
-                  : `${matches.length} ${matches.length === 1 ? "match" : "matches"}`}
+            <>
+              <p className={styles.matchMeta} aria-live="polite">
+                {matches.length === 0
+                  ? "No matching scenes or captions."
+                  : activeMatch
+                    ? `Match ${activeMatchIndex + 1} of ${matches.length}: ${activeMatch.label} (${timelineTime(activeMatch.start)}–${timelineTime(activeMatch.end)})`
+                    : `${matches.length} ${matches.length === 1 ? "match" : "matches"}`}
+              </p>
+              <div
+                className={styles.captionNavRow}
+                role="group"
+                aria-label="Matching caption navigation"
+              >
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={!canSeek || captionMatches.length === 0}
+                  onClick={() => handleStepCaptionMatch(-1)}
+                >
+                  Previous caption match
+                </button>
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={!canSeek || captionMatches.length === 0}
+                  onClick={() => handleStepCaptionMatch(1)}
+                >
+                  Next caption match
+                </button>
+                <span className={styles.sourceBadge}>{captionSourceBadge}</span>
+                <span className={styles.matchMeta}>
+                  {captionMatches.length === 0
+                    ? matches.length > 0
+                      ? "0 caption matches (scene-only match preserved)."
+                      : "0 caption matches."
+                    : activeCaptionMatch
+                      ? `Caption match ${activeCaptionMatchIndex + 1} of ${captionMatches.length}: ${activeCaptionMatch.label} (${timelineTime(activeCaptionMatch.start)}–${timelineTime(activeCaptionMatch.end)})`
+                      : `${captionMatches.length} caption ${captionMatches.length === 1 ? "match" : "matches"}`}
+                </span>
+              </div>
+            </>
+          )}
+          <div className={styles.followRow}>
+            <label className={styles.followToggle}>
+              <input
+                type="checkbox"
+                checked={followPlayback}
+                disabled={!canSeek}
+                onChange={(event) => {
+                  lastScrolledCueKeyRef.current = null;
+                  setFollowPlayback(event.target.checked);
+                }}
+              />
+              <span>Follow playback</span>
+            </label>
+            <span className={styles.sourceBadge}>
+              {captions ? "Burned-in captions" : "SRT-only captions"}
+            </span>
+          </div>
+          {followPlayback && (
+            <p
+              className={styles.activeBanner}
+              data-active-caption-banner="true"
+            >
+              {activeCue ? (
+                <>
+                  <strong>Active caption:</strong> Scene{" "}
+                  {activeCue.sceneIndex + 1} caption {activeCue.cueIndex + 1} (
+                  {timelineTime(activeCue.start)}–{timelineTime(activeCue.end)})
+                  {" · "}
+                  {activeCue.text}
+                </>
+              ) : (
+                "No active caption at this playback time (gap)."
+              )}
             </p>
           )}
         </div>
 
-        {trimmedQuery.length > 0 && filteredTimeline.length === 0 ? (
+        {!timelineValid ? (
+          <p className={styles.matchMeta}>
+            Timing unavailable for one or more scenes in this saved snapshot. No
+            offsets were invented.
+          </p>
+        ) : trimmedQuery.length > 0 && filteredTimeline.length === 0 ? (
           <p className={styles.matchMeta}>
             Clear search to return to all saved scenes and captions.
           </p>
@@ -391,11 +548,16 @@ export function RenderReview({
                 visiblePos,
               ) => {
                 const cues = sceneCaptionCues(scene);
+                const isSelectedSceneMatch =
+                  selectedMatchKey === `scene:${index}`;
                 return (
                   <li key={index}>
                     <button
                       ref={visiblePos === 0 ? firstSceneRef : undefined}
-                      className={`button review-scene ${sceneMatched ? styles.matchItem : ""}`}
+                      className={`button review-scene ${sceneMatched ? styles.matchItem : ""} ${isSelectedSceneMatch ? styles.activeMatch : ""}`}
+                      data-active-match={
+                        isSelectedSceneMatch ? "true" : undefined
+                      }
                       disabled={!canSeek}
                       aria-label={`Jump to scene ${index + 1}`}
                       aria-current={
@@ -415,21 +577,35 @@ export function RenderReview({
                         {matchedCueIndexes.map((cueIndex) => {
                           const cue = cues[cueIndex];
                           if (!cue) return null;
+                          const cueKey = `${index}:${cueIndex}`;
                           const cueStart = start + cue.start;
                           const cueEnd = start + cue.end;
                           const isMatchedCue =
                             trimmedQuery.length > 0 &&
                             matchedCueIndexes.includes(cueIndex);
+                          const isSelectedCaptionMatch =
+                            selectedMatchKey === `caption:${cueKey}`;
+                          const isPlaybackActive = activeCue?.key === cueKey;
                           return (
                             <li key={cueIndex}>
                               <button
-                                className={`button review-caption ${isMatchedCue ? styles.matchItem : ""}`}
+                                ref={(el) => {
+                                  if (el) cueButtonRefs.current.set(cueKey, el);
+                                  else cueButtonRefs.current.delete(cueKey);
+                                }}
+                                className={`button review-caption ${isMatchedCue ? styles.matchItem : ""} ${isSelectedCaptionMatch ? styles.activeMatch : ""} ${followPlayback && isPlaybackActive ? styles.activePlaybackCue : ""}`}
+                                data-active-match={
+                                  isSelectedCaptionMatch ? "true" : undefined
+                                }
+                                data-playback-active={
+                                  followPlayback && isPlaybackActive
+                                    ? "true"
+                                    : undefined
+                                }
                                 disabled={!canSeek}
                                 aria-label={`Jump to scene ${index + 1} caption ${cueIndex + 1}`}
                                 aria-current={
-                                  position >= cueStart && position < cueEnd
-                                    ? "true"
-                                    : undefined
+                                  isPlaybackActive ? "true" : undefined
                                 }
                                 onClick={() => seek(cueStart)}
                               >
@@ -452,6 +628,12 @@ export function RenderReview({
             )}
           </ol>
         )}
+        <RenderCaptionSummary
+          scenes={scenes}
+          captions={captions}
+          canSeek={canSeek}
+          onJump={seek}
+        />
       </section>
     </>
   );
