@@ -17,6 +17,7 @@ import {
   jobMatchesHistoryFilters,
   mergeMediaHeadPage,
   validateMediaHistoryPage,
+  confirmedGenerationState,
 } from "../apps/web/app/generated-media-history-helpers";
 
 describe("generated media history core & cursor", () => {
@@ -152,6 +153,46 @@ describe("generated media history web helpers", () => {
     );
   });
 
+  test("confirms only the submitted generation, including completed replays", () => {
+    const request = {
+      model: "fixture",
+      prompt: "  test ",
+      rightsNote: " ok ",
+      kind: "video",
+      target: { revision: 1 },
+      sourceAssetIds: ["a", "b"],
+    };
+    const saved = { ...request, rightsNote: "ok", prompt: "test", options: {} };
+    const response = {
+      ...job1,
+      requestKey: "k",
+      request: saved,
+      quotedCredits: 1,
+    };
+    const check = (patch: Record<string, unknown>) =>
+      confirmedGenerationState(
+        { ...response, ...patch },
+        orgA,
+        "k",
+        request,
+        2,
+      );
+    assert.equal(check({}), "SUCCEEDED");
+    assert.equal(check({ state: "UNKNOWN" }), "UNKNOWN");
+    for (const patch of [
+      { id: " " },
+      { organizationId: orgB },
+      { requestKey: "other" },
+      { state: "INVALID" },
+      { quotedCredits: 3 },
+      { quotedCredits: -1 },
+      { quotedCredits: 1.5 },
+      { request: { ...saved, sourceAssetIds: ["b", "a"] } },
+      { request: { ...saved, target: { revision: 2 } } },
+      { request: { ...saved, prompt: "different" } },
+    ])
+      assert.equal(check(patch), null);
+  });
   test("binds pages to the applied request and rejects contradictory history counts", () => {
     const filters = EMPTY_MEDIA_HISTORY_FILTERS;
     const page = {

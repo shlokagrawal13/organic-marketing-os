@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "MEDIA-HISTORY-PAGES",
+    "taskId": "MEDIA-CONFIRMATION",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-history-pages-evidence.json",
-    "scope": "Generated media history checks workspace, filters, cursor, offset, page size and total consistency before displaying paginated results. A mismatched older page leaves verified rows available for retry. Legacy items-only responses remain supported for the unfiltered first read.",
-    "nextAction": "Check the media-history-pages receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/media-confirmation-evidence.json",
+    "scope": "A generation acknowledgement must match the workspace, request key, normalized request, credit limit and a supported status. An uncertain response keeps the draft and retry key. A confirmed replay shows its actual state instead of claiming a new job was queued.",
+    "nextAction": "Check the media-confirmation receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,12 +841,12 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "MEDIA-HISTORY-PAGES",
+    "taskId": "MEDIA-CONFIRMATION",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 18,
+    "unitPassed": 19,
     "httpPassed": 1,
-    "browserPassed": 5,
+    "browserPassed": 23,
     "flows": [
       {
         "spec": "generated-media-history",
@@ -867,12 +867,22 @@
         "spec": "generated-media-source-picker",
         "http": 0,
         "browser": 2
+      },
+      {
+        "spec": "workspace-switch-media-social",
+        "http": 0,
+        "browser": 12
+      },
+      {
+        "spec": "media-analytics-access",
+        "http": 0,
+        "browser": 6
       }
     ],
     "httpSpecs": [
       "generated-media-history.test.ts"
     ],
-    "additionalHttpLimitation": "generated-media.test.ts failed at SIGSTOP on Windows. Verify on Linux CI.",
+    "additionalHttpLimitation": "Worker cancellation requires SIGSTOP and runs in Linux CI.",
     "unit": [
       "generated-media-history.test.ts",
       "generated-media.test.ts",
@@ -884,7 +894,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/media-history-pages-evidence.json"
+    "evidence": "docs/qa/media-confirmation-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7633,13 +7643,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/media-history-pages-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/media-confirmation-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "MEDIA-HISTORY-PAGES",
+    "taskId": "MEDIA-CONFIRMATION",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-history-pages-evidence.json",
-    "scope": "Generated media history checks workspace, filters, cursor, offset, page size and total consistency before displaying paginated results. A mismatched older page leaves verified rows available for retry. Legacy items-only responses remain supported for the unfiltered first read.",
-    "nextAction": "Check the media-history-pages receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/media-confirmation-evidence.json",
+    "scope": "A generation acknowledgement must match the workspace, request key, normalized request, credit limit and a supported status. An uncertain response keeps the draft and retry key. A confirmed replay shows its actual state instead of claiming a new job was queued.",
+    "nextAction": "Check the media-confirmation receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13338,13 +13348,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "MEDIA-HISTORY-PAGES",
+  "taskId": "MEDIA-CONFIRMATION",
   "currentWork": {
-    "taskId": "MEDIA-HISTORY-PAGES",
+    "taskId": "MEDIA-CONFIRMATION",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-history-pages-evidence.json",
-    "scope": "Generated media history checks workspace, filters, cursor, offset, page size and total consistency before displaying paginated results. A mismatched older page leaves verified rows available for retry. Legacy items-only responses remain supported for the unfiltered first read.",
-    "nextAction": "Check the media-history-pages receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/media-confirmation-evidence.json",
+    "scope": "A generation acknowledgement must match the workspace, request key, normalized request, credit limit and a supported status. An uncertain response keeps the draft and retry key. A confirmed replay shows its actual state instead of claiming a new job was queued.",
+    "nextAction": "Check the media-confirmation receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -15297,12 +15307,12 @@
     }
   },
   "currentLocal": {
-    "taskId": "MEDIA-HISTORY-PAGES",
+    "taskId": "MEDIA-CONFIRMATION",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 18,
+    "unitPassed": 19,
     "httpPassed": 1,
-    "browserPassed": 5,
+    "browserPassed": 23,
     "flows": [
       {
         "spec": "generated-media-history",
@@ -15323,12 +15333,22 @@
         "spec": "generated-media-source-picker",
         "http": 0,
         "browser": 2
+      },
+      {
+        "spec": "workspace-switch-media-social",
+        "http": 0,
+        "browser": 12
+      },
+      {
+        "spec": "media-analytics-access",
+        "http": 0,
+        "browser": 6
       }
     ],
     "httpSpecs": [
       "generated-media-history.test.ts"
     ],
-    "additionalHttpLimitation": "generated-media.test.ts failed at SIGSTOP on Windows. Verify on Linux CI.",
+    "additionalHttpLimitation": "Worker cancellation requires SIGSTOP and runs in Linux CI.",
     "unit": [
       "generated-media-history.test.ts",
       "generated-media.test.ts",
@@ -15340,14 +15360,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/media-history-pages-evidence.json"
+    "evidence": "docs/qa/media-confirmation-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "MEDIA-HISTORY-PAGES",
+    "taskId": "MEDIA-CONFIRMATION",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-history-pages-evidence.json",
-    "scope": "Generated media history checks workspace, filters, cursor, offset, page size and total consistency before displaying paginated results. A mismatched older page leaves verified rows available for retry. Legacy items-only responses remain supported for the unfiltered first read.",
-    "nextAction": "Check the media-history-pages receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/media-confirmation-evidence.json",
+    "scope": "A generation acknowledgement must match the workspace, request key, normalized request, credit limit and a supported status. An uncertain response keeps the draft and retry key. A confirmed replay shows its actual state instead of claiming a new job was queued.",
+    "nextAction": "Check the media-confirmation receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

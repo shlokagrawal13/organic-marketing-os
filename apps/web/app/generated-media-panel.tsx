@@ -14,6 +14,7 @@ import {
   appendMediaOlderPage,
   buildMediaHistoryQuery,
   buildMediaHistoryScopeKey,
+  confirmedGenerationState,
   formatMediaStateLabel,
   jobMatchesHistoryFilters,
   mergeMediaHeadPage,
@@ -683,16 +684,20 @@ export default function GeneratedMediaPanel({
       pending.current = { payload, key: crypto.randomUUID() };
     const releaseWrite = writeTrackerRef.current!.begin();
     try {
-      const created = (await api(`${reqBase}/media-generations`, "POST", {
-        requestKey: pending.current.key,
+      const requestKey = pending.current.key;
+      const created = await api(`${reqBase}/media-generations`, "POST", {
+        requestKey,
         ...JSON.parse(payload),
-      })) as RecordData;
+      });
       releaseWrite();
-      if (
-        !created ||
-        typeof created !== "object" ||
-        typeof created.id !== "string"
-      ) {
+      const confirmedState = confirmedGenerationState(
+        created,
+        orgIdFromBase(reqBase),
+        requestKey,
+        request,
+        pricing.credits,
+      );
+      if (!confirmedState) {
         throw new Error(
           "Generation response was incomplete. Retry safely using the same request key.",
         );
@@ -707,12 +712,16 @@ export default function GeneratedMediaPanel({
       pending.current = null;
       setUncertainPending(false);
       const excludedByFilter = !jobMatchesHistoryFilters(
-        { state: String(created.state || "QUEUED"), kind },
+        { state: confirmedState, kind },
         activeFiltersRef.current,
       );
       setHiddenCreatedNotice(excludedByFilter);
       setNotice(
-        "Generation queued. You can leave this page; progress is saved.",
+        confirmedState === "QUEUED"
+          ? "Generation queued. You can leave this page; progress is saved."
+          : "Saved generation found. Status: " +
+              stateLabels[confirmedState] +
+              ".",
       );
       setPrompt("");
       setAcceptedCost(false);
@@ -1326,7 +1335,7 @@ export default function GeneratedMediaPanel({
         {hiddenCreatedNotice && (
           <div className="inline-notice" role="status">
             <span>
-              Generation queued, hidden by your current history filters.
+              Saved generation hidden by your current history filters.
             </span>{" "}
             <button
               type="button"

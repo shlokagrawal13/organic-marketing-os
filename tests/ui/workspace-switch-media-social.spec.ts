@@ -477,7 +477,7 @@ test("Task A2: GeneratedMediaPanel POST/cancel/attach lock switching, reuse requ
     async (route) => {
       if (route.request().method() === "POST") {
         genCount += 1;
-        const body = route.request().postDataJSON() as { requestKey: string };
+        const body = route.request().postDataJSON();
         keys.push(body.requestKey);
         if (genCount === 1) {
           gen1.arrived();
@@ -501,6 +501,10 @@ test("Task A2: GeneratedMediaPanel POST/cancel/attach lock switching, reuse requ
               body: JSON.stringify({
                 id: "55555555-5555-4555-8555-555555555555",
                 state: "QUEUED",
+                organizationId: orgA.id,
+                requestKey: body.requestKey,
+                request: { sourceAssetIds: [], options: {}, ...body.request },
+                quotedCredits: body.maxCredits,
               }),
             });
           } finally {

@@ -1,3 +1,4 @@
+import { stableJson } from "../../../packages/core/requests";
 import {
   FORBIDDEN_GENERATION_KEYS,
   MEDIA_HISTORY_DEFAULT_TAKE,
@@ -71,6 +72,40 @@ export class MediaHistoryClientError extends Error {
     super(message);
     this.name = "MediaHistoryClientError";
   }
+}
+
+// A request-key replay may return a job that has already finished.
+export function confirmedGenerationState(
+  raw: unknown,
+  organizationId: string,
+  requestKey: string,
+  request: { model: string; prompt: string; rightsNote: string },
+  maxCredits: number,
+): MediaGenerationStateFilter | null {
+  if (
+    !isPlainObject(raw) ||
+    typeof raw.id !== "string" ||
+    !raw.id.trim() ||
+    raw.organizationId !== organizationId ||
+    raw.requestKey !== requestKey ||
+    !isMediaGenerationState(raw.state) ||
+    typeof raw.quotedCredits !== "number" ||
+    !Number.isSafeInteger(raw.quotedCredits) ||
+    raw.quotedCredits < 0 ||
+    raw.quotedCredits > maxCredits ||
+    !isPlainObject(raw.request)
+  )
+    return null;
+  // Match the API's trimmed fields and defaults after JSONB reorders keys.
+  const expected = {
+    sourceAssetIds: [],
+    options: {},
+    ...request,
+    model: request.model.trim(),
+    prompt: request.prompt.trim(),
+    rightsNote: request.rightsNote.trim(),
+  };
+  return stableJson(raw.request) === stableJson(expected) ? raw.state : null;
 }
 
 export function validateMediaHistoryPage<T extends Record<string, any>>(

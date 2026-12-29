@@ -423,10 +423,12 @@ test("Self-initiated attach advances target revision only for matching draft/rev
         json: {
           id: randomUUID(),
           state: "QUEUED",
+          organizationId: org.id,
+          requestKey: body.requestKey,
           actualCostUsd: null,
-          quotedCredits: 2,
+          quotedCredits: body.maxCredits,
           createdAt: new Date().toISOString(),
-          request: body.request,
+          request: { sourceAssetIds: [], options: {}, ...body.request },
         },
       });
       return;

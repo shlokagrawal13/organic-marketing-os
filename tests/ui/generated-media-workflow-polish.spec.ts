@@ -333,7 +333,7 @@ test("Generated Media workflow polish: confirm revision recovery, focus restorat
   let failPost = true;
   await page.route(`**/workspaces/${org.id}/media-generations`, async (r) => {
     if (r.request().method() !== "POST") return r.continue();
-    const body = r.request().postDataJSON() as { requestKey: string };
+    const body = r.request().postDataJSON();
     postKeys.push(body.requestKey);
     if (failPost) {
       failPost = false;
@@ -341,7 +341,14 @@ test("Generated Media workflow polish: confirm revision recovery, focus restorat
     }
     return r.fulfill({
       status: 201,
-      json: { id: randomUUID(), state: "QUEUED" },
+      json: {
+        id: randomUUID(),
+        organizationId: org.id,
+        requestKey: postKeys.length === 2 ? randomUUID() : body.requestKey,
+        request: { options: {}, sourceAssetIds: [], ...body.request },
+        quotedCredits: body.maxCredits,
+        state: "SUCCEEDED",
+      },
     });
   });
   await page.getByRole("button", { name: "Clear target" }).click();
@@ -376,6 +383,26 @@ test("Generated Media workflow polish: confirm revision recovery, focus restorat
     .click();
   await expect.poll(() => postKeys.length).toBe(2);
   expect(postKeys[1]).toBe(postKeys[0]);
+  await expect(
+    page.getByText(
+      "Generation response was incomplete. Retry safely using the same request key.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByLabel("Describe your media")).toHaveValue(
+    "Uncertain retry prompt",
+  );
+  await expect(
+    page.getByText(/idempotency key is preserved for this exact prompt/i),
+  ).toBeVisible();
+  expect(postKeys).toHaveLength(2);
+  await page
+    .getByRole("button", { name: "Start generation", exact: true })
+    .click();
+  await expect(
+    page.getByText("Saved generation found. Status: Ready.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Describe your media")).toHaveValue("");
+  expect(postKeys).toEqual([postKeys[0], postKeys[0], postKeys[0]]);
   await expect(
     page.getByText(/idempotency key is preserved for this exact prompt/i),
   ).toHaveCount(0);
