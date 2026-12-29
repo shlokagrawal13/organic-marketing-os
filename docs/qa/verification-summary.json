@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "INTEGRATION100-102",
+    "taskId": "STUDIO-CAPTION-PACE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration100-102-evidence.json",
-    "scope": "PRs #100, #101 and #102 bind localization reads to the authenticated actor, show the saved workspace timezone in Calendar and surface seasonal research. Seasonal counts and results share one repeatable-read snapshot. The shortlist inspects up to 1000 matching records and does not measure live demand.",
-    "nextAction": "Check the integration100-102 receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel work."
+    "evidence": "docs/qa/studio-caption-pace-evidence.json",
+    "scope": "The caption editor offers an optional end-time extension to 20 characters per second for rapid cues with enough free time. It preserves text, starts, adjacent cues and the scene boundary. Changes remain local until the user saves.",
+    "nextAction": "Check the studio-caption-pace receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel and grant expiry work."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,74 +841,48 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "INTEGRATION100-102",
+    "taskId": "STUDIO-CAPTION-PACE",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 31,
-    "httpPassed": 3,
-    "browserPassed": 13,
+    "unitPassed": 25,
+    "httpPassed": 1,
+    "browserPassed": 9,
     "flows": [
       {
-        "spec": "localization-context-integrity",
+        "spec": "video-studio-completion",
         "http": 1,
-        "browser": 1
+        "browser": 2
       },
       {
-        "spec": "research-seasonal-opportunities",
-        "http": 1,
-        "browser": 1
-      },
-      {
-        "spec": "localization",
-        "http": 1,
-        "browser": 4
-      },
-      {
-        "spec": "calendar-timezone-comparison",
-        "http": 0,
-        "browser": 1
-      },
-      {
-        "spec": "localization-access-review",
+        "spec": "caption-editor-tools",
         "http": 0,
         "browser": 2
       },
       {
-        "spec": "localization-copy-comparison",
+        "spec": "scene-subtitle-import",
         "http": 0,
         "browser": 2
       },
       {
-        "spec": "research-explorer",
+        "spec": "video-studio-review-fixes",
         "http": 0,
-        "browser": 1
-      },
-      {
-        "spec": "research-trends",
-        "http": 0,
-        "browser": 1
+        "browser": 3
       }
     ],
     "httpSpecs": [
-      "localization-context-integrity.test.ts",
-      "research-seasonal-opportunities.test.ts",
-      "localization.test.ts"
+      "video-studio-completion.test.ts"
     ],
     "unit": [
-      "calendar-timezone-comparison.test.ts",
-      "localization-access.test.ts",
-      "localization-context-integrity.test.ts",
-      "localization-copy-comparison.test.ts",
-      "localization.test.ts",
-      "research-seasonal-opportunities.test.ts",
-      "research-seasonal.test.ts"
+      "video-studio-completion.test.ts",
+      "caption-editor-tools.test.ts",
+      "scene-subtitle-import.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/integration100-102-evidence.json"
+    "evidence": "docs/qa/studio-caption-pace-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7657,13 +7631,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/integration100-102-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/studio-caption-pace-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "INTEGRATION100-102",
+    "taskId": "STUDIO-CAPTION-PACE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration100-102-evidence.json",
-    "scope": "PRs #100, #101 and #102 bind localization reads to the authenticated actor, show the saved workspace timezone in Calendar and surface seasonal research. Seasonal counts and results share one repeatable-read snapshot. The shortlist inspects up to 1000 matching records and does not measure live demand.",
-    "nextAction": "Check the integration100-102 receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel work."
+    "evidence": "docs/qa/studio-caption-pace-evidence.json",
+    "scope": "The caption editor offers an optional end-time extension to 20 characters per second for rapid cues with enough free time. It preserves text, starts, adjacent cues and the scene boundary. Changes remain local until the user saves.",
+    "nextAction": "Check the studio-caption-pace receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel and grant expiry work."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13362,13 +13336,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "INTEGRATION100-102",
+  "taskId": "STUDIO-CAPTION-PACE",
   "currentWork": {
-    "taskId": "INTEGRATION100-102",
+    "taskId": "STUDIO-CAPTION-PACE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration100-102-evidence.json",
-    "scope": "PRs #100, #101 and #102 bind localization reads to the authenticated actor, show the saved workspace timezone in Calendar and surface seasonal research. Seasonal counts and results share one repeatable-read snapshot. The shortlist inspects up to 1000 matching records and does not measure live demand.",
-    "nextAction": "Check the integration100-102 receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel work."
+    "evidence": "docs/qa/studio-caption-pace-evidence.json",
+    "scope": "The caption editor offers an optional end-time extension to 20 characters per second for rapid cues with enough free time. It preserves text, starts, adjacent cues and the scene boundary. Changes remain local until the user saves.",
+    "nextAction": "Check the studio-caption-pace receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel and grant expiry work."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14023,7 +13997,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused integration checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused Studio checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15321,81 +15295,55 @@
     }
   },
   "currentLocal": {
-    "taskId": "INTEGRATION100-102",
+    "taskId": "STUDIO-CAPTION-PACE",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 31,
-    "httpPassed": 3,
-    "browserPassed": 13,
+    "unitPassed": 25,
+    "httpPassed": 1,
+    "browserPassed": 9,
     "flows": [
       {
-        "spec": "localization-context-integrity",
+        "spec": "video-studio-completion",
         "http": 1,
-        "browser": 1
+        "browser": 2
       },
       {
-        "spec": "research-seasonal-opportunities",
-        "http": 1,
-        "browser": 1
-      },
-      {
-        "spec": "localization",
-        "http": 1,
-        "browser": 4
-      },
-      {
-        "spec": "calendar-timezone-comparison",
-        "http": 0,
-        "browser": 1
-      },
-      {
-        "spec": "localization-access-review",
+        "spec": "caption-editor-tools",
         "http": 0,
         "browser": 2
       },
       {
-        "spec": "localization-copy-comparison",
+        "spec": "scene-subtitle-import",
         "http": 0,
         "browser": 2
       },
       {
-        "spec": "research-explorer",
+        "spec": "video-studio-review-fixes",
         "http": 0,
-        "browser": 1
-      },
-      {
-        "spec": "research-trends",
-        "http": 0,
-        "browser": 1
+        "browser": 3
       }
     ],
     "httpSpecs": [
-      "localization-context-integrity.test.ts",
-      "research-seasonal-opportunities.test.ts",
-      "localization.test.ts"
+      "video-studio-completion.test.ts"
     ],
     "unit": [
-      "calendar-timezone-comparison.test.ts",
-      "localization-access.test.ts",
-      "localization-context-integrity.test.ts",
-      "localization-copy-comparison.test.ts",
-      "localization.test.ts",
-      "research-seasonal-opportunities.test.ts",
-      "research-seasonal.test.ts"
+      "video-studio-completion.test.ts",
+      "caption-editor-tools.test.ts",
+      "scene-subtitle-import.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/integration100-102-evidence.json"
+    "evidence": "docs/qa/studio-caption-pace-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "INTEGRATION100-102",
+    "taskId": "STUDIO-CAPTION-PACE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration100-102-evidence.json",
-    "scope": "PRs #100, #101 and #102 bind localization reads to the authenticated actor, show the saved workspace timezone in Calendar and surface seasonal research. Seasonal counts and results share one repeatable-read snapshot. The shortlist inspects up to 1000 matching records and does not measure live demand.",
-    "nextAction": "Check the integration100-102 receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel work."
+    "evidence": "docs/qa/studio-caption-pace-evidence.json",
+    "scope": "The caption editor offers an optional end-time extension to 20 characters per second for rapid cues with enough free time. It preserves text, starts, adjacent cues and the scene boundary. Changes remain local until the user saves.",
+    "nextAction": "Check the studio-caption-pace receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel and grant expiry work."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

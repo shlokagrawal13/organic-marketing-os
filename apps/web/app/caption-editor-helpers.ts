@@ -1,3 +1,4 @@
+import { captionReadabilityHint } from "../../../packages/core/video-studio";
 import {
   captionCueSchema,
   captionTimingError,
@@ -109,6 +110,29 @@ export function parseDurationMs(duration: unknown): number | null {
   // Floor so generated integer-ms cue bounds never exceed a fractional duration.
   const ms = Math.floor(duration * 1000 + 1e-8);
   return ms > 0 ? ms : null;
+}
+
+// Target 20 characters per second only when the existing hint flags speed.
+export function suggestedCaptionEndMs(
+  cue: CaptionCue,
+  duration: number,
+  nextStart?: number,
+): number | null {
+  const startMs = toMs(cue.start);
+  if (
+    startMs === null ||
+    !captionCueSchema.safeParse(cue).success ||
+    parseDurationMs(duration) === null
+  )
+    return null;
+  const hint = captionReadabilityHint(cue);
+  if (!hint.warning || hint.charsPerSecond <= 20) return null;
+  const targetMs = startMs + hint.chars * 50;
+  const limit =
+    nextStart === undefined ? duration : Math.min(duration, nextStart);
+  return targetMs / 1000 <= limit && targetMs / 1000 > cue.end
+    ? targetMs
+    : null;
 }
 
 export function parseTimeDraft(raw: string, badInput = false): ParsedTimeDraft {

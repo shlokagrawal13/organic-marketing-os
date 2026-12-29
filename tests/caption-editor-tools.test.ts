@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { MAX_CAPTION_CUES, captionCueSchema } from "../packages/core/captions";
 import {
+  suggestedCaptionEndMs,
   formatSecondsFromMs,
   getDefaultSplitOffset,
   getGraphemeBoundaries,
@@ -365,4 +366,20 @@ test("Caption splits stay safe without Intl.Segmenter", () => {
     if (descriptor) Object.defineProperty(Intl, "Segmenter", descriptor);
     else Reflect.deleteProperty(Intl, "Segmenter");
   }
+});
+
+test("reading pace extension respects the next cue, fractional scene end and Unicode", () => {
+  const fast = { start: 0.25, end: 0.5, text: "😀".repeat(30) };
+  assert.equal(suggestedCaptionEndMs(fast, 2, 1.75), 1750);
+  assert.equal(suggestedCaptionEndMs(fast, 2, 1.749), null);
+  assert.equal(suggestedCaptionEndMs(fast, 1.7499), null);
+  assert.equal(suggestedCaptionEndMs(fast, 1.75), 1750);
+  assert.equal(suggestedCaptionEndMs({ ...fast, end: 1.75 }, 2), null);
+  assert.equal(suggestedCaptionEndMs({ ...fast, text: "short" }, 2), null);
+  assert.equal(suggestedCaptionEndMs({ ...fast, end: NaN }, 2), null);
+  assert.equal(suggestedCaptionEndMs(fast, 2, NaN), null);
+  assert.equal(
+    suggestedCaptionEndMs({ ...fast, text: "x".repeat(85), end: 4.25 }, 5),
+    4500,
+  );
 });

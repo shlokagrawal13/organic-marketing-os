@@ -1,0 +1,104 @@
+{
+  "regression": "The keyboard flow extends a 30-character cue starting at 0.25s to 1.75s without a save request. Unit tests include Unicode, invalid times, fractional scene limits and a next cue one millisecond too early.",
+  "schemaVersion": 1,
+  "taskId": "STUDIO-CAPTION-PACE",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/caption-editor-helpers.ts",
+    "apps/web/app/caption-editor.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/studio-caption-pace-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/caption-editor-tools.test.ts",
+    "tests/ui/caption-editor-tools.spec.ts"
+  ],
+  "evidence": "docs/qa/studio-caption-pace-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-caption-pace-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-caption-pace-final-ci-receipt.json",
+  "title": "Offer a one-click reading pace adjustment for fast captions",
+  "scope": "The caption editor offers an optional end-time extension to 20 characters per second for rapid cues with enough free time. It preserves text, starts, adjacent cues and the scene boundary. Changes remain local until the user saves.",
+  "recordedLocalDate": "2026-12-29",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 25,
+    "httpPassed": 1,
+    "browserPassed": 9,
+    "flows": [
+      {
+        "spec": "video-studio-completion",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "caption-editor-tools",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "scene-subtitle-import",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "video-studio-review-fixes",
+        "http": 0,
+        "browser": 3
+      }
+    ],
+    "httpSpecs": [
+      "video-studio-completion.test.ts"
+    ],
+    "unit": [
+      "video-studio-completion.test.ts",
+      "caption-editor-tools.test.ts",
+      "scene-subtitle-import.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the studio-caption-pace receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel and grant expiry work.",
+  "prior": [
+    {
+      "taskId": "INTEGRATION100-102",
+      "commit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
+      "tree": "1be166cdf7736351c91fae9f21802ae32069bcd6",
+      "runId": 52568353211,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52568353211",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 955,
+        "http": 158,
+        "browser": 362,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration100-102-final-ci-receipt.json",
+      "sourcePackageSha256": "ddbb4bb13947f9c92c4ffc08b54f7cf44f8b8a7794b4534749f9b8cb7dbc6786"
+    }
+  ]
+}

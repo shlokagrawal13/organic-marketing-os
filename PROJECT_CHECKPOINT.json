@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "integration100-102-20261229",
-  "savedAtUtc": "2026-12-29T16:51:39.376Z",
+  "checkpointRevision": "studio-caption-pace-20261229",
+  "savedAtUtc": "2026-12-29T17:55:21.047Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "INTEGRATION100-102",
+  "activeTaskId": "STUDIO-CAPTION-PACE",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "INTEGRATION100-102",
-  "nextAction": "Check the integration100-102 receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel work.",
+  "nextTaskId": "STUDIO-CAPTION-PACE",
+  "nextAction": "Check the studio-caption-pace receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel and grant expiry work.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,23 +91,8 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/localization.ts",
-    "apps/api/src/research-seasonal-opportunities.ts",
-    "apps/api/src/research.ts",
-    "apps/web/app/calendar-timezone-helpers.ts",
-    "apps/web/app/calendar-timezone-panel.module.css",
-    "apps/web/app/calendar-timezone-panel.tsx",
-    "apps/web/app/content-calendar-panel.tsx",
-    "apps/web/app/content-workspace.tsx",
-    "apps/web/app/localization-copy-comparison-helpers.ts",
-    "apps/web/app/localization-panel-helpers.ts",
-    "apps/web/app/localization-panel.tsx",
-    "apps/web/app/research-seasonal-opportunities-helpers.ts",
-    "apps/web/app/research-seasonal-opportunities.module.css",
-    "apps/web/app/research-seasonal-opportunities.tsx",
-    "apps/web/app/research-workspace.tsx",
-    "apps/web/app/workspace-settings.tsx",
-    "apps/web/app/workspace.tsx",
+    "apps/web/app/caption-editor-helpers.ts",
+    "apps/web/app/caption-editor.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -117,22 +102,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/calendar-timezone-comparison-evidence.json",
-    "docs/qa/integration100-102-evidence.json",
-    "docs/qa/localization-context-integrity-evidence.json",
-    "docs/qa/research-seasonal-opportunities-evidence.json",
+    "docs/qa/studio-caption-pace-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/localization.ts",
-    "packages/core/research-seasonal-opportunities.ts",
-    "tests/calendar-timezone-comparison.test.ts",
-    "tests/integration/localization-context-integrity.test.ts",
-    "tests/integration/research-seasonal-opportunities.test.ts",
-    "tests/localization-context-integrity.test.ts",
-    "tests/research-seasonal-opportunities.test.ts",
-    "tests/ui/calendar-timezone-comparison.spec.ts",
-    "tests/ui/localization-access-review.spec.ts",
-    "tests/ui/localization-context-integrity.spec.ts",
-    "tests/ui/research-seasonal-opportunities.spec.ts"
+    "tests/caption-editor-tools.test.ts",
+    "tests/ui/caption-editor-tools.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6857,8 +6830,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "8ade8646167630dd72e462573847db46ec394df1",
-    "status": "STUDIO_FRACTIONAL_CUES_VERIFIED_INTEGRATION100_102_AWAITING_EXACT_CI",
+    "commit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
+    "status": "INTEGRATION100_102_VERIFIED_STUDIO_CAPTION_PACE_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6873,9 +6846,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for INTEGRATION100-102. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for STUDIO-CAPTION-PACE. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "8ade8646167630dd72e462573847db46ec394df1",
+    "lastLocalCheckpointCommit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7182,7 +7155,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for INTEGRATION100-102. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for STUDIO-CAPTION-PACE. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7900,56 +7873,56 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "8ade8646167630dd72e462573847db46ec394df1",
+    "latestApplicationSourceCommit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
     "localBranch": "main",
     "publication": {
-      "taskId": "STUDIO-FRACTIONAL-CUES",
-      "commit": "8ade8646167630dd72e462573847db46ec394df1",
-      "tree": "217a531b651f81adb78f2588014263658ae38ce3",
-      "runId": 52557702904,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52557702904",
+      "taskId": "INTEGRATION100-102",
+      "commit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
+      "tree": "1be166cdf7736351c91fae9f21802ae32069bcd6",
+      "runId": 52568353211,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52568353211",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 943,
-        "http": 156,
-        "browser": 359,
+        "unit": 955,
+        "http": 158,
+        "browser": 362,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-fractional-cues-final-ci-receipt.json",
-      "sourcePackageSha256": "c29963538f7a1fd01baca7b959bc142dcbabbfc37d31d3747100d97f916fee08"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration100-102-final-ci-receipt.json",
+      "sourcePackageSha256": "ddbb4bb13947f9c92c4ffc08b54f7cf44f8b8a7794b4534749f9b8cb7dbc6786"
     },
     "latestPublication": {
-      "taskId": "STUDIO-FRACTIONAL-CUES",
-      "commit": "8ade8646167630dd72e462573847db46ec394df1",
-      "tree": "217a531b651f81adb78f2588014263658ae38ce3",
-      "runId": 52557702904,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52557702904",
+      "taskId": "INTEGRATION100-102",
+      "commit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
+      "tree": "1be166cdf7736351c91fae9f21802ae32069bcd6",
+      "runId": 52568353211,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52568353211",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 943,
-        "http": 156,
-        "browser": 359,
+        "unit": 955,
+        "http": 158,
+        "browser": 362,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-fractional-cues-final-ci-receipt.json",
-      "sourcePackageSha256": "c29963538f7a1fd01baca7b959bc142dcbabbfc37d31d3747100d97f916fee08"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration100-102-final-ci-receipt.json",
+      "sourcePackageSha256": "ddbb4bb13947f9c92c4ffc08b54f7cf44f8b8a7794b4534749f9b8cb7dbc6786"
     },
     "currentUploadGate": {
-      "taskId": "INTEGRATION100-102",
+      "taskId": "STUDIO-CAPTION-PACE",
       "status": "awaiting_exact_ci",
-      "baseCommit": "8ade8646167630dd72e462573847db46ec394df1",
+      "baseCommit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7958,23 +7931,8 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/localization.ts",
-        "apps/api/src/research-seasonal-opportunities.ts",
-        "apps/api/src/research.ts",
-        "apps/web/app/calendar-timezone-helpers.ts",
-        "apps/web/app/calendar-timezone-panel.module.css",
-        "apps/web/app/calendar-timezone-panel.tsx",
-        "apps/web/app/content-calendar-panel.tsx",
-        "apps/web/app/content-workspace.tsx",
-        "apps/web/app/localization-copy-comparison-helpers.ts",
-        "apps/web/app/localization-panel-helpers.ts",
-        "apps/web/app/localization-panel.tsx",
-        "apps/web/app/research-seasonal-opportunities-helpers.ts",
-        "apps/web/app/research-seasonal-opportunities.module.css",
-        "apps/web/app/research-seasonal-opportunities.tsx",
-        "apps/web/app/research-workspace.tsx",
-        "apps/web/app/workspace-settings.tsx",
-        "apps/web/app/workspace.tsx",
+        "apps/web/app/caption-editor-helpers.ts",
+        "apps/web/app/caption-editor.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7984,31 +7942,19 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/calendar-timezone-comparison-evidence.json",
-        "docs/qa/integration100-102-evidence.json",
-        "docs/qa/localization-context-integrity-evidence.json",
-        "docs/qa/research-seasonal-opportunities-evidence.json",
+        "docs/qa/studio-caption-pace-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/localization.ts",
-        "packages/core/research-seasonal-opportunities.ts",
-        "tests/calendar-timezone-comparison.test.ts",
-        "tests/integration/localization-context-integrity.test.ts",
-        "tests/integration/research-seasonal-opportunities.test.ts",
-        "tests/localization-context-integrity.test.ts",
-        "tests/research-seasonal-opportunities.test.ts",
-        "tests/ui/calendar-timezone-comparison.spec.ts",
-        "tests/ui/localization-access-review.spec.ts",
-        "tests/ui/localization-context-integrity.spec.ts",
-        "tests/ui/research-seasonal-opportunities.spec.ts"
+        "tests/caption-editor-tools.test.ts",
+        "tests/ui/caption-editor-tools.spec.ts"
       ],
-      "evidence": "docs/qa/integration100-102-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration100-102-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration100-102-final-ci-receipt.json"
+      "evidence": "docs/qa/studio-caption-pace-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-caption-pace-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-caption-pace-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "INTEGRATION100-102",
+      "taskId": "STUDIO-CAPTION-PACE",
       "status": "awaiting_exact_ci",
-      "baseCommit": "8ade8646167630dd72e462573847db46ec394df1",
+      "baseCommit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -8017,23 +7963,8 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/localization.ts",
-        "apps/api/src/research-seasonal-opportunities.ts",
-        "apps/api/src/research.ts",
-        "apps/web/app/calendar-timezone-helpers.ts",
-        "apps/web/app/calendar-timezone-panel.module.css",
-        "apps/web/app/calendar-timezone-panel.tsx",
-        "apps/web/app/content-calendar-panel.tsx",
-        "apps/web/app/content-workspace.tsx",
-        "apps/web/app/localization-copy-comparison-helpers.ts",
-        "apps/web/app/localization-panel-helpers.ts",
-        "apps/web/app/localization-panel.tsx",
-        "apps/web/app/research-seasonal-opportunities-helpers.ts",
-        "apps/web/app/research-seasonal-opportunities.module.css",
-        "apps/web/app/research-seasonal-opportunities.tsx",
-        "apps/web/app/research-workspace.tsx",
-        "apps/web/app/workspace-settings.tsx",
-        "apps/web/app/workspace.tsx",
+        "apps/web/app/caption-editor-helpers.ts",
+        "apps/web/app/caption-editor.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -8043,36 +7974,31 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/calendar-timezone-comparison-evidence.json",
-        "docs/qa/integration100-102-evidence.json",
-        "docs/qa/localization-context-integrity-evidence.json",
-        "docs/qa/research-seasonal-opportunities-evidence.json",
+        "docs/qa/studio-caption-pace-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/localization.ts",
-        "packages/core/research-seasonal-opportunities.ts",
-        "tests/calendar-timezone-comparison.test.ts",
-        "tests/integration/localization-context-integrity.test.ts",
-        "tests/integration/research-seasonal-opportunities.test.ts",
-        "tests/localization-context-integrity.test.ts",
-        "tests/research-seasonal-opportunities.test.ts",
-        "tests/ui/calendar-timezone-comparison.spec.ts",
-        "tests/ui/localization-access-review.spec.ts",
-        "tests/ui/localization-context-integrity.spec.ts",
-        "tests/ui/research-seasonal-opportunities.spec.ts"
+        "tests/caption-editor-tools.test.ts",
+        "tests/ui/caption-editor-tools.spec.ts"
       ],
-      "evidence": "docs/qa/integration100-102-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration100-102-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration100-102-final-ci-receipt.json"
+      "evidence": "docs/qa/studio-caption-pace-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-caption-pace-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-caption-pace-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "INTEGRATION100-102",
+      "id": "STUDIO-CAPTION-PACE",
       "state": "awaiting_exact_ci",
+      "title": "Offer a one-click reading pace adjustment for fast captions",
+      "nextAction": "Check the studio-caption-pace receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel and grant expiry work.",
+      "currentEvidence": "docs/qa/studio-caption-pace-evidence.json"
+    },
+    {
+      "id": "INTEGRATION100-102",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Integrate Localization, Calendar timezone comparison and seasonal research",
-      "nextAction": "Check the integration100-102 receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel work.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/integration100-102-evidence.json"
     },
     {
@@ -9946,6 +9872,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-29 STUDIO-CAPTION-PACE. The caption editor offers an optional end-time extension to 20 characters per second for rapid cues with enough free time. It preserves text, starts, adjacent cues and the scene boundary. Changes remain local until the user saves.",
     "2026-12-29 INTEGRATION100-102. PRs #100, #101 and #102 bind localization reads to the authenticated actor, show the saved workspace timezone in Calendar and surface seasonal research. Seasonal counts and results share one repeatable-read snapshot. The shortlist inspects up to 1000 matching records and does not measure live demand.",
     "2026-12-29 STUDIO-FRACTIONAL-CUES. Script-timed drafts use the last whole millisecond within the scene. Exact millisecond durations stay intact even when multiplication introduces rounding noise. This only affects synthetic drafts.",
     "2026-12-29 MEDIA-ACTIONS. Attachment responses identify the workspace, generation, content and next revision. Replays are labelled separately. Cancellation checks the job and workspace, distinguishes in-flight requests from final outcomes and avoids claiming a credit release without a reservation ID.",
@@ -10329,10 +10256,39 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/integration100-102-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/studio-caption-pace-evidence.json",
   "latestStatus": {
-    "taskId": "INTEGRATION100-102",
+    "taskId": "STUDIO-CAPTION-PACE",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/web/app/caption-editor-helpers.ts",
+      "apps/web/app/caption-editor.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/studio-caption-pace-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/caption-editor-tools.test.ts",
+      "tests/ui/caption-editor-tools.spec.ts"
+    ],
+    "nextAction": "Check the studio-caption-pace receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel and grant expiry work."
+  },
+  "previousLatestStatus": {
+    "taskId": "INTEGRATION100-102",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10384,56 +10340,29 @@
       "tests/ui/localization-context-integrity.spec.ts",
       "tests/ui/research-seasonal-opportunities.spec.ts"
     ],
-    "nextAction": "Check the integration100-102 receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel work."
-  },
-  "previousLatestStatus": {
-    "taskId": "STUDIO-FRACTIONAL-CUES",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/studio-fractional-cues-evidence.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/asr.ts",
-      "tests/video-studio-completion.test.ts"
-    ],
-    "nextAction": "Closed by #829",
-    "commit": "8ade8646167630dd72e462573847db46ec394df1",
-    "tree": "217a531b651f81adb78f2588014263658ae38ce3",
-    "runId": 52557702904,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52557702904",
+    "nextAction": "Closed by #830",
+    "commit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
+    "tree": "1be166cdf7736351c91fae9f21802ae32069bcd6",
+    "runId": 52568353211,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52568353211",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 943,
-      "http": 156,
-      "browser": 359,
+      "unit": 955,
+      "http": 158,
+      "browser": 362,
       "recovery": 5,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-fractional-cues-final-ci-receipt.json",
-    "sourcePackageSha256": "c29963538f7a1fd01baca7b959bc142dcbabbfc37d31d3747100d97f916fee08"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration100-102-final-ci-receipt.json",
+    "sourcePackageSha256": "ddbb4bb13947f9c92c4ffc08b54f7cf44f8b8a7794b4534749f9b8cb7dbc6786"
   },
   "activeTask": {
-    "id": "INTEGRATION100-102",
-    "title": "Integrate Localization, Calendar timezone comparison and seasonal research",
+    "id": "STUDIO-CAPTION-PACE",
+    "title": "Offer a one-click reading pace adjustment for fast captions",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10447,9 +10376,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "INTEGRATION100-102",
+    "taskId": "STUDIO-CAPTION-PACE",
     "status": "awaiting_exact_ci",
-    "baseCommit": "8ade8646167630dd72e462573847db46ec394df1",
+    "baseCommit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10458,23 +10387,8 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/localization.ts",
-      "apps/api/src/research-seasonal-opportunities.ts",
-      "apps/api/src/research.ts",
-      "apps/web/app/calendar-timezone-helpers.ts",
-      "apps/web/app/calendar-timezone-panel.module.css",
-      "apps/web/app/calendar-timezone-panel.tsx",
-      "apps/web/app/content-calendar-panel.tsx",
-      "apps/web/app/content-workspace.tsx",
-      "apps/web/app/localization-copy-comparison-helpers.ts",
-      "apps/web/app/localization-panel-helpers.ts",
-      "apps/web/app/localization-panel.tsx",
-      "apps/web/app/research-seasonal-opportunities-helpers.ts",
-      "apps/web/app/research-seasonal-opportunities.module.css",
-      "apps/web/app/research-seasonal-opportunities.tsx",
-      "apps/web/app/research-workspace.tsx",
-      "apps/web/app/workspace-settings.tsx",
-      "apps/web/app/workspace.tsx",
+      "apps/web/app/caption-editor-helpers.ts",
+      "apps/web/app/caption-editor.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10484,26 +10398,14 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/calendar-timezone-comparison-evidence.json",
-      "docs/qa/integration100-102-evidence.json",
-      "docs/qa/localization-context-integrity-evidence.json",
-      "docs/qa/research-seasonal-opportunities-evidence.json",
+      "docs/qa/studio-caption-pace-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/localization.ts",
-      "packages/core/research-seasonal-opportunities.ts",
-      "tests/calendar-timezone-comparison.test.ts",
-      "tests/integration/localization-context-integrity.test.ts",
-      "tests/integration/research-seasonal-opportunities.test.ts",
-      "tests/localization-context-integrity.test.ts",
-      "tests/research-seasonal-opportunities.test.ts",
-      "tests/ui/calendar-timezone-comparison.spec.ts",
-      "tests/ui/localization-access-review.spec.ts",
-      "tests/ui/localization-context-integrity.spec.ts",
-      "tests/ui/research-seasonal-opportunities.spec.ts"
+      "tests/caption-editor-tools.test.ts",
+      "tests/ui/caption-editor-tools.spec.ts"
     ],
-    "evidence": "docs/qa/integration100-102-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration100-102-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration100-102-final-ci-receipt.json"
+    "evidence": "docs/qa/studio-caption-pace-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-caption-pace-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-caption-pace-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -11134,16 +11036,11 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "heads": [
-      "76ab4086",
-      "88349913",
-      "721f95ef"
-    ],
-    "regression": "The calendar test previously expected a missing timezone for an organization with Asia/Kolkata saved. It now verifies the name and UTC+05:30. A localization test removes actor metadata from a valid response and checks rejection and recovery.",
+    "regression": "The keyboard flow extends a 30-character cue starting at 0.25s to 1.75s without a save request. Unit tests include Unicode, invalid times, fractional scene limits and a next cue one millisecond too early.",
     "schemaVersion": 1,
-    "taskId": "INTEGRATION100-102",
+    "taskId": "STUDIO-CAPTION-PACE",
     "status": "awaiting_exact_ci",
-    "baseCommit": "8ade8646167630dd72e462573847db46ec394df1",
+    "baseCommit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -11152,23 +11049,8 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/localization.ts",
-      "apps/api/src/research-seasonal-opportunities.ts",
-      "apps/api/src/research.ts",
-      "apps/web/app/calendar-timezone-helpers.ts",
-      "apps/web/app/calendar-timezone-panel.module.css",
-      "apps/web/app/calendar-timezone-panel.tsx",
-      "apps/web/app/content-calendar-panel.tsx",
-      "apps/web/app/content-workspace.tsx",
-      "apps/web/app/localization-copy-comparison-helpers.ts",
-      "apps/web/app/localization-panel-helpers.ts",
-      "apps/web/app/localization-panel.tsx",
-      "apps/web/app/research-seasonal-opportunities-helpers.ts",
-      "apps/web/app/research-seasonal-opportunities.module.css",
-      "apps/web/app/research-seasonal-opportunities.tsx",
-      "apps/web/app/research-workspace.tsx",
-      "apps/web/app/workspace-settings.tsx",
-      "apps/web/app/workspace.tsx",
+      "apps/web/app/caption-editor-helpers.ts",
+      "apps/web/app/caption-editor.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -11178,90 +11060,52 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/calendar-timezone-comparison-evidence.json",
-      "docs/qa/integration100-102-evidence.json",
-      "docs/qa/localization-context-integrity-evidence.json",
-      "docs/qa/research-seasonal-opportunities-evidence.json",
+      "docs/qa/studio-caption-pace-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/localization.ts",
-      "packages/core/research-seasonal-opportunities.ts",
-      "tests/calendar-timezone-comparison.test.ts",
-      "tests/integration/localization-context-integrity.test.ts",
-      "tests/integration/research-seasonal-opportunities.test.ts",
-      "tests/localization-context-integrity.test.ts",
-      "tests/research-seasonal-opportunities.test.ts",
-      "tests/ui/calendar-timezone-comparison.spec.ts",
-      "tests/ui/localization-access-review.spec.ts",
-      "tests/ui/localization-context-integrity.spec.ts",
-      "tests/ui/research-seasonal-opportunities.spec.ts"
+      "tests/caption-editor-tools.test.ts",
+      "tests/ui/caption-editor-tools.spec.ts"
     ],
-    "evidence": "docs/qa/integration100-102-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration100-102-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration100-102-final-ci-receipt.json",
-    "title": "Integrate Localization, Calendar timezone comparison and seasonal research",
-    "scope": "PRs #100, #101 and #102 bind localization reads to the authenticated actor, show the saved workspace timezone in Calendar and surface seasonal research. Seasonal counts and results share one repeatable-read snapshot. The shortlist inspects up to 1000 matching records and does not measure live demand.",
+    "evidence": "docs/qa/studio-caption-pace-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-caption-pace-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-caption-pace-final-ci-receipt.json",
+    "title": "Offer a one-click reading pace adjustment for fast captions",
+    "scope": "The caption editor offers an optional end-time extension to 20 characters per second for rapid cues with enough free time. It preserves text, starts, adjacent cues and the scene boundary. Changes remain local until the user saves.",
     "recordedLocalDate": "2026-12-29",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 31,
-      "httpPassed": 3,
-      "browserPassed": 13,
+      "unitPassed": 25,
+      "httpPassed": 1,
+      "browserPassed": 9,
       "flows": [
         {
-          "spec": "localization-context-integrity",
+          "spec": "video-studio-completion",
           "http": 1,
-          "browser": 1
+          "browser": 2
         },
         {
-          "spec": "research-seasonal-opportunities",
-          "http": 1,
-          "browser": 1
-        },
-        {
-          "spec": "localization",
-          "http": 1,
-          "browser": 4
-        },
-        {
-          "spec": "calendar-timezone-comparison",
-          "http": 0,
-          "browser": 1
-        },
-        {
-          "spec": "localization-access-review",
+          "spec": "caption-editor-tools",
           "http": 0,
           "browser": 2
         },
         {
-          "spec": "localization-copy-comparison",
+          "spec": "scene-subtitle-import",
           "http": 0,
           "browser": 2
         },
         {
-          "spec": "research-explorer",
+          "spec": "video-studio-review-fixes",
           "http": 0,
-          "browser": 1
-        },
-        {
-          "spec": "research-trends",
-          "http": 0,
-          "browser": 1
+          "browser": 3
         }
       ],
       "httpSpecs": [
-        "localization-context-integrity.test.ts",
-        "research-seasonal-opportunities.test.ts",
-        "localization.test.ts"
+        "video-studio-completion.test.ts"
       ],
       "unit": [
-        "calendar-timezone-comparison.test.ts",
-        "localization-access.test.ts",
-        "localization-context-integrity.test.ts",
-        "localization-copy-comparison.test.ts",
-        "localization.test.ts",
-        "research-seasonal-opportunities.test.ts",
-        "research-seasonal.test.ts"
+        "video-studio-completion.test.ts",
+        "caption-editor-tools.test.ts",
+        "scene-subtitle-import.test.ts"
       ],
       "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
       "populatedUpgrade": true,
@@ -11269,29 +11113,29 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the integration100-102 receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel work.",
+    "nextAction": "Check the studio-caption-pace receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel and grant expiry work.",
     "prior": [
       {
-        "taskId": "STUDIO-FRACTIONAL-CUES",
-        "commit": "8ade8646167630dd72e462573847db46ec394df1",
-        "tree": "217a531b651f81adb78f2588014263658ae38ce3",
-        "runId": 52557702904,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52557702904",
+        "taskId": "INTEGRATION100-102",
+        "commit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
+        "tree": "1be166cdf7736351c91fae9f21802ae32069bcd6",
+        "runId": 52568353211,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52568353211",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 943,
-          "http": 156,
-          "browser": 359,
+          "unit": 955,
+          "http": 158,
+          "browser": 362,
           "recovery": 5,
           "migrations": 29,
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-fractional-cues-final-ci-receipt.json",
-        "sourcePackageSha256": "c29963538f7a1fd01baca7b959bc142dcbabbfc37d31d3747100d97f916fee08"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration100-102-final-ci-receipt.json",
+        "sourcePackageSha256": "ddbb4bb13947f9c92c4ffc08b54f7cf44f8b8a7794b4534749f9b8cb7dbc6786"
       }
     ]
   },
@@ -24725,23 +24569,8 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/localization.ts",
-    "apps/api/src/research-seasonal-opportunities.ts",
-    "apps/api/src/research.ts",
-    "apps/web/app/calendar-timezone-helpers.ts",
-    "apps/web/app/calendar-timezone-panel.module.css",
-    "apps/web/app/calendar-timezone-panel.tsx",
-    "apps/web/app/content-calendar-panel.tsx",
-    "apps/web/app/content-workspace.tsx",
-    "apps/web/app/localization-copy-comparison-helpers.ts",
-    "apps/web/app/localization-panel-helpers.ts",
-    "apps/web/app/localization-panel.tsx",
-    "apps/web/app/research-seasonal-opportunities-helpers.ts",
-    "apps/web/app/research-seasonal-opportunities.module.css",
-    "apps/web/app/research-seasonal-opportunities.tsx",
-    "apps/web/app/research-workspace.tsx",
-    "apps/web/app/workspace-settings.tsx",
-    "apps/web/app/workspace.tsx",
+    "apps/web/app/caption-editor-helpers.ts",
+    "apps/web/app/caption-editor.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -24751,22 +24580,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/calendar-timezone-comparison-evidence.json",
-    "docs/qa/integration100-102-evidence.json",
-    "docs/qa/localization-context-integrity-evidence.json",
-    "docs/qa/research-seasonal-opportunities-evidence.json",
+    "docs/qa/studio-caption-pace-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/localization.ts",
-    "packages/core/research-seasonal-opportunities.ts",
-    "tests/calendar-timezone-comparison.test.ts",
-    "tests/integration/localization-context-integrity.test.ts",
-    "tests/integration/research-seasonal-opportunities.test.ts",
-    "tests/localization-context-integrity.test.ts",
-    "tests/research-seasonal-opportunities.test.ts",
-    "tests/ui/calendar-timezone-comparison.spec.ts",
-    "tests/ui/localization-access-review.spec.ts",
-    "tests/ui/localization-context-integrity.spec.ts",
-    "tests/ui/research-seasonal-opportunities.spec.ts"
+    "tests/caption-editor-tools.test.ts",
+    "tests/ui/caption-editor-tools.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -29639,69 +29456,43 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "INTEGRATION100-102",
+    "taskId": "STUDIO-CAPTION-PACE",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 31,
-      "httpPassed": 3,
-      "browserPassed": 13,
+      "unitPassed": 25,
+      "httpPassed": 1,
+      "browserPassed": 9,
       "flows": [
         {
-          "spec": "localization-context-integrity",
+          "spec": "video-studio-completion",
           "http": 1,
-          "browser": 1
+          "browser": 2
         },
         {
-          "spec": "research-seasonal-opportunities",
-          "http": 1,
-          "browser": 1
-        },
-        {
-          "spec": "localization",
-          "http": 1,
-          "browser": 4
-        },
-        {
-          "spec": "calendar-timezone-comparison",
-          "http": 0,
-          "browser": 1
-        },
-        {
-          "spec": "localization-access-review",
+          "spec": "caption-editor-tools",
           "http": 0,
           "browser": 2
         },
         {
-          "spec": "localization-copy-comparison",
+          "spec": "scene-subtitle-import",
           "http": 0,
           "browser": 2
         },
         {
-          "spec": "research-explorer",
+          "spec": "video-studio-review-fixes",
           "http": 0,
-          "browser": 1
-        },
-        {
-          "spec": "research-trends",
-          "http": 0,
-          "browser": 1
+          "browser": 3
         }
       ],
       "httpSpecs": [
-        "localization-context-integrity.test.ts",
-        "research-seasonal-opportunities.test.ts",
-        "localization.test.ts"
+        "video-studio-completion.test.ts"
       ],
       "unit": [
-        "calendar-timezone-comparison.test.ts",
-        "localization-access.test.ts",
-        "localization-context-integrity.test.ts",
-        "localization-copy-comparison.test.ts",
-        "localization.test.ts",
-        "research-seasonal-opportunities.test.ts",
-        "research-seasonal.test.ts"
+        "video-studio-completion.test.ts",
+        "caption-editor-tools.test.ts",
+        "scene-subtitle-import.test.ts"
       ],
       "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
       "populatedUpgrade": true,
@@ -29709,7 +29500,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/integration100-102-evidence.json"
+    "evidence": "docs/qa/studio-caption-pace-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

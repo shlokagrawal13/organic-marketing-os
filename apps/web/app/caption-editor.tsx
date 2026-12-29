@@ -22,6 +22,7 @@ import {
   parseDurationMs,
   parseTimeDraft,
   serializeCueState,
+  suggestedCaptionEndMs,
   toMs,
   validateCaptionCues,
   validateMergeWithNext,
@@ -448,9 +449,39 @@ export function CaptionEditor({
                 cue.text.trim() &&
                 (() => {
                   const hint = captionReadabilityHint(cue);
-                  return hint.warning ? (
-                    <p className="field-help">{hint.warning}</p>
-                  ) : null;
+                  if (!hint.warning) return null;
+                  const endMs =
+                    validation.totalValid &&
+                    !pendingOp &&
+                    !subtitleContext?.disabled
+                      ? suggestedCaptionEndMs(
+                          cue,
+                          duration,
+                          cues[index + 1]?.start,
+                        )
+                      : null;
+                  const endText =
+                    endMs === null ? null : formatSecondsFromMs(endMs);
+                  return (
+                    <>
+                      <p className="field-help">{hint.warning}</p>
+                      {endText !== null && (
+                        <button
+                          type="button"
+                          className="button secondary"
+                          onClick={() => {
+                            handleTimeChange(index, "end", endText, false);
+                            setOpNotice(
+                              `Extended cue ${index + 1} to ${endText}s. Save to keep changes.`,
+                            );
+                            cueTextRefs.current[index]?.focus();
+                          }}
+                        >
+                          Extend cue {index + 1} to {endText}s (20 chars/s)
+                        </button>
+                      )}
+                    </>
+                  );
                 })()}
             </div>
             <div className={styles.cueActions}>

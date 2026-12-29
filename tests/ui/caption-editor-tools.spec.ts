@@ -157,6 +157,26 @@ test("Batch B: caption editor prevents blank-to-0 coercion, links cue-numbered f
   await start1.fill("0.25");
   await expect(sceneOne.locator(".caption-editor [role=alert]")).toHaveCount(0);
 
+  // Apply a local pacing suggestion by keyboard without saving or editing text.
+  const writesBeforeExtension = putRequests;
+  const originalText = await text1.inputValue();
+  const extend = cue1.getByRole("button", { name: /Extend cue 1 to 1.75s/ });
+  await text1.fill("x".repeat(110));
+  await expect(cue1.getByRole("button", { name: /Extend cue/ })).toHaveCount(0);
+  await end1.fill("0.5");
+  await text1.fill("x".repeat(30));
+  await expect(extend).toBeVisible();
+  await extend.press("Enter");
+  await expect(end1).toHaveValue("1.75");
+  await expect(start1).toHaveValue("0.25");
+  await expect(text1).toHaveValue("x".repeat(30));
+  await expect(text1).toBeFocused();
+  await expect(extend).toHaveCount(0);
+  await expect(cue1).not.toContainText("Fast reading pace");
+  expect(putRequests).toBe(writesBeforeExtension);
+  await text1.fill(originalText);
+  await end1.fill("2.25");
+
   // 2) Split cue: Cancel preserves original & restores focus; Confirm splits Unicode safely once
   const splitBtn = cue1.getByRole("button", {
     name: "Split cue 1",
