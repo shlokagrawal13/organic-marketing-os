@@ -1,0 +1,63 @@
+{
+  "feature": "SOCIAL-HEALTH-01",
+  "batch": "social-health-alerts-value",
+  "baseMain": "08e2bbd2fa528fccdd333c8ea3fde5d2fb97de66",
+  "scope": [
+    "apps/api/src/social-health-summary.ts",
+    "apps/api/src/alerts.ts",
+    "apps/api/src/value.ts",
+    "apps/web/app/workspace-alerts.tsx",
+    "apps/web/app/workspace-alerts.module.css",
+    "apps/web/app/value-helpers.ts",
+    "apps/web/app/command-center-helpers.ts",
+    "apps/web/app/command-center-cards.tsx",
+    "apps/web/app/command-center-cards.module.css",
+    "tests/social-health-alerts-value.test.ts",
+    "tests/integration/social-health-alerts-value.test.ts",
+    "tests/ui/social-health-alerts-value.spec.ts",
+    "docs/qa/social-health-alerts-value.json"
+  ],
+  "classifierParity": {
+    "provider": "YOUTUBE",
+    "youtubeUploadScope": "https://www.googleapis.com/auth/youtube.upload",
+    "expiringWindowHours": 48,
+    "precedence": [
+      "revokedAt IS NOT NULL (excluded from linkedCount and all buckets)",
+      "provider <> YOUTUBE -> unsupportedProvider",
+      "refreshPendingAt IS NOT NULL -> refreshUncertain",
+      "refreshTokenExpiresAt IS NOT NULL AND <= now -> grantExpired",
+      "tokenExpiresAt IS NULL OR <= now -> accessTokenExpired",
+      "exact upload scope missing -> missingUploadScope",
+      "otherwise -> locallyEligible"
+    ],
+    "overlappingExpiringSoon": "Subset of locallyEligibleCount; never added to needsAttentionCount.",
+    "liveVerified": false
+  },
+  "limitations": [
+    "WorkspaceAlertsView is mounted inside apps/web/app/notifications-panel.tsx without an onNavigate prop; shell/notifications-panel files are outside Batch 1 scope, so Alerts remediation points authorized roles to Connections in text without altering the shell.",
+    "SocialProvider Prisma enum currently contains only YOUTUBE; the unsupportedProvider SQL branch was additionally verified on an ephemeral PGlite enum.",
+    "Local checks use PGlite WASM PostgreSQL; hosted GitHub CI validates native PostgreSQL 17, PITR, and Docker Compose."
+  ],
+  "verification": {
+    "redPhase": "4/4 failed on unmodified 08e2bbd2 (settings remediation wording, 0 instead of null on social health query failure, missing new summary fields; initial 107-row test fixture also caught Prisma enum YOUTUBE-only constraint).",
+    "builds": {
+      "prismaGenerate": "pass",
+      "buildApi": "pass",
+      "webTypecheck": "pass",
+      "buildWeb": "pass"
+    },
+    "unitTests": "23/23 pass (tests/social-health-alerts-value.test.ts 7/7, tests/alerts.test.ts, tests/command-center-safety.test.ts, tests/time-saved.test.ts, tests/social-channel-readiness.test.ts)",
+    "httpIntegrationTests": "4/4 pass (tests/integration/social-health-alerts-value.test.ts, tests/integration/alerts.test.ts, tests/integration/value.test.ts; 29 migrations applied)",
+    "playwrightUiTests": "13/13 pass across final runs (tests/ui/alerts.spec.ts 2/2 prior run; tests/ui/social-health-alerts-value.spec.ts 2/2, tests/ui/value.spec.ts 7/7, tests/ui/command-center-safety.spec.ts 2/2 on final wording)",
+    "populatedUpgrade": {
+      "passed": true,
+      "migrations": 29,
+      "archiveBytes": 5070060,
+      "sha256": "6ec490fd56af91f8d6e587d47240411d939c7291783974d3fdfd663d7b94b83b"
+    },
+    "npmAuditFull": "0 vulnerabilities",
+    "npmAuditProduction": "0 vulnerabilities",
+    "prettierScoped": "pass",
+    "gitDiffCheck": "pass"
+  }
+}

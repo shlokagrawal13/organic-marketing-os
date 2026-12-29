@@ -34,6 +34,33 @@ export {
   type TimeSavedReportCoverage,
 };
 
+export interface CommandCenterSocialHealthReasons {
+  unsupportedProvider: number;
+  refreshUncertain: number;
+  grantExpired: number;
+  accessTokenExpired: number;
+  missingUploadScope: number;
+}
+
+export type CommandCenterSocialHealth =
+  | {
+      availableForRole: true;
+      organizationId: string;
+      evaluatedAt: string;
+      liveVerified: false;
+      expiringWindowHours: number;
+      linkedCount: number;
+      locallyEligibleCount: number;
+      needsAttentionCount: number;
+      expiringSoonCount: number;
+      unknownRefreshExpiryCount: number;
+      reasons: CommandCenterSocialHealthReasons;
+    }
+  | {
+      availableForRole: false;
+      reason: string;
+    };
+
 export interface CommandCenterResponse {
   readOnly: true;
   organizationId: string;
@@ -70,6 +97,7 @@ export interface CommandCenterResponse {
     }>;
   };
   alerts: CommandCenterAlert[];
+  socialHealth?: CommandCenterSocialHealth;
   timeSaved:
     | {
         availableForRole: true;
