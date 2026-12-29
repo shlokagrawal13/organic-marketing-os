@@ -18,6 +18,8 @@ import {
   mergeMediaHeadPage,
   validateMediaHistoryPage,
   confirmedGenerationState,
+  matchesMediaAttachment,
+  mediaCancellationOutcome,
 } from "../apps/web/app/generated-media-history-helpers";
 
 describe("generated media history core & cursor", () => {
@@ -153,6 +155,61 @@ describe("generated media history web helpers", () => {
     );
   });
 
+  test("binds attachment confirmations to the original job and next revision", () => {
+    const response = {
+      organizationId: orgA,
+      generationId: job1.id,
+      contentId: "content",
+      revision: 3,
+      alreadyAttached: false,
+    };
+    const check = (patch: Record<string, unknown>) =>
+      matchesMediaAttachment(
+        { ...response, ...patch },
+        orgA,
+        job1.id,
+        "content",
+        2,
+      );
+    assert.ok(check({}));
+    assert.ok(check({ alreadyAttached: true }));
+    for (const patch of [
+      { organizationId: orgB },
+      { generationId: job2.id },
+      { contentId: "other" },
+      { revision: 2 },
+      { revision: 4 },
+      { alreadyAttached: 1 },
+    ])
+      assert.equal(check(patch), false);
+  });
+  test("distinguishes confirmed cancellation, request, and terminal races", () => {
+    const check = (patch: Record<string, unknown>) =>
+      mediaCancellationOutcome(
+        {
+          ...job1,
+          state: "CANCELED",
+          cancellationRequestedAt: job1.createdAt,
+          ...patch,
+        },
+        orgA,
+        job1.id,
+      );
+    assert.equal(check({}), "CANCELED");
+    for (const state of ["SUBMITTING", "PENDING", "OUTPUT_READY"])
+      assert.equal(check({ state }), "REQUESTED");
+    for (const state of ["SUCCEEDED", "UNKNOWN", "FAILED"])
+      assert.equal(check({ state, cancellationRequestedAt: null }), state);
+    for (const patch of [
+      { id: job2.id },
+      { organizationId: orgB },
+      { state: "QUEUED" },
+      { state: "INVALID" },
+      { cancellationRequestedAt: null },
+      { state: "PENDING", cancellationRequestedAt: "bad" },
+    ])
+      assert.equal(check(patch), null);
+  });
   test("confirms only the submitted generation, including completed replays", () => {
     const request = {
       model: "fixture",

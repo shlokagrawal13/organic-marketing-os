@@ -74,6 +74,56 @@ export class MediaHistoryClientError extends Error {
   }
 }
 
+export function matchesMediaAttachment(
+  raw: unknown,
+  organizationId: string,
+  generationId: string,
+  contentId: string | null,
+  revision: number | null,
+) {
+  return (
+    isPlainObject(raw) &&
+    raw.organizationId === organizationId &&
+    raw.generationId === generationId &&
+    !!contentId &&
+    raw.contentId === contentId &&
+    revision !== null &&
+    revision > 0 &&
+    Number.isSafeInteger(revision + 1) &&
+    raw.revision === revision + 1 &&
+    typeof raw.alreadyAttached === "boolean"
+  );
+}
+
+export function mediaCancellationOutcome(
+  raw: unknown,
+  organizationId: string,
+  generationId: string,
+) {
+  if (
+    !isPlainObject(raw) ||
+    raw.organizationId !== organizationId ||
+    raw.id !== generationId ||
+    !isMediaGenerationState(raw.state)
+  )
+    return null;
+  switch (raw.state) {
+    case "SUCCEEDED":
+    case "FAILED":
+    case "UNKNOWN":
+      return raw.state;
+    case "QUEUED":
+      return null;
+    default:
+      if (
+        typeof raw.cancellationRequestedAt !== "string" ||
+        !Number.isFinite(Date.parse(raw.cancellationRequestedAt))
+      )
+        return null;
+      return raw.state === "CANCELED" ? "CANCELED" : "REQUESTED";
+  }
+}
+
 // A request-key replay may return a job that has already finished.
 export function confirmedGenerationState(
   raw: unknown,

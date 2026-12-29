@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "MEDIA-CONFIRMATION",
+    "taskId": "MEDIA-ACTIONS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-confirmation-evidence.json",
-    "scope": "A generation acknowledgement must match the workspace, request key, normalized request, credit limit and a supported status. An uncertain response keeps the draft and retry key. A confirmed replay shows its actual state instead of claiming a new job was queued.",
-    "nextAction": "Check the media-confirmation receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/media-actions-evidence.json",
+    "scope": "Attachment responses identify the workspace, generation, content and next revision. Replays are labelled separately. Cancellation checks the job and workspace, distinguishes in-flight requests from final outcomes and avoids claiming a credit release without a reservation ID.",
+    "nextAction": "Check the media-actions receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,10 +841,10 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "MEDIA-CONFIRMATION",
+    "taskId": "MEDIA-ACTIONS",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 19,
+    "unitPassed": 21,
     "httpPassed": 1,
     "browserPassed": 23,
     "flows": [
@@ -894,7 +894,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/media-confirmation-evidence.json"
+    "evidence": "docs/qa/media-actions-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7643,13 +7643,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/media-confirmation-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/media-actions-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "MEDIA-CONFIRMATION",
+    "taskId": "MEDIA-ACTIONS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-confirmation-evidence.json",
-    "scope": "A generation acknowledgement must match the workspace, request key, normalized request, credit limit and a supported status. An uncertain response keeps the draft and retry key. A confirmed replay shows its actual state instead of claiming a new job was queued.",
-    "nextAction": "Check the media-confirmation receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/media-actions-evidence.json",
+    "scope": "Attachment responses identify the workspace, generation, content and next revision. Replays are labelled separately. Cancellation checks the job and workspace, distinguishes in-flight requests from final outcomes and avoids claiming a credit release without a reservation ID.",
+    "nextAction": "Check the media-actions receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13348,13 +13348,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "MEDIA-CONFIRMATION",
+  "taskId": "MEDIA-ACTIONS",
   "currentWork": {
-    "taskId": "MEDIA-CONFIRMATION",
+    "taskId": "MEDIA-ACTIONS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-confirmation-evidence.json",
-    "scope": "A generation acknowledgement must match the workspace, request key, normalized request, credit limit and a supported status. An uncertain response keeps the draft and retry key. A confirmed replay shows its actual state instead of claiming a new job was queued.",
-    "nextAction": "Check the media-confirmation receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/media-actions-evidence.json",
+    "scope": "Attachment responses identify the workspace, generation, content and next revision. Replays are labelled separately. Cancellation checks the job and workspace, distinguishes in-flight requests from final outcomes and avoids claiming a credit release without a reservation ID.",
+    "nextAction": "Check the media-actions receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -15307,10 +15307,10 @@
     }
   },
   "currentLocal": {
-    "taskId": "MEDIA-CONFIRMATION",
+    "taskId": "MEDIA-ACTIONS",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 19,
+    "unitPassed": 21,
     "httpPassed": 1,
     "browserPassed": 23,
     "flows": [
@@ -15360,14 +15360,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/media-confirmation-evidence.json"
+    "evidence": "docs/qa/media-actions-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "MEDIA-CONFIRMATION",
+    "taskId": "MEDIA-ACTIONS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-confirmation-evidence.json",
-    "scope": "A generation acknowledgement must match the workspace, request key, normalized request, credit limit and a supported status. An uncertain response keeps the draft and retry key. A confirmed replay shows its actual state instead of claiming a new job was queued.",
-    "nextAction": "Check the media-confirmation receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/media-actions-evidence.json",
+    "scope": "Attachment responses identify the workspace, generation, content and next revision. Replays are labelled separately. Cancellation checks the job and workspace, distinguishes in-flight requests from final outcomes and avoids claiming a credit release without a reservation ID.",
+    "nextAction": "Check the media-actions receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

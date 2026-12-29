@@ -15,6 +15,8 @@ import {
   buildMediaHistoryQuery,
   buildMediaHistoryScopeKey,
   confirmedGenerationState,
+  matchesMediaAttachment,
+  mediaCancellationOutcome,
   formatMediaStateLabel,
   jobMatchesHistoryFilters,
   mergeMediaHeadPage,
@@ -788,6 +790,32 @@ export default function GeneratedMediaPanel({
         reqBase !== activeBaseRef.current
       )
         return;
+      const organizationId = orgIdFromBase(reqBase);
+      const cancellation =
+        action === "cancel"
+          ? mediaCancellationOutcome(result, organizationId, job.id)
+          : null;
+      if (action === "cancel" && !cancellation) {
+        setError(
+          "Could not confirm cancellation. Refresh generations to check the saved status.",
+        );
+        return;
+      }
+      if (
+        action === "attach" &&
+        !matchesMediaAttachment(
+          result,
+          organizationId,
+          job.id,
+          jobTargetContentId,
+          jobTargetRevision,
+        )
+      ) {
+        setError(
+          "Could not confirm attachment. Refresh generations and check the saved scene.",
+        );
+        return;
+      }
       if (
         action === "attach" &&
         result?.alreadyAttached === false &&
@@ -855,13 +883,30 @@ export default function GeneratedMediaPanel({
           // Transient verify failure leaves prior revision frozen so pre-submit check still protects.
         }
       }
-      setNotice(
-        action === "attach"
-          ? "Media attached to the saved scene. Review and approve the new draft revision."
-          : result?.state === "CANCELED"
+      if (action === "attach") {
+        setNotice(
+          result.alreadyAttached
+            ? "Media was already attached to the saved scene."
+            : "Media attached to the saved scene. Review and approve the new draft revision.",
+        );
+      } else if (cancellation === "CANCELED") {
+        setNotice(
+          typeof result.creditReservationId === "string" &&
+            result.creditReservationId.trim()
             ? "Canceled before submission. Reserved credits were released."
-            : "Cancellation requested. The provider may still finish and charge for this job.",
-      );
+            : "Canceled before submission.",
+        );
+      } else if (cancellation === "REQUESTED") {
+        setNotice(
+          "Cancellation requested. The provider may still finish and charge for this job.",
+        );
+      } else if (cancellation) {
+        setNotice(
+          "Generation status: " +
+            stateLabels[cancellation] +
+            ". Cancellation was not confirmed.",
+        );
+      }
       await load();
     } catch (e) {
       releaseWrite();

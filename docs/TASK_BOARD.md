@@ -1,3 +1,9 @@
+## MEDIA-ACTIONS - 2026-12-29
+
+Attachment responses identify the workspace, generation, content and next revision. Replays are labelled separately. Cancellation checks the job and workspace, distinguishes in-flight requests from final outcomes and avoids claiming a credit release without a reservation ID.
+
+Production builds, 21 focused tests, 1 HTTP test, 23 browser flows and a 29-migration upgrade passed locally. The Windows-incompatible SIGSTOP worker test passed on Linux in #827 and remains part of CI. Both audits found zero vulnerabilities. See docs/qa/media-actions-evidence.json. MEDIA-CONFIRMATION at 354a4764 passed all 41 steps of #827 with a paired receipt. Check the media-actions receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership. Live providers, devices, deployment and full acceptance remain open.
+
 ## MEDIA-CONFIRMATION - 2026-12-29
 
 A generation acknowledgement must match the workspace, request key, normalized request, credit limit and a supported status. An uncertain response keeps the draft and retry key. A confirmed replay shows its actual state instead of claiming a new job was queued.
@@ -1759,7 +1765,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| MEDIA-CONFIRMATION | awaiting_exact_ci | AI Media | Generation confirmation | Check exact CI | docs/qa/media-confirmation-evidence.json |
+| MEDIA-ACTIONS | awaiting_exact_ci | AI Media | Cancel and attach results | Check exact CI | docs/qa/media-actions-evidence.json |
+| MEDIA-CONFIRMATION | completed_published_exact_ci_verified_package_receipt_paired | AI Media | Generation confirmation | Closed by #827 | docs/qa/media-confirmation-evidence.json |
 | MEDIA-HISTORY-PAGES | completed_published_exact_ci_verified_package_receipt_paired | AI Media | History page verification | Closed by #826 | docs/qa/media-history-pages-evidence.json |
 | STUDIO-PREVIEW-TIMING | completed_published_exact_ci_verified_package_receipt_paired | Video Studio | Draft caption timing | Closed by #819 | docs/qa/studio-preview-timing-evidence.json |
 | STUDIO-TRANSCRIPT-DRAFTS | completed_published_exact_ci_verified_package_receipt_paired | Video Studio | Script draft integrity | Closed by #816 | docs/qa/studio-transcript-drafts-evidence.json |

@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "media-confirmation-20261229",
-  "savedAtUtc": "2026-12-29T12:20:11.287Z",
+  "checkpointRevision": "media-actions-20261229",
+  "savedAtUtc": "2026-12-29T12:55:59.855Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "MEDIA-CONFIRMATION",
+  "activeTaskId": "MEDIA-ACTIONS",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "MEDIA-CONFIRMATION",
-  "nextAction": "Check the media-confirmation receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
+  "nextTaskId": "MEDIA-ACTIONS",
+  "nextAction": "Check the media-actions receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,6 +91,7 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
+    "apps/api/src/generated-media.ts",
     "apps/web/app/generated-media-history-helpers.ts",
     "apps/web/app/generated-media-panel.tsx",
     "docs/ACTIVE_HANDOFF.md",
@@ -102,7 +103,7 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/media-confirmation-evidence.json",
+    "docs/qa/media-actions-evidence.json",
     "docs/qa/verification-summary.json",
     "tests/generated-media-history.test.ts",
     "tests/ui/generated-media-source-picker.spec.ts",
@@ -6832,8 +6833,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "0657b54eea6c418be6c056088c5e99fe3aed4404",
-    "status": "MEDIA_HISTORY_PAGES_VERIFIED_MEDIA_CONFIRMATION_AWAITING_EXACT_CI",
+    "commit": "354a47644fa446bd44466f70ab60d02de076b51d",
+    "status": "MEDIA_CONFIRMATION_VERIFIED_MEDIA_ACTIONS_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6848,9 +6849,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for MEDIA-CONFIRMATION. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for MEDIA-ACTIONS. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "0657b54eea6c418be6c056088c5e99fe3aed4404",
+    "lastLocalCheckpointCommit": "354a47644fa446bd44466f70ab60d02de076b51d",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7157,7 +7158,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for MEDIA-CONFIRMATION. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for MEDIA-ACTIONS. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7875,20 +7876,20 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "0657b54eea6c418be6c056088c5e99fe3aed4404",
+    "latestApplicationSourceCommit": "354a47644fa446bd44466f70ab60d02de076b51d",
     "localBranch": "main",
     "publication": {
-      "taskId": "MEDIA-HISTORY-PAGES",
-      "commit": "0657b54eea6c418be6c056088c5e99fe3aed4404",
-      "tree": "f5ca699575d7fe6300ceb78431f9f79ce7ca0872",
-      "runId": 52513779003,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52513779003",
+      "taskId": "MEDIA-CONFIRMATION",
+      "commit": "354a47644fa446bd44466f70ab60d02de076b51d",
+      "tree": "5702e39fdc3e64e96c9c21417a57840606e9c8d0",
+      "runId": 52519311433,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52519311433",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 939,
+        "unit": 940,
         "http": 156,
         "browser": 359,
         "recovery": 5,
@@ -7896,21 +7897,21 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-history-pages-final-ci-receipt.json",
-      "sourcePackageSha256": "ca8d94468fd6f546ae077221d047971d3e7d8573dafd78706e67ccc454610033"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-confirmation-final-ci-receipt.json",
+      "sourcePackageSha256": "4415bfb73035eeb4ea5b134bdcb718694e1137b1c9df549b6df5eaa70cca8ae3"
     },
     "latestPublication": {
-      "taskId": "MEDIA-HISTORY-PAGES",
-      "commit": "0657b54eea6c418be6c056088c5e99fe3aed4404",
-      "tree": "f5ca699575d7fe6300ceb78431f9f79ce7ca0872",
-      "runId": 52513779003,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52513779003",
+      "taskId": "MEDIA-CONFIRMATION",
+      "commit": "354a47644fa446bd44466f70ab60d02de076b51d",
+      "tree": "5702e39fdc3e64e96c9c21417a57840606e9c8d0",
+      "runId": 52519311433,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52519311433",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 939,
+        "unit": 940,
         "http": 156,
         "browser": 359,
         "recovery": 5,
@@ -7918,13 +7919,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-history-pages-final-ci-receipt.json",
-      "sourcePackageSha256": "ca8d94468fd6f546ae077221d047971d3e7d8573dafd78706e67ccc454610033"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-confirmation-final-ci-receipt.json",
+      "sourcePackageSha256": "4415bfb73035eeb4ea5b134bdcb718694e1137b1c9df549b6df5eaa70cca8ae3"
     },
     "currentUploadGate": {
-      "taskId": "MEDIA-CONFIRMATION",
+      "taskId": "MEDIA-ACTIONS",
       "status": "awaiting_exact_ci",
-      "baseCommit": "0657b54eea6c418be6c056088c5e99fe3aed4404",
+      "baseCommit": "354a47644fa446bd44466f70ab60d02de076b51d",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7933,6 +7934,7 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
+        "apps/api/src/generated-media.ts",
         "apps/web/app/generated-media-history-helpers.ts",
         "apps/web/app/generated-media-panel.tsx",
         "docs/ACTIVE_HANDOFF.md",
@@ -7944,21 +7946,21 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/media-confirmation-evidence.json",
+        "docs/qa/media-actions-evidence.json",
         "docs/qa/verification-summary.json",
         "tests/generated-media-history.test.ts",
         "tests/ui/generated-media-source-picker.spec.ts",
         "tests/ui/generated-media-workflow-polish.spec.ts",
         "tests/ui/workspace-switch-media-social.spec.ts"
       ],
-      "evidence": "docs/qa/media-confirmation-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-confirmation-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-confirmation-final-ci-receipt.json"
+      "evidence": "docs/qa/media-actions-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-actions-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-actions-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "MEDIA-CONFIRMATION",
+      "taskId": "MEDIA-ACTIONS",
       "status": "awaiting_exact_ci",
-      "baseCommit": "0657b54eea6c418be6c056088c5e99fe3aed4404",
+      "baseCommit": "354a47644fa446bd44466f70ab60d02de076b51d",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7967,6 +7969,7 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
+        "apps/api/src/generated-media.ts",
         "apps/web/app/generated-media-history-helpers.ts",
         "apps/web/app/generated-media-panel.tsx",
         "docs/ACTIVE_HANDOFF.md",
@@ -7978,26 +7981,33 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/media-confirmation-evidence.json",
+        "docs/qa/media-actions-evidence.json",
         "docs/qa/verification-summary.json",
         "tests/generated-media-history.test.ts",
         "tests/ui/generated-media-source-picker.spec.ts",
         "tests/ui/generated-media-workflow-polish.spec.ts",
         "tests/ui/workspace-switch-media-social.spec.ts"
       ],
-      "evidence": "docs/qa/media-confirmation-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-confirmation-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-confirmation-final-ci-receipt.json"
+      "evidence": "docs/qa/media-actions-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-actions-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-actions-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "MEDIA-CONFIRMATION",
+      "id": "MEDIA-ACTIONS",
       "state": "awaiting_exact_ci",
+      "title": "Verify generation cancellation and saved scene attachments",
+      "nextAction": "Check the media-actions receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
+      "currentEvidence": "docs/qa/media-actions-evidence.json"
+    },
+    {
+      "id": "MEDIA-CONFIRMATION",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Check media creation acknowledgements before clearing the draft",
-      "nextAction": "Check the media-confirmation receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/media-confirmation-evidence.json"
     },
     {
@@ -9850,6 +9860,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-29 MEDIA-ACTIONS. Attachment responses identify the workspace, generation, content and next revision. Replays are labelled separately. Cancellation checks the job and workspace, distinguishes in-flight requests from final outcomes and avoids claiming a credit release without a reservation ID.",
     "2026-12-29 MEDIA-CONFIRMATION. A generation acknowledgement must match the workspace, request key, normalized request, credit limit and a supported status. An uncertain response keeps the draft and retry key. A confirmed replay shows its actual state instead of claiming a new job was queued.",
     "2026-12-29 MEDIA-HISTORY-PAGES. Generated media history checks workspace, filters, cursor, offset, page size and total consistency before displaying paginated results. A mismatched older page leaves verified rows available for retry. Legacy items-only responses remain supported for the unfiltered first read.",
     "2026-12-29 STUDIO-PREVIEW-TIMING. The preview keeps the final scene visible without reviving expired cues. Decimal scene boundaries tolerate floating point noise. Shifts reject malformed, overlapping and sub-millisecond inputs before editing captions.",
@@ -10230,10 +10241,42 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/media-confirmation-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/media-actions-evidence.json",
   "latestStatus": {
-    "taskId": "MEDIA-CONFIRMATION",
+    "taskId": "MEDIA-ACTIONS",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/generated-media.ts",
+      "apps/web/app/generated-media-history-helpers.ts",
+      "apps/web/app/generated-media-panel.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/media-actions-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/generated-media-history.test.ts",
+      "tests/ui/generated-media-source-picker.spec.ts",
+      "tests/ui/generated-media-workflow-polish.spec.ts",
+      "tests/ui/workspace-switch-media-social.spec.ts"
+    ],
+    "nextAction": "Check the media-actions receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+  },
+  "previousLatestStatus": {
+    "taskId": "MEDIA-CONFIRMATION",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10260,47 +10303,16 @@
       "tests/ui/generated-media-workflow-polish.spec.ts",
       "tests/ui/workspace-switch-media-social.spec.ts"
     ],
-    "nextAction": "Check the media-confirmation receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
-  },
-  "previousLatestStatus": {
-    "taskId": "MEDIA-HISTORY-PAGES",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/generated-media-history.ts",
-      "apps/web/app/generated-media-history-helpers.ts",
-      "apps/web/app/generated-media-panel.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/media-history-pages-evidence.json",
-      "docs/qa/verification-summary.json",
-      "tests/generated-media-history.test.ts",
-      "tests/integration/generated-media-history.test.ts",
-      "tests/ui/generated-media-history.spec.ts"
-    ],
-    "nextAction": "Closed by #826",
-    "commit": "0657b54eea6c418be6c056088c5e99fe3aed4404",
-    "tree": "f5ca699575d7fe6300ceb78431f9f79ce7ca0872",
-    "runId": 52513779003,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52513779003",
+    "nextAction": "Closed by #827",
+    "commit": "354a47644fa446bd44466f70ab60d02de076b51d",
+    "tree": "5702e39fdc3e64e96c9c21417a57840606e9c8d0",
+    "runId": 52519311433,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52519311433",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 939,
+      "unit": 940,
       "http": 156,
       "browser": 359,
       "recovery": 5,
@@ -10308,12 +10320,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-history-pages-final-ci-receipt.json",
-    "sourcePackageSha256": "ca8d94468fd6f546ae077221d047971d3e7d8573dafd78706e67ccc454610033"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-confirmation-final-ci-receipt.json",
+    "sourcePackageSha256": "4415bfb73035eeb4ea5b134bdcb718694e1137b1c9df549b6df5eaa70cca8ae3"
   },
   "activeTask": {
-    "id": "MEDIA-CONFIRMATION",
-    "title": "Check media creation acknowledgements before clearing the draft",
+    "id": "MEDIA-ACTIONS",
+    "title": "Verify generation cancellation and saved scene attachments",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10327,9 +10339,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "MEDIA-CONFIRMATION",
+    "taskId": "MEDIA-ACTIONS",
     "status": "awaiting_exact_ci",
-    "baseCommit": "0657b54eea6c418be6c056088c5e99fe3aed4404",
+    "baseCommit": "354a47644fa446bd44466f70ab60d02de076b51d",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10338,6 +10350,7 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
+      "apps/api/src/generated-media.ts",
       "apps/web/app/generated-media-history-helpers.ts",
       "apps/web/app/generated-media-panel.tsx",
       "docs/ACTIVE_HANDOFF.md",
@@ -10349,16 +10362,16 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/media-confirmation-evidence.json",
+      "docs/qa/media-actions-evidence.json",
       "docs/qa/verification-summary.json",
       "tests/generated-media-history.test.ts",
       "tests/ui/generated-media-source-picker.spec.ts",
       "tests/ui/generated-media-workflow-polish.spec.ts",
       "tests/ui/workspace-switch-media-social.spec.ts"
     ],
-    "evidence": "docs/qa/media-confirmation-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-confirmation-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-confirmation-final-ci-receipt.json"
+    "evidence": "docs/qa/media-actions-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-actions-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-actions-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10989,11 +11002,11 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "regression": "Before the fix a success response with a different request key did not show the incomplete response warning. Playwright now checks the preserved prompt, manual retry with the same key and completed replay status.",
+    "regression": "The original browser did not warn when a cancellation response referred to a different job. Playwright verifies rejection, a race with successful completion and a matching cancellation. Unit tests check stale revisions, cross-workspace and wrong-job responses.",
     "schemaVersion": 1,
-    "taskId": "MEDIA-CONFIRMATION",
+    "taskId": "MEDIA-ACTIONS",
     "status": "awaiting_exact_ci",
-    "baseCommit": "0657b54eea6c418be6c056088c5e99fe3aed4404",
+    "baseCommit": "354a47644fa446bd44466f70ab60d02de076b51d",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -11002,6 +11015,7 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
+      "apps/api/src/generated-media.ts",
       "apps/web/app/generated-media-history-helpers.ts",
       "apps/web/app/generated-media-panel.tsx",
       "docs/ACTIVE_HANDOFF.md",
@@ -11013,23 +11027,23 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/media-confirmation-evidence.json",
+      "docs/qa/media-actions-evidence.json",
       "docs/qa/verification-summary.json",
       "tests/generated-media-history.test.ts",
       "tests/ui/generated-media-source-picker.spec.ts",
       "tests/ui/generated-media-workflow-polish.spec.ts",
       "tests/ui/workspace-switch-media-social.spec.ts"
     ],
-    "evidence": "docs/qa/media-confirmation-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-confirmation-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-confirmation-final-ci-receipt.json",
-    "title": "Check media creation acknowledgements before clearing the draft",
-    "scope": "A generation acknowledgement must match the workspace, request key, normalized request, credit limit and a supported status. An uncertain response keeps the draft and retry key. A confirmed replay shows its actual state instead of claiming a new job was queued.",
+    "evidence": "docs/qa/media-actions-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-actions-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-actions-final-ci-receipt.json",
+    "title": "Verify generation cancellation and saved scene attachments",
+    "scope": "Attachment responses identify the workspace, generation, content and next revision. Replays are labelled separately. Cancellation checks the job and workspace, distinguishes in-flight requests from final outcomes and avoids claiming a credit release without a reservation ID.",
     "recordedLocalDate": "2026-12-29",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 19,
+      "unitPassed": 21,
       "httpPassed": 1,
       "browserPassed": 23,
       "flows": [
@@ -11080,20 +11094,20 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the media-confirmation receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
+    "nextAction": "Check the media-actions receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
     "prior": [
       {
-        "taskId": "MEDIA-HISTORY-PAGES",
-        "commit": "0657b54eea6c418be6c056088c5e99fe3aed4404",
-        "tree": "f5ca699575d7fe6300ceb78431f9f79ce7ca0872",
-        "runId": 52513779003,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52513779003",
+        "taskId": "MEDIA-CONFIRMATION",
+        "commit": "354a47644fa446bd44466f70ab60d02de076b51d",
+        "tree": "5702e39fdc3e64e96c9c21417a57840606e9c8d0",
+        "runId": 52519311433,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52519311433",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 939,
+          "unit": 940,
           "http": 156,
           "browser": 359,
           "recovery": 5,
@@ -11101,8 +11115,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-history-pages-final-ci-receipt.json",
-        "sourcePackageSha256": "ca8d94468fd6f546ae077221d047971d3e7d8573dafd78706e67ccc454610033"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-confirmation-final-ci-receipt.json",
+        "sourcePackageSha256": "4415bfb73035eeb4ea5b134bdcb718694e1137b1c9df549b6df5eaa70cca8ae3"
       }
     ]
   },
@@ -24536,6 +24550,7 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
+    "apps/api/src/generated-media.ts",
     "apps/web/app/generated-media-history-helpers.ts",
     "apps/web/app/generated-media-panel.tsx",
     "docs/ACTIVE_HANDOFF.md",
@@ -24547,7 +24562,7 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/media-confirmation-evidence.json",
+    "docs/qa/media-actions-evidence.json",
     "docs/qa/verification-summary.json",
     "tests/generated-media-history.test.ts",
     "tests/ui/generated-media-source-picker.spec.ts",
@@ -29425,12 +29440,12 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "MEDIA-CONFIRMATION",
+    "taskId": "MEDIA-ACTIONS",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 19,
+      "unitPassed": 21,
       "httpPassed": 1,
       "browserPassed": 23,
       "flows": [
@@ -29481,7 +29496,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/media-confirmation-evidence.json"
+    "evidence": "docs/qa/media-actions-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

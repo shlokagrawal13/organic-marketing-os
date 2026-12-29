@@ -1,0 +1,119 @@
+{
+  "regression": "The original browser did not warn when a cancellation response referred to a different job. Playwright verifies rejection, a race with successful completion and a matching cancellation. Unit tests check stale revisions, cross-workspace and wrong-job responses.",
+  "schemaVersion": 1,
+  "taskId": "MEDIA-ACTIONS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "354a47644fa446bd44466f70ab60d02de076b51d",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/generated-media.ts",
+    "apps/web/app/generated-media-history-helpers.ts",
+    "apps/web/app/generated-media-panel.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/media-actions-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/generated-media-history.test.ts",
+    "tests/ui/generated-media-source-picker.spec.ts",
+    "tests/ui/generated-media-workflow-polish.spec.ts",
+    "tests/ui/workspace-switch-media-social.spec.ts"
+  ],
+  "evidence": "docs/qa/media-actions-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-actions-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-actions-final-ci-receipt.json",
+  "title": "Verify generation cancellation and saved scene attachments",
+  "scope": "Attachment responses identify the workspace, generation, content and next revision. Replays are labelled separately. Cancellation checks the job and workspace, distinguishes in-flight requests from final outcomes and avoids claiming a credit release without a reservation ID.",
+  "recordedLocalDate": "2026-12-29",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 21,
+    "httpPassed": 1,
+    "browserPassed": 23,
+    "flows": [
+      {
+        "spec": "generated-media-history",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-workflow-polish",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-source-picker",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "workspace-switch-media-social",
+        "http": 0,
+        "browser": 12
+      },
+      {
+        "spec": "media-analytics-access",
+        "http": 0,
+        "browser": 6
+      }
+    ],
+    "httpSpecs": [
+      "generated-media-history.test.ts"
+    ],
+    "additionalHttpLimitation": "Worker cancellation requires SIGSTOP and runs in Linux CI.",
+    "unit": [
+      "generated-media-history.test.ts",
+      "generated-media.test.ts",
+      "generated-media-workflow-polish.test.ts",
+      "generated-media-source-picker.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the media-actions receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
+  "prior": [
+    {
+      "taskId": "MEDIA-CONFIRMATION",
+      "commit": "354a47644fa446bd44466f70ab60d02de076b51d",
+      "tree": "5702e39fdc3e64e96c9c21417a57840606e9c8d0",
+      "runId": 52519311433,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52519311433",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 940,
+        "http": 156,
+        "browser": 359,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-confirmation-final-ci-receipt.json",
+      "sourcePackageSha256": "4415bfb73035eeb4ea5b134bdcb718694e1137b1c9df549b6df5eaa70cca8ae3"
+    }
+  ]
+}

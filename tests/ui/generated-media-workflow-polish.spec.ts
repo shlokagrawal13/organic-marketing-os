@@ -500,6 +500,54 @@ test("Generated Media workflow polish: confirm revision recovery, focus restorat
   ).toBeEnabled();
 
   let releaseCancel!: () => void;
+  const cancelButton = queuedCard.getByRole("button", {
+    name: "Cancel generation",
+  });
+  const cancelPath =
+    "**/workspaces/" +
+    org.id +
+    "/media-generations/" +
+    queuedJob.id +
+    "/cancel";
+  await page.route(
+    cancelPath,
+    (r) =>
+      r.fulfill({
+        json: {
+          id: randomUUID(),
+          organizationId: org.id,
+          state: "CANCELED",
+          cancellationRequestedAt: new Date().toISOString(),
+        },
+      }),
+    { times: 1 },
+  );
+  await cancelButton.click();
+  await expect(
+    page.getByText(
+      "Could not confirm cancellation. Refresh generations to check the saved status.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByText(/Reserved credits were released/i)).toHaveCount(
+    0,
+  );
+  await page.route(
+    cancelPath,
+    (r) =>
+      r.fulfill({
+        json: {
+          id: queuedJob.id,
+          organizationId: org.id,
+          state: "SUCCEEDED",
+          cancellationRequestedAt: null,
+        },
+      }),
+    { times: 1 },
+  );
+  await cancelButton.click();
+  await expect(
+    page.getByText("Generation status: Ready. Cancellation was not confirmed."),
+  ).toBeVisible();
   const cancelGate = new Promise<void>((res) => {
     releaseCancel = res;
   });
@@ -507,7 +555,16 @@ test("Generated Media workflow polish: confirm revision recovery, focus restorat
     `**/workspaces/${org.id}/media-generations/${queuedJob.id}/cancel`,
     async (r) => {
       await cancelGate;
-      await r.fulfill({ status: 200, json: { state: "CANCELED" } });
+      await r.fulfill({
+        status: 200,
+        json: {
+          id: queuedJob.id,
+          organizationId: org.id,
+          cancellationRequestedAt: new Date().toISOString(),
+          creditReservationId: randomUUID(),
+          state: "CANCELED",
+        },
+      });
     },
   );
   await queuedCard.getByRole("button", { name: "Cancel generation" }).click();

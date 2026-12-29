@@ -403,6 +403,8 @@ export class GeneratedMediaController {
         );
       if (job.attachedRevision)
         return {
+          organizationId: req.organizationId,
+          generationId: job.id,
           contentId: target.contentId,
           revision: job.attachedRevision,
           alreadyAttached: true,
@@ -480,6 +482,8 @@ export class GeneratedMediaController {
         },
       });
       return {
+        organizationId: req.organizationId,
+        generationId: job.id,
         contentId: content.id,
         revision: updated.revision,
         alreadyAttached: false,

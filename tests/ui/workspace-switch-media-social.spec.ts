@@ -563,7 +563,13 @@ test("Task A2: GeneratedMediaPanel POST/cancel/attach lock switching, reuse requ
         await route.fulfill({
           status: 200,
           contentType: "application/json",
-          body: JSON.stringify({ attachedRevision: 2 }),
+          body: JSON.stringify({
+            organizationId: orgA.id,
+            generationId: doneId,
+            contentId: "44444444-4444-4444-8444-444444444444",
+            revision: 2,
+            alreadyAttached: false,
+          }),
         });
       } finally {
         attachGate.finish();

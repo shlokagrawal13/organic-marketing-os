@@ -547,7 +547,13 @@ test("Self-initiated attach advances target revision only for matching draft/rev
       });
       await r.fulfill({
         status: 201,
-        json: { contentId: otherDraft.id, revision: 2, alreadyAttached: false },
+        json: {
+          organizationId: org.id,
+          generationId: lateJob.id,
+          contentId: otherDraft.id,
+          revision: 2,
+          alreadyAttached: false,
+        },
       });
     },
   );
