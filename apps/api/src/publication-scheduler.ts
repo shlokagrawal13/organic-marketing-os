@@ -41,11 +41,32 @@ async function currentSchedulerActor(tx: Tx, organizationId: string, actorId: st
     throw new ConflictException("A current workspace owner or admin is required.");
 }
 
+export function assertScheduleRefreshGrantWindow(
+  refreshTokenExpiresAt: Date | null,
+  dueAt: Date,
+) {
+  const dueMs = dueAt instanceof Date ? dueAt.getTime() : Number.NaN;
+  const refreshInvalidOrExpired =
+    !Number.isFinite(dueMs) ||
+    refreshTokenExpiresAt === undefined ||
+    (refreshTokenExpiresAt !== null &&
+      (!(refreshTokenExpiresAt instanceof Date) ||
+        !Number.isFinite(refreshTokenExpiresAt.getTime()) ||
+        refreshTokenExpiresAt.getTime() <= dueMs));
+  if (refreshInvalidOrExpired)
+    throw new ConflictException(
+      "Reconnect the channel closer to the chosen time; the stored refresh grant expires by the scheduled time.",
+    );
+}
+
 async function candidate(tx: Tx, input: { organizationId: string; actorId: string;
-  intentId: string; connectionId: string; dueAt: Date }) {
-  if (!Number.isFinite(input.dueAt.getTime()) ||
-      input.dueAt.getTime() < Date.now() + minFutureMs ||
-      input.dueAt.getTime() > Date.now() + maxFutureMs)
+  intentId: string; connectionId: string; dueAt: Date }, now = new Date()) {
+  const nowMs = now instanceof Date ? now.getTime() : Number.NaN;
+  if (!Number.isFinite(nowMs) ||
+      !(input.dueAt instanceof Date) ||
+      !Number.isFinite(input.dueAt.getTime()) ||
+      input.dueAt.getTime() < nowMs + minFutureMs ||
+      input.dueAt.getTime() > nowMs + maxFutureMs)
     throw new BadRequestException("Choose a time from one minute to 24 hours in the future.");
   await currentSchedulerActor(tx, input.organizationId, input.actorId);
   const intent = await currentApproval(
@@ -62,6 +83,7 @@ async function candidate(tx: Tx, input: { organizationId: string; actorId: strin
   if (!connection.tokenExpiresAt ||
       connection.tokenExpiresAt.getTime() <= input.dueAt.getTime() + minFutureMs)
     throw new ConflictException("Reconnect the channel closer to the chosen time; the current access token expires first.");
+  assertScheduleRefreshGrantWindow(connection.refreshTokenExpiresAt, input.dueAt);
   const review = await tx.publicationPolicyReview.findUnique({ where: { intentId: intent.id } });
   if (!review || review.organizationId !== input.organizationId ||
       review.connectionId !== connection.id ||
@@ -82,12 +104,12 @@ async function candidate(tx: Tx, input: { organizationId: string; actorId: strin
 export async function previewPublicationScheduleGuidance(db: PrismaClient, input: {
   organizationId: string; actorId: string; intentId: string;
   connectionId: string; dueAt: Date;
-}) {
+}, now = new Date()) {
   if (!scheduledDispatchEnabled())
     throw new ServiceUnavailableException("Scheduled YouTube dispatch is not available.");
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${input.organizationId} FOR UPDATE`;
-    return candidate(tx, input);
+    return candidate(tx, input, now);
   });
 }
 
@@ -95,7 +117,7 @@ export async function createPublicationSchedule(db: PrismaClient, input: {
   organizationId: string; actorId: string; intentId: string;
   connectionId: string; requestKey: string; dueAt: Date;
   guidanceFingerprint: string; guidanceAcknowledged: boolean;
-}) {
+}, now = new Date()) {
   if (!scheduledDispatchEnabled())
     throw new ServiceUnavailableException("Scheduled YouTube dispatch requires enabled deployment and current platform policy review.");
   if (!Number.isFinite(input.dueAt.getTime()))
@@ -114,7 +136,7 @@ export async function createPublicationSchedule(db: PrismaClient, input: {
       if (!same) throw new ConflictException("Schedule key belongs to different input.");
       return scheduleView(replay);
     }
-    const guidance = await candidate(tx, input);
+    const guidance = await candidate(tx, input, now);
     if (!input.guidanceAcknowledged ||
         input.guidanceFingerprint !== guidance.fingerprint)
       throw new ConflictException("Posting guidance changed. Review and acknowledge the current warnings before scheduling.");

@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "taskId": "YOUTUBE-SCHEDULE-GRANT-WINDOW",
+  "branch": "youtube-schedule-grant-window",
+  "baseSha": "1a2d3f1e739a8fbece4c4616d7c3bdafce2948c8",
+  "ownedFiles": [
+    "apps/api/src/publication-scheduler.ts",
+    "tests/youtube-schedule-grant-window.test.ts",
+    "tests/integration/youtube-schedule-grant-window.test.ts",
+    "docs/qa/youtube-schedule-grant-window.json"
+  ],
+  "documentedMarginCheck": "No separate refresh-grant scheduling margin is documented in docs/; only minFutureMs (60s) exists for tokenExpiresAt and the [1m, 24h] dueAt window. Enforced strict refreshTokenExpiresAt > dueAt with null remaining unknown per packages/core/youtube-oauth.ts:88.",
+  "pathsVerified": [
+    "previewPublicationScheduleGuidance -> candidate (apps/api/src/publication-scheduler.ts)",
+    "createPublicationSchedule -> candidate (apps/api/src/publication-scheduler.ts)",
+    "No reschedule/time-change endpoint exists; cancelPublicationSchedule and social-connections.ts disconnect only cancel schedules.",
+    "runDuePublicationSchedules rechecks activeConnection on due-time claim (composes with PR #104)."
+  ],
+  "redBeforeImplementation": {
+    "unit": "0/3 passed (assertScheduleRefreshGrantWindow absent on 1a2d3f1e)",
+    "httpDb": "0/1 passed (Missing expected rejection at tests/integration/youtube-schedule-grant-window.test.ts:199 — unmodified scheduler accepted refreshTokenExpiresAt = dueAt - 1 ms)"
+  },
+  "localVerification": {
+    "unit": { "passed": 30, "failed": 0 },
+    "httpDb": { "passed": 8, "failed": 0 },
+    "builds": [
+      "npm run build:api",
+      "npx tsc --noEmit -p apps/web/tsconfig.json",
+      "npm run build:web (inside Playwright runner)"
+    ],
+    "playwright": {
+      "passed": 13,
+      "failed": 0,
+      "files": [
+        "tests/ui/publishing-connections-policy.spec.ts (5/5)",
+        "tests/ui/social-policy-review.spec.ts (1/1)",
+        "tests/ui/youtube-policy-dispatch-safety.spec.ts (4/4)",
+        "tests/ui/youtube-policy-review-safety.spec.ts (3/3)"
+      ]
+    },
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069833,
+      "sha256": "10b5162cf9000564698ac4b41dee1bce0f64eeca1db602b39245f09321c904a6"
+    },
+    "audits": { "production": 0, "full": 0 },
+    "formatting": "prettier --write on new test/JSON files; git diff --check clean; untouched lines of apps/api/src/publication-scheduler.ts preserved"
+  },
+  "compatibilityWithPr104": "Zero file overlap (PR #104 modifies apps/api/src/publication-attempts.ts; this PR modifies apps/api/src/publication-scheduler.ts). Both compose cleanly: #104 blocks expired refresh grants at time of use while this PR blocks known refresh grants expiring by future dueAt.",
+  "limitations": [
+    "All checks use disposable local synthetic fixtures and stubbed fetch providers; no live Google/YouTube calls were made.",
+    "API server harness keeps YOUTUBE_SCHEDULED_DISPATCH_ENABLED disabled by default, so preview/create/cancel/worker paths ran in-process against PostgreSQL while live HTTP checked outsider 404 and read status."
+  ]
+}
