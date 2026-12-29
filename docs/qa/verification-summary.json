@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "STUDIO-PREVIEW-TIMING",
+    "taskId": "MEDIA-HISTORY-PAGES",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/studio-preview-timing-evidence.json",
-    "scope": "The preview keeps the final scene visible without reviving expired cues. Decimal scene boundaries tolerate floating point noise. Shifts reject malformed, overlapping and sub-millisecond inputs before editing captions.",
-    "nextAction": "Check the studio-preview-timing receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/media-history-pages-evidence.json",
+    "scope": "Generated media history checks workspace, filters, cursor, offset, page size and total consistency before displaying paginated results. A mismatched older page leaves verified rows available for retry. Legacy items-only responses remain supported for the unfiltered first read.",
+    "nextAction": "Check the media-history-pages receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,43 +841,50 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "STUDIO-PREVIEW-TIMING",
+    "taskId": "MEDIA-HISTORY-PAGES",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 23,
+    "unitPassed": 18,
     "httpPassed": 1,
-    "browserPassed": 7,
+    "browserPassed": 5,
     "flows": [
       {
-        "spec": "video-studio-completion",
+        "spec": "generated-media-history",
         "http": 1,
-        "browser": 2
+        "browser": 1
       },
       {
-        "spec": "video-studio-review-fixes",
+        "spec": "generated-media",
         "http": 0,
-        "browser": 3
+        "browser": 1
       },
       {
-        "spec": "caption-editor-tools",
+        "spec": "generated-media-workflow-polish",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-source-picker",
         "http": 0,
         "browser": 2
       }
     ],
     "httpSpecs": [
-      "video-studio-completion.test.ts"
+      "generated-media-history.test.ts"
     ],
+    "additionalHttpLimitation": "generated-media.test.ts failed at SIGSTOP on Windows. Verify on Linux CI.",
     "unit": [
-      "video-studio-completion.test.ts",
-      "caption-editor-tools.test.ts",
-      "scene-subtitle-import.test.ts"
+      "generated-media-history.test.ts",
+      "generated-media.test.ts",
+      "generated-media-workflow-polish.test.ts",
+      "generated-media-source-picker.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/studio-preview-timing-evidence.json"
+    "evidence": "docs/qa/media-history-pages-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7626,13 +7633,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/studio-preview-timing-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/media-history-pages-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "STUDIO-PREVIEW-TIMING",
+    "taskId": "MEDIA-HISTORY-PAGES",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/studio-preview-timing-evidence.json",
-    "scope": "The preview keeps the final scene visible without reviving expired cues. Decimal scene boundaries tolerate floating point noise. Shifts reject malformed, overlapping and sub-millisecond inputs before editing captions.",
-    "nextAction": "Check the studio-preview-timing receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/media-history-pages-evidence.json",
+    "scope": "Generated media history checks workspace, filters, cursor, offset, page size and total consistency before displaying paginated results. A mismatched older page leaves verified rows available for retry. Legacy items-only responses remain supported for the unfiltered first read.",
+    "nextAction": "Check the media-history-pages receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13331,13 +13338,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "STUDIO-PREVIEW-TIMING",
+  "taskId": "MEDIA-HISTORY-PAGES",
   "currentWork": {
-    "taskId": "STUDIO-PREVIEW-TIMING",
+    "taskId": "MEDIA-HISTORY-PAGES",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/studio-preview-timing-evidence.json",
-    "scope": "The preview keeps the final scene visible without reviving expired cues. Decimal scene boundaries tolerate floating point noise. Shifts reject malformed, overlapping and sub-millisecond inputs before editing captions.",
-    "nextAction": "Check the studio-preview-timing receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/media-history-pages-evidence.json",
+    "scope": "Generated media history checks workspace, filters, cursor, offset, page size and total consistency before displaying paginated results. A mismatched older page leaves verified rows available for retry. Legacy items-only responses remain supported for the unfiltered first read.",
+    "nextAction": "Check the media-history-pages receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13992,7 +13999,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused Studio checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused AI media checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15290,50 +15297,57 @@
     }
   },
   "currentLocal": {
-    "taskId": "STUDIO-PREVIEW-TIMING",
+    "taskId": "MEDIA-HISTORY-PAGES",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 23,
+    "unitPassed": 18,
     "httpPassed": 1,
-    "browserPassed": 7,
+    "browserPassed": 5,
     "flows": [
       {
-        "spec": "video-studio-completion",
+        "spec": "generated-media-history",
         "http": 1,
-        "browser": 2
+        "browser": 1
       },
       {
-        "spec": "video-studio-review-fixes",
+        "spec": "generated-media",
         "http": 0,
-        "browser": 3
+        "browser": 1
       },
       {
-        "spec": "caption-editor-tools",
+        "spec": "generated-media-workflow-polish",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-source-picker",
         "http": 0,
         "browser": 2
       }
     ],
     "httpSpecs": [
-      "video-studio-completion.test.ts"
+      "generated-media-history.test.ts"
     ],
+    "additionalHttpLimitation": "generated-media.test.ts failed at SIGSTOP on Windows. Verify on Linux CI.",
     "unit": [
-      "video-studio-completion.test.ts",
-      "caption-editor-tools.test.ts",
-      "scene-subtitle-import.test.ts"
+      "generated-media-history.test.ts",
+      "generated-media.test.ts",
+      "generated-media-workflow-polish.test.ts",
+      "generated-media-source-picker.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/studio-preview-timing-evidence.json"
+    "evidence": "docs/qa/media-history-pages-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "STUDIO-PREVIEW-TIMING",
+    "taskId": "MEDIA-HISTORY-PAGES",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/studio-preview-timing-evidence.json",
-    "scope": "The preview keeps the final scene visible without reviving expired cues. Decimal scene boundaries tolerate floating point noise. Shifts reject malformed, overlapping and sub-millisecond inputs before editing captions.",
-    "nextAction": "Check the studio-preview-timing receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/media-history-pages-evidence.json",
+    "scope": "Generated media history checks workspace, filters, cursor, offset, page size and total consistency before displaying paginated results. A mismatched older page leaves verified rows available for retry. Legacy items-only responses remain supported for the unfiltered first read.",
+    "nextAction": "Check the media-history-pages receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

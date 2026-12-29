@@ -152,6 +152,66 @@ describe("generated media history web helpers", () => {
     );
   });
 
+  test("binds pages to the applied request and rejects contradictory history counts", () => {
+    const filters = EMPTY_MEDIA_HISTORY_FILTERS;
+    const page = {
+      organizationId: orgA,
+      items: [job1],
+      appliedFilters: { state: null, kind: null },
+      appliedPage: { take: 50, skip: 0, cursor: null },
+      totalCount: 1,
+      hasMore: false,
+      nextCursor: null,
+    };
+    assert.equal(validateMediaHistoryPage(page, orgA, filters).totalCount, 1);
+    for (const change of [
+      { organizationId: undefined },
+      { items: [{ ...job1, organizationId: undefined }] },
+      { appliedFilters: {} },
+      { appliedPage: undefined },
+      { appliedPage: { ...page.appliedPage, skip: 1 } },
+      { appliedPage: { ...page.appliedPage, take: 1 } },
+      { totalCount: 0 },
+      { totalCount: 2 },
+      { totalCount: Number.MAX_SAFE_INTEGER + 1 },
+      { hasMore: true },
+      { nextCursor: "wrong" },
+    ]) {
+      assert.throws(() =>
+        validateMediaHistoryPage({ ...page, ...change }, orgA, filters),
+      );
+    }
+    assert.throws(() => validateMediaHistoryPage(page, orgA, filters, "older"));
+    assert.throws(() =>
+      validateMediaHistoryPage({ items: [] }, orgA, filters, "older"),
+    );
+    const older = {
+      ...page,
+      appliedPage: { ...page.appliedPage, cursor: "older" },
+      totalCount: 51,
+    };
+    assert.equal(
+      validateMediaHistoryPage(older, orgA, filters, "older").items.length,
+      1,
+    );
+    const full = {
+      ...older,
+      items: Array.from({ length: 50 }, () => ({ ...job1, id: randomUUID() })),
+      hasMore: true,
+      nextCursor: "older",
+      totalCount: 101,
+    };
+    assert.throws(() => validateMediaHistoryPage(full, orgA, filters, "older"));
+    assert.equal(
+      validateMediaHistoryPage(
+        { ...full, nextCursor: "next" },
+        orgA,
+        filters,
+        "older",
+      ).hasMore,
+      true,
+    );
+  });
   test("merges head updates, deduplicates older pages, and detects filter-hidden newly queued jobs", () => {
     const merged = mergeMediaHeadPage(
       [job1, job2],

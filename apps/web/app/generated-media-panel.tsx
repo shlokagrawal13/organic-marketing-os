@@ -420,6 +420,7 @@ export default function GeneratedMediaPanel({
         raw,
         expectedOrgId,
         reqFilters,
+        nextCursor,
       );
       loadedOlderRef.current = true;
       setJobs((prev) => appendMediaOlderPage(prev, validated.items));

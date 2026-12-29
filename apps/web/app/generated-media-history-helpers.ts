@@ -77,25 +77,29 @@ export function validateMediaHistoryPage<T extends Record<string, any>>(
   raw: unknown,
   expectedOrgId: string,
   expectedFilters: MediaHistoryFilters,
+  requestedCursor: string | null = null,
 ): ValidatedMediaHistoryPage<T> {
   if (!isPlainObject(raw) || !Array.isArray(raw.items)) {
     throw new MediaHistoryClientError(
       "Could not load media generations. Please try again.",
     );
   }
-  if (
-    raw.organizationId !== undefined &&
-    raw.organizationId !== expectedOrgId
-  ) {
+  // Only the original unfiltered, unpaged response has no request metadata.
+  const legacy =
+    Object.keys(raw).length === 1 &&
+    requestedCursor === null &&
+    !expectedFilters.state &&
+    !expectedFilters.kind;
+  if (!legacy && raw.organizationId !== expectedOrgId) {
     throw new MediaHistoryClientError(
       "Unexpected workspace response. Refresh generations.",
     );
   }
   if (
-    raw.appliedFilters !== undefined &&
+    !legacy &&
     (!isPlainObject(raw.appliedFilters) ||
-      (raw.appliedFilters.state ?? "") !== expectedFilters.state ||
-      (raw.appliedFilters.kind ?? "") !== expectedFilters.kind)
+      raw.appliedFilters.state !== (expectedFilters.state || null) ||
+      raw.appliedFilters.kind !== (expectedFilters.kind || null))
   ) {
     throw new MediaHistoryClientError(
       "Generation history filters changed. Refresh generations.",
@@ -126,7 +130,7 @@ export function validateMediaHistoryPage<T extends Record<string, any>>(
     }
     seen.add(item.id);
     if (
-      item.organizationId !== undefined &&
+      (!legacy || item.organizationId !== undefined) &&
       item.organizationId !== expectedOrgId
     ) {
       throw new MediaHistoryClientError(
@@ -167,46 +171,54 @@ export function validateMediaHistoryPage<T extends Record<string, any>>(
     }
   }
 
-  const nextCursor =
-    raw.nextCursor === undefined || raw.nextCursor === null
-      ? null
-      : typeof raw.nextCursor === "string" && raw.nextCursor.trim().length > 0
-        ? raw.nextCursor
-        : (() => {
-            throw new MediaHistoryClientError(
-              "Invalid generation history cursor received.",
-            );
-          })();
-
-  const hasMore =
-    raw.hasMore === undefined
-      ? Boolean(nextCursor)
-      : typeof raw.hasMore === "boolean"
-        ? raw.hasMore
-        : (() => {
-            throw new MediaHistoryClientError(
-              "Invalid generation pagination metadata.",
-            );
-          })();
-
-  const totalCount =
-    raw.totalCount === undefined || raw.totalCount === null
-      ? null
-      : typeof raw.totalCount === "number" &&
-          Number.isInteger(raw.totalCount) &&
-          raw.totalCount >= 0
-        ? raw.totalCount
-        : (() => {
-            throw new MediaHistoryClientError(
-              "Invalid generation history total received.",
-            );
-          })();
-
+  if (legacy)
+    return {
+      organizationId: expectedOrgId,
+      items: raw.items as T[],
+      nextCursor: null,
+      hasMore: false,
+      totalCount: null,
+      appliedFilters: { state: null, kind: null },
+    };
+  const take = MEDIA_HISTORY_DEFAULT_TAKE;
+  if (
+    !isPlainObject(raw.appliedPage) ||
+    raw.appliedPage.take !== take ||
+    raw.appliedPage.skip !== 0 ||
+    raw.appliedPage.cursor !== requestedCursor
+  ) {
+    throw new MediaHistoryClientError(
+      "Generation history page changed. Retry or refresh generations.",
+    );
+  }
+  const { nextCursor, hasMore, totalCount } = raw;
+  if (
+    (nextCursor !== null && typeof nextCursor !== "string") ||
+    typeof totalCount !== "number" ||
+    !Number.isSafeInteger(totalCount) ||
+    totalCount < raw.items.length ||
+    raw.items.length > take ||
+    typeof hasMore !== "boolean" ||
+    (hasMore
+      ? typeof nextCursor !== "string" ||
+        !nextCursor.trim() ||
+        nextCursor === requestedCursor ||
+        raw.items.length !== take ||
+        totalCount <= take
+      : nextCursor !== null) ||
+    (requestedCursor === null &&
+      (raw.items.length !== Math.min(take, totalCount) ||
+        hasMore !== totalCount > take))
+  ) {
+    throw new MediaHistoryClientError(
+      "Invalid generation pagination metadata.",
+    );
+  }
   return {
     organizationId: expectedOrgId,
     items: raw.items as T[],
-    nextCursor: hasMore ? nextCursor : null,
-    hasMore: hasMore && Boolean(nextCursor),
+    nextCursor,
+    hasMore,
     totalCount,
     appliedFilters: {
       state: expectedFilters.state || null,

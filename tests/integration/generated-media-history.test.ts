@@ -149,6 +149,12 @@ test("Generated Media history paging: 55 jobs with tied timestamps page determin
   assert.equal(b2.items.length, 5);
   assert.equal(b2.hasMore, false);
   assert.equal(b2.nextCursor, null);
+  assert.deepEqual(b1.appliedPage, { take: 50, skip: 0, cursor: null });
+  assert.deepEqual(b2.appliedPage, {
+    take: 50,
+    skip: 0,
+    cursor: b1.nextCursor,
+  });
 
   const ids = [...b1.items, ...b2.items].map((r: { id: string }) => r.id);
   assert.equal(new Set(ids).size, 55, "55 unique jobs across pages 1 and 2");

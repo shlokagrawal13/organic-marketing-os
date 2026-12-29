@@ -1,3 +1,9 @@
+## MEDIA-HISTORY-PAGES - 2026-12-29
+
+Generated media history checks workspace, filters, cursor, offset, page size and total consistency before displaying paginated results. A mismatched older page leaves verified rows available for retry. Legacy items-only responses remain supported for the unfiltered first read.
+
+Production builds, 18 focused tests, 1 HTTP test, 5 browser flows and a 29-migration upgrade passed locally. The separate media worker HTTP test reached SIGSTOP, which Windows does not support. Confirm cancellation on Linux CI. Both audits found zero vulnerabilities. See docs/qa/media-history-pages-evidence.json. STUDIO-PREVIEW-TIMING at 38f20e89 passed all 41 steps of #819 with a paired receipt. Check the media-history-pages receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership. Live providers, devices, deployment and full acceptance remain open.
+
 ## STUDIO-PREVIEW-TIMING - 2026-12-29
 
 The preview keeps the final scene visible without reviving expired cues. Decimal scene boundaries tolerate floating point noise. Shifts reject malformed, overlapping and sub-millisecond inputs before editing captions.
@@ -1747,7 +1753,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| STUDIO-PREVIEW-TIMING | awaiting_exact_ci | Video Studio | Draft caption timing | Check exact CI | docs/qa/studio-preview-timing-evidence.json |
+| MEDIA-HISTORY-PAGES | awaiting_exact_ci | AI Media | History page verification | Check exact CI | docs/qa/media-history-pages-evidence.json |
+| STUDIO-PREVIEW-TIMING | completed_published_exact_ci_verified_package_receipt_paired | Video Studio | Draft caption timing | Closed by #819 | docs/qa/studio-preview-timing-evidence.json |
 | STUDIO-TRANSCRIPT-DRAFTS | completed_published_exact_ci_verified_package_receipt_paired | Video Studio | Script draft integrity | Closed by #816 | docs/qa/studio-transcript-drafts-evidence.json |
 | INTEGRATION-95-99 | completed_published_exact_ci_verified_package_receipt_paired | Studio, Calendar and Localization | Integrate #95 through #99 | Closed by #815 | docs/qa/integration-95-99-evidence.json |
 | ADMIN-HEALTH-TOTALS | completed_published_exact_ci_verified_package_receipt_paired | Admin | Health status totals | Closed by #814 | docs/qa/admin-health-totals-evidence.json |

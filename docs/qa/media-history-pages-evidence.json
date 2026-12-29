@@ -1,0 +1,108 @@
+{
+  "regression": "The validator accepted paginated records missing workspace context before this change. Tests cover missing and contradictory metadata, non-advancing cursors and a mismatched older page that must preserve the first 50 rows before retry.",
+  "schemaVersion": 1,
+  "taskId": "MEDIA-HISTORY-PAGES",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "38f20e895af8055f91b93ea6b76ab62aadd7e7e3",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/generated-media-history.ts",
+    "apps/web/app/generated-media-history-helpers.ts",
+    "apps/web/app/generated-media-panel.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/media-history-pages-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/generated-media-history.test.ts",
+    "tests/integration/generated-media-history.test.ts",
+    "tests/ui/generated-media-history.spec.ts"
+  ],
+  "evidence": "docs/qa/media-history-pages-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-history-pages-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-history-pages-final-ci-receipt.json",
+  "title": "Verify applied page and filter context for generated media history",
+  "scope": "Generated media history checks workspace, filters, cursor, offset, page size and total consistency before displaying paginated results. A mismatched older page leaves verified rows available for retry. Legacy items-only responses remain supported for the unfiltered first read.",
+  "recordedLocalDate": "2026-12-29",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 18,
+    "httpPassed": 1,
+    "browserPassed": 5,
+    "flows": [
+      {
+        "spec": "generated-media-history",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-workflow-polish",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-source-picker",
+        "http": 0,
+        "browser": 2
+      }
+    ],
+    "httpSpecs": [
+      "generated-media-history.test.ts"
+    ],
+    "additionalHttpLimitation": "generated-media.test.ts failed at SIGSTOP on Windows. Verify on Linux CI.",
+    "unit": [
+      "generated-media-history.test.ts",
+      "generated-media.test.ts",
+      "generated-media-workflow-polish.test.ts",
+      "generated-media-source-picker.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the media-history-pages receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
+  "prior": [
+    {
+      "taskId": "STUDIO-PREVIEW-TIMING",
+      "commit": "38f20e895af8055f91b93ea6b76ab62aadd7e7e3",
+      "tree": "6e7f2c75574d68dbe5a3836189969333873e0128",
+      "runId": 52507727338,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52507727338",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 938,
+        "http": 156,
+        "browser": 359,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-preview-timing-final-ci-receipt.json",
+      "sourcePackageSha256": "a4cb269db1a0b785ebab0bb4b4886783d30dccafeb37b1976829f36eea857ea5"
+    }
+  ]
+}

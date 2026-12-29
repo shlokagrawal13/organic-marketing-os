@@ -152,6 +152,7 @@ export async function listMediaGenerationsPage<T>(
   nextCursor: string | null;
   hasMore: boolean;
   totalCount: number;
+  appliedPage: { take: number; skip: number; cursor: string | null };
   appliedFilters: {
     state: MediaGenerationStateFilter | null;
     kind: MediaGenerationKindFilter | null;
@@ -241,6 +242,7 @@ export async function listMediaGenerationsPage<T>(
         nextCursor,
         hasMore,
         totalCount,
+        appliedPage: { take: q.take, skip: q.skip, cursor: q.cursor ?? null },
         appliedFilters: {
           state: q.state ?? null,
           kind: q.kind ?? null,

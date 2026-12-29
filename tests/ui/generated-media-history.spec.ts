@@ -129,6 +129,24 @@ test("Generated Media history UI: 55 jobs load older without extra asset refresh
     await expect(page.getByText("Showing 50 of 55 generations")).toBeVisible();
 
     await page.unroute("**/media-generations?*cursor=*");
+    await page.route(
+      "**/media-generations?*cursor=*",
+      async (route) => {
+        const response = await route.fetch();
+        const json = await response.json();
+        json.appliedPage.cursor = null;
+        await route.fulfill({ response, json });
+      },
+      { times: 1 },
+    );
+    await page.getByRole("button", { name: "Retry older page" }).click();
+    await expect(
+      page.getByText(
+        "Generation history page changed. Retry or refresh generations.",
+      ),
+    ).toBeVisible();
+    await expect(page.getByText("Showing 50 of 55 generations")).toBeVisible();
+    await expect(page.getByText("History item 54")).toHaveCount(0);
     await page.getByRole("button", { name: "Retry older page" }).click();
     await expect(page.getByText("Showing 55 of 55 generations")).toBeVisible();
     await expect(page.getByText("History item 54")).toBeVisible();
