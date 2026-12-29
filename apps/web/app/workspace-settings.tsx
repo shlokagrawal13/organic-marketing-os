@@ -47,6 +47,7 @@ function parseLocalExport(
 export default function WorkspaceSettings({
   base,
   userId,
+  role,
   editable,
   onDirtyChange,
   onBusyChange,
@@ -54,6 +55,7 @@ export default function WorkspaceSettings({
 }: {
   base: string;
   userId: string;
+  role: string;
   editable: boolean;
   onDirtyChange: (dirty: boolean) => void;
   onBusyChange: (busy: boolean) => void;
@@ -690,7 +692,9 @@ export default function WorkspaceSettings({
       </section>
       <LocalizationPanel
         base={base}
-        savedRevision={saved?.settingsRevision ?? 0}
+        userId={userId}
+        role={role}
+        savedRevision={saved?.settingsRevision ?? null}
       />
     </>
   );

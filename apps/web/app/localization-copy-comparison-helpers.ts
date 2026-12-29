@@ -68,6 +68,7 @@ export interface LocalizationCheckProfileGuide {
 export interface ScopedLocalizationCheckResult {
   readOnly: true;
   organizationId: string;
+  settingsRevision?: number;
   workspaceTimezone: string;
   defaultTargetLocale: TargetLocale;
   coverage: LocalizationCheckCoverage;
@@ -77,8 +78,9 @@ export interface ScopedLocalizationCheckResult {
 
 export interface LocalizationDraftContext {
   base: string;
+  userId?: string;
   role: string;
-  savedRevision: number;
+  savedRevision: number | null;
   reloadNonce: number;
   primaryLocale: TargetLocale | "";
   platform: string;
@@ -196,12 +198,22 @@ export function validateScopedLocalizationCheckResponse(
     base: string;
     targetLocale: TargetLocale;
     platform: string;
+    settingsRevision?: number | null;
   },
 ): ScopedLocalizationCheckResult | null {
   if (!isRecord(value)) return null;
   if (value.readOnly !== true) return null;
   if (!isBoundedString(value.organizationId, 128, false)) return null;
   if (expected.base !== `/workspaces/${value.organizationId}`) return null;
+  if (value.settingsRevision !== undefined) {
+    if (!isSafeNonNegativeInt(value.settingsRevision)) return null;
+  }
+  if (
+    typeof expected.settingsRevision === "number" &&
+    value.settingsRevision !== expected.settingsRevision
+  ) {
+    return null;
+  }
   if (!isBoundedString(value.workspaceTimezone, MAX_TIMEZONE_LEN, false))
     return null;
   if (!isTargetLocale(value.defaultTargetLocale)) return null;
@@ -355,8 +367,9 @@ export function buildSingleCheckSnapshotKey(
 ): string {
   return JSON.stringify([
     ctx.base,
+    ctx.userId ?? "",
     ctx.role,
-    ctx.savedRevision,
+    ctx.savedRevision ?? "pending",
     ctx.reloadNonce,
     ctx.primaryLocale,
     ctx.platform,
@@ -372,8 +385,9 @@ export function buildComparisonSnapshotKey(
 ): string {
   return JSON.stringify([
     ctx.base,
+    ctx.userId ?? "",
     ctx.role,
-    ctx.savedRevision,
+    ctx.savedRevision ?? "pending",
     ctx.reloadNonce,
     ctx.primaryLocale,
     ctx.secondaryLocale,

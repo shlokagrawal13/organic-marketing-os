@@ -19,7 +19,105 @@ export const LOCALIZATION_SAFE_ERRORS: ReadonlySet<string> = new Set([
   "Could not evaluate localization readiness.",
   "Invalid localization audit response.",
   "Invalid localization check response.",
+  "Workspace settings changed. Refresh the localization audit before checking or exporting.",
+  "Your session or workspace role changed. Refreshing your workspace access.",
+  "Localization request identity could not be verified.",
 ]);
+
+const OPAQUE_REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
+
+export function createOpaqueLocalizationRequestId(): string {
+  const randomUuid = globalThis.crypto?.randomUUID?.();
+  if (randomUuid && OPAQUE_REQUEST_ID_PATTERN.test(randomUuid)) {
+    return randomUuid;
+  }
+  return `loc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+export type LocalizationHeaderCheckResult =
+  | { ok: true; serverSettingsRevision: number | null }
+  | { ok: false; reason: "identity" | "revision" | "scope" };
+
+export function validateLocalizationResponseHeaders(
+  headers: Headers,
+  expected: {
+    organizationId: string;
+    targetLocale?: string;
+    settingsRevision?: number | null;
+    userId?: string;
+    role?: string;
+    requestId?: string;
+    requireAll?: boolean;
+  },
+): LocalizationHeaderCheckResult {
+  const orgHeader = headers.get("x-localization-organization-id");
+  const localeHeader = headers.get("x-localization-target-locale");
+  const revHeader = headers.get("x-localization-settings-revision");
+  const actorHeader = headers.get("x-localization-actor-id");
+  const roleHeader = headers.get("x-localization-role");
+  const reqIdHeader = headers.get("x-localization-request-id");
+
+  if (expected.requireAll) {
+    if (
+      !orgHeader ||
+      !localeHeader ||
+      revHeader === null ||
+      !actorHeader ||
+      !roleHeader ||
+      !reqIdHeader
+    ) {
+      return { ok: false, reason: "scope" };
+    }
+  }
+
+  if (orgHeader !== null && orgHeader !== expected.organizationId) {
+    return { ok: false, reason: "scope" };
+  }
+  if (
+    expected.targetLocale &&
+    localeHeader !== null &&
+    localeHeader !== expected.targetLocale
+  ) {
+    return { ok: false, reason: "scope" };
+  }
+  if (
+    expected.requestId &&
+    reqIdHeader !== null &&
+    reqIdHeader !== expected.requestId
+  ) {
+    return { ok: false, reason: "scope" };
+  }
+  if (
+    expected.userId &&
+    actorHeader !== null &&
+    actorHeader !== expected.userId
+  ) {
+    return { ok: false, reason: "identity" };
+  }
+  if (expected.role && roleHeader !== null && roleHeader !== expected.role) {
+    return { ok: false, reason: "identity" };
+  }
+
+  let serverSettingsRevision: number | null = null;
+  if (revHeader !== null) {
+    if (!/^\d+$/.test(revHeader.trim())) {
+      return { ok: false, reason: "revision" };
+    }
+    const parsed = Number(revHeader.trim());
+    if (!Number.isSafeInteger(parsed) || parsed < 0) {
+      return { ok: false, reason: "revision" };
+    }
+    serverSettingsRevision = parsed;
+    if (
+      typeof expected.settingsRevision === "number" &&
+      parsed !== expected.settingsRevision
+    ) {
+      return { ok: false, reason: "revision" };
+    }
+  }
+
+  return { ok: true, serverSettingsRevision };
+}
 
 export function isLocalizationAccessLossStatus(
   status: unknown,
@@ -92,12 +190,28 @@ export function isScopedLocalizationReport(
   value: unknown,
   base: string,
   locale: string,
+  expectedRevision?: number | null,
 ): value is LocalizationAuditReport {
   if (
     !isValidLocalizationAuditReport(value) ||
     !matchesLocalizationScope(value, base, locale)
   )
     return false;
+  if (value.settingsRevision !== undefined) {
+    if (
+      typeof value.settingsRevision !== "number" ||
+      !Number.isSafeInteger(value.settingsRevision) ||
+      value.settingsRevision < 0
+    ) {
+      return false;
+    }
+  }
+  if (
+    typeof expectedRevision === "number" &&
+    value.settingsRevision !== expectedRevision
+  ) {
+    return false;
+  }
   const { profileGuide: g, brandContext: b, summary: s, targetLocale } = value;
   return (
     TARGET_LOCALES.includes(targetLocale) &&

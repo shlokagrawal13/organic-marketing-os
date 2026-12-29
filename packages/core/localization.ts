@@ -740,6 +740,7 @@ export interface LocalizationAuditReport {
   organizationId: string;
   organizationName: string;
   workspaceTimezone: string;
+  settingsRevision?: number;
   targetLocale: TargetLocale;
   availableLocales: Array<{
     code: TargetLocale;
@@ -810,6 +811,7 @@ export function buildLocalizationAuditReport(input: {
   organizationId: string;
   organizationName: string;
   workspaceTimezone: string;
+  settingsRevision?: number;
   brandProfile: Record<string, unknown> | null;
   creativeDna: Record<string, unknown> | null;
   contents: LocalizationContentInput[];
@@ -900,6 +902,9 @@ export function buildLocalizationAuditReport(input: {
     organizationId: input.organizationId,
     organizationName: input.organizationName,
     workspaceTimezone: input.workspaceTimezone,
+    ...(typeof input.settingsRevision === "number"
+      ? { settingsRevision: input.settingsRevision }
+      : {}),
     targetLocale,
     availableLocales: TARGET_LOCALES.map((code) => ({
       code,

@@ -33,6 +33,37 @@ export interface LocalizationScanLimits {
 
 const DEFAULT_CONTENT_SCAN_LIMIT = 1000;
 const DEFAULT_RESEARCH_SCAN_LIMIT = 100;
+const OPAQUE_REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
+
+function extractOpaqueRequestId(req: AuthedRequest): string | null {
+  const raw = req.headers?.["x-localization-request-id"];
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  return OPAQUE_REQUEST_ID_PATTERN.test(trimmed) ? trimmed : null;
+}
+
+function setLocalizationScopeHeaders(
+  res: Response,
+  req: AuthedRequest,
+  scope: {
+    organizationId: string;
+    targetLocale: string;
+    settingsRevision: number;
+  },
+) {
+  res.setHeader("X-Localization-Organization-Id", scope.organizationId);
+  res.setHeader("X-Localization-Target-Locale", scope.targetLocale);
+  res.setHeader(
+    "X-Localization-Settings-Revision",
+    String(scope.settingsRevision),
+  );
+  res.setHeader("X-Localization-Actor-Id", req.userId);
+  res.setHeader("X-Localization-Role", req.role);
+  const opaqueRequestId = extractOpaqueRequestId(req);
+  if (opaqueRequestId) {
+    res.setHeader("X-Localization-Request-Id", opaqueRequestId);
+  }
+}
 
 @Injectable()
 export class LocalizationService {
@@ -67,7 +98,12 @@ export class LocalizationService {
     ] = await Promise.all([
       this.db.organization.findUnique({
         where: { id: organizationId },
-        select: { id: true, name: true, timezone: true },
+        select: {
+          id: true,
+          name: true,
+          timezone: true,
+          settingsRevision: true,
+        },
       }),
       this.db.brandBrain.findUnique({
         where: { organizationId },
@@ -179,6 +215,7 @@ export class LocalizationService {
       organizationId: ctx.org.id,
       organizationName: ctx.org.name,
       workspaceTimezone: ctx.org.timezone,
+      settingsRevision: ctx.org.settingsRevision,
       brandProfile: ctx.brandProfile,
       creativeDna: ctx.creativeDna,
       contents: ctx.contents,
@@ -229,7 +266,7 @@ export class LocalizationService {
     const [org, relevantRows, totalRelevantSeasonal] = await Promise.all([
       this.db.organization.findUnique({
         where: { id: organizationId },
-        select: { id: true, timezone: true },
+        select: { id: true, timezone: true, settingsRevision: true },
       }),
       this.db.researchRecord.findMany({
         where: relevantSeasonalWhere as any,
@@ -269,6 +306,7 @@ export class LocalizationService {
     return {
       readOnly: true,
       organizationId: org.id,
+      settingsRevision: org.settingsRevision,
       workspaceTimezone: org.timezone,
       defaultTargetLocale: inferDefaultTargetLocale(org.timezone),
       coverage: {
@@ -310,6 +348,7 @@ export class LocalizationService {
       organizationId: ctx.org.id,
       organizationName: ctx.org.name,
       workspaceTimezone: ctx.org.timezone,
+      settingsRevision: ctx.org.settingsRevision,
       brandProfile: ctx.brandProfile,
       creativeDna: ctx.creativeDna,
       contents: ctx.contents,
@@ -348,6 +387,9 @@ export class LocalizationService {
           ? "text/csv; charset=utf-8"
           : "application/json; charset=utf-8",
       body,
+      organizationId: report.organizationId,
+      targetLocale: report.targetLocale,
+      settingsRevision: report.settingsRevision ?? ctx.org.settingsRevision,
     };
   }
 }
@@ -359,14 +401,34 @@ export class LocalizationController {
   constructor(private service: LocalizationService) {}
 
   @Get("audit")
-  audit(@Req() req: AuthedRequest, @Query() query: unknown) {
-    return this.service.getAudit(req.organizationId, query);
+  async audit(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.service.getAudit(req.organizationId, query);
+    setLocalizationScopeHeaders(res, req, {
+      organizationId: result.organizationId,
+      targetLocale: result.targetLocale,
+      settingsRevision: result.settingsRevision ?? 0,
+    });
+    return result;
   }
 
   @Post("check")
   @HttpCode(200)
-  check(@Req() req: AuthedRequest, @Body() body: unknown) {
-    return this.service.checkDraft(req.organizationId, body);
+  async check(
+    @Req() req: AuthedRequest,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.service.checkDraft(req.organizationId, body);
+    setLocalizationScopeHeaders(res, req, {
+      organizationId: result.organizationId,
+      targetLocale: result.evaluation.targetLocale,
+      settingsRevision: result.settingsRevision,
+    });
+    return result;
   }
 
   @Get("export")
@@ -380,6 +442,11 @@ export class LocalizationController {
       req.userId,
       query,
     );
+    setLocalizationScopeHeaders(res, req, {
+      organizationId: result.organizationId,
+      targetLocale: result.targetLocale,
+      settingsRevision: result.settingsRevision,
+    });
     res.setHeader(
       "Content-Disposition",
       `attachment; filename="${result.filename}"`,

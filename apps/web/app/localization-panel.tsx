@@ -9,15 +9,17 @@ import {
   useState,
 } from "react";
 import { Download, Globe2, RefreshCw } from "lucide-react";
-import { api, download } from "./api-client";
+import { download } from "./api-client";
 import { accessDenied } from "./protected-snapshot";
 import {
+  createOpaqueLocalizationRequestId,
   formatLocalizationError,
   getLocalizationAccessLossMessage,
   isCsvContentType,
   isLocalizationAccessLossStatus,
   isScopedLocalizationReport,
   isValidLocalizationExportJson,
+  validateLocalizationResponseHeaders,
   type LocalizationAccessLossStatus,
 } from "./localization-panel-helpers";
 import {
@@ -45,14 +47,41 @@ import type {
 } from "../../../packages/core/localization";
 
 const PAGE_TAKE = 10;
+const REVISION_CHANGED_MESSAGE =
+  "Workspace settings changed. Refresh the localization audit before checking or exporting.";
+const IDENTITY_CHANGED_MESSAGE =
+  "Your session or workspace role changed. Refreshing your workspace access.";
+
+async function localizationFetch(
+  path: string,
+  method: "GET" | "POST",
+  body: unknown | undefined,
+  signal: AbortSignal,
+): Promise<{ res: Response; requestId: string }> {
+  const requestId = createOpaqueLocalizationRequestId();
+  const res = await fetch(`/api${path}`, {
+    method,
+    credentials: "include",
+    signal,
+    headers: {
+      "X-Requested-With": "MarketingOS",
+      "X-Localization-Request-Id": requestId,
+      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  return { res, requestId };
+}
 
 export default function LocalizationPanel({
   base,
   savedRevision,
+  userId = "",
   role = "",
 }: {
   base: string;
-  savedRevision: number;
+  savedRevision: number | null;
+  userId?: string;
   role?: string;
 }) {
   const headingId = useId();
@@ -71,10 +100,17 @@ export default function LocalizationPanel({
 
   const [report, setReport] = useState<LocalizationAuditReport | null>(null);
   const [reportScopeKey, setReportScopeKey] = useState<string | null>(null);
+  const [reportSettingsRevision, setReportSettingsRevision] = useState<
+    number | null
+  >(null);
   const [loading, setLoading] = useState(false);
   const [denied, setDenied] = useState(false);
   const [deniedStatus, setDeniedStatus] =
     useState<LocalizationAccessLossStatus | null>(null);
+  const [identityLost, setIdentityLost] = useState(false);
+  const [renderedIdentityKey, setRenderedIdentityKey] = useState(
+    `${base}|${userId}|${role}`,
+  );
   const [error, setError] = useState("");
   const [exportError, setExportError] = useState("");
   const [exportNotice, setExportNotice] = useState("");
@@ -120,10 +156,16 @@ export default function LocalizationPanel({
   const mountedRef = useRef(true);
   const deniedRef = useRef(denied);
   deniedRef.current = denied;
+  const identityLostRef = useRef(identityLost);
+  identityLostRef.current = identityLost;
   const activeBaseRef = useRef(base);
   activeBaseRef.current = base;
-  const prevBaseRef = useRef(base);
-  const prevRoleRef = useRef(role);
+  const activeUserIdRef = useRef(userId);
+  activeUserIdRef.current = userId;
+  const activeRoleRef = useRef(role);
+  activeRoleRef.current = role;
+  const currentIdentityKey = `${base}|${userId}|${role}`;
+  const prevIdentityRef = useRef(currentIdentityKey);
   const abortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
   const exportAbortRef = useRef<AbortController | null>(null);
@@ -142,15 +184,50 @@ export default function LocalizationPanel({
     secondary: false,
   });
 
-  const activeScopeKey = `${base}|${role}|${targetLocale}|${skip}|${savedRevision}|${reloadNonce}`;
+  const [revTrack, setRevTrack] = useState<{
+    identity: string;
+    lastSavedRev: number | null;
+    epoch: number;
+  }>(() => ({
+    identity: currentIdentityKey,
+    lastSavedRev: savedRevision,
+    epoch: 0,
+  }));
+  let savedRevEpoch = revTrack.epoch;
+  if (revTrack.identity !== currentIdentityKey) {
+    savedRevEpoch = revTrack.epoch + 1;
+    setRevTrack({
+      identity: currentIdentityKey,
+      lastSavedRev: savedRevision,
+      epoch: savedRevEpoch,
+    });
+  } else if (
+    savedRevision !== null &&
+    revTrack.lastSavedRev !== savedRevision
+  ) {
+    const mismatchWithReport =
+      reportSettingsRevision !== null &&
+      reportSettingsRevision !== savedRevision;
+    const realChange = revTrack.lastSavedRev !== null;
+    savedRevEpoch =
+      realChange || mismatchWithReport ? revTrack.epoch + 1 : revTrack.epoch;
+    setRevTrack({
+      identity: currentIdentityKey,
+      lastSavedRev: savedRevision,
+      epoch: savedRevEpoch,
+    });
+  }
+
+  const activeScopeKey = `${base}|${userId}|${role}|${targetLocale}|${skip}|${savedRevEpoch}|${reloadNonce}`;
   const latestScopeRef = useRef(activeScopeKey);
   latestScopeRef.current = activeScopeKey;
 
   const previewTargetLocale = report?.targetLocale ?? targetLocale;
   const singleContext = {
     base,
+    userId,
     role,
-    savedRevision,
+    savedRevision: reportSettingsRevision ?? savedRevision,
     reloadNonce,
     primaryLocale: previewTargetLocale,
     platform: draftPlatform,
@@ -203,10 +280,38 @@ export default function LocalizationPanel({
     }
   }, [abortComparisonRequests]);
 
+  const clearProtectedState = useCallback(() => {
+    setReport(null);
+    setReportScopeKey(null);
+    setReportSettingsRevision(null);
+    setLoading(false);
+    setExporting(false);
+    setChecking(false);
+    setError("");
+    setExportError("");
+    setExportNotice("");
+    setPreviewEval(null);
+    setPreviewResult(null);
+    setPreviewResultKey(null);
+    setCheckError("");
+    setComparison(null);
+    setCompareEnabled(false);
+    setSecondLocale("");
+    setDifferencesOnly(false);
+    setDraftTitle("");
+    setDraftHook("");
+    setDraftBody("");
+    setDraftCta("");
+    setDraftPlatform(DEFAULT_LOCALIZATION_PLATFORM);
+    setTargetLocale("");
+    setSkip(0);
+  }, []);
+
   const enterAccessLost = useCallback(
     (status: LocalizationAccessLossStatus, reqBase: string) => {
       if (!mountedRef.current || reqBase !== activeBaseRef.current) return;
       deniedRef.current = true;
+      identityLostRef.current = false;
       seqRef.current += 1;
       exportSeqRef.current += 1;
       checkSeqRef.current += 1;
@@ -229,34 +334,74 @@ export default function LocalizationPanel({
         pendingFocusRef.current = "denied";
       }
 
+      setIdentityLost(false);
       setDenied(true);
       setDeniedStatus(status);
-      setReport(null);
-      setReportScopeKey(null);
-      setLoading(false);
-      setExporting(false);
-      setChecking(false);
-      setError("");
-      setExportError("");
-      setExportNotice("");
-      setPreviewEval(null);
-      setPreviewResult(null);
-      setPreviewResultKey(null);
-      setCheckError("");
-      setComparison(null);
-      setCompareEnabled(false);
-      setSecondLocale("");
-      setDifferencesOnly(false);
-      setDraftTitle("");
-      setDraftHook("");
-      setDraftBody("");
-      setDraftCta("");
-      setDraftPlatform(DEFAULT_LOCALIZATION_PLATFORM);
-      setTargetLocale("");
-      setSkip(0);
+      clearProtectedState();
     },
-    [abortComparisonRequests],
+    [abortComparisonRequests, clearProtectedState],
   );
+
+  const enterIdentityLost = useCallback(
+    (reqBase: string) => {
+      if (!mountedRef.current || reqBase !== activeBaseRef.current) return;
+      identityLostRef.current = true;
+      deniedRef.current = false;
+      seqRef.current += 1;
+      exportSeqRef.current += 1;
+      checkSeqRef.current += 1;
+      abortRef.current?.abort();
+      abortRef.current = null;
+      exportAbortRef.current?.abort();
+      exportAbortRef.current = null;
+      checkAbortRef.current?.abort();
+      checkAbortRef.current = null;
+      abortComparisonRequests();
+      exportLockRef.current = false;
+      checkLockRef.current = false;
+
+      const active = document.activeElement;
+      if (
+        !active ||
+        active === document.body ||
+        panelRef.current?.contains(active)
+      ) {
+        pendingFocusRef.current = "denied";
+      }
+
+      setDenied(false);
+      setDeniedStatus(null);
+      setIdentityLost(true);
+      clearProtectedState();
+    },
+    [abortComparisonRequests, clearProtectedState],
+  );
+
+  // Clear prior private state BEFORE first paint when workspace, user, or role changes.
+  useLayoutEffect(() => {
+    if (prevIdentityRef.current !== currentIdentityKey) {
+      prevIdentityRef.current = currentIdentityKey;
+      seqRef.current += 1;
+      exportSeqRef.current += 1;
+      checkSeqRef.current += 1;
+      exportLockRef.current = false;
+      checkLockRef.current = false;
+      abortRef.current?.abort();
+      abortRef.current = null;
+      exportAbortRef.current?.abort();
+      exportAbortRef.current = null;
+      checkAbortRef.current?.abort();
+      checkAbortRef.current = null;
+      abortComparisonRequests();
+      deniedRef.current = false;
+      identityLostRef.current = false;
+      setDenied(false);
+      setDeniedStatus(null);
+      setIdentityLost(false);
+      clearProtectedState();
+      setRenderedIdentityKey(currentIdentityKey);
+    }
+  }, [currentIdentityKey, abortComparisonRequests, clearProtectedState]);
 
   useLayoutEffect(() => {
     mountedRef.current = true;
@@ -275,51 +420,8 @@ export default function LocalizationPanel({
   }, [abortComparisonRequests]);
 
   useEffect(() => {
-    const baseChanged = prevBaseRef.current !== base;
-    const roleChanged = prevRoleRef.current !== role;
-    // Resetting pagination and locale on denial must not reload the same tenant.
-    if (!baseChanged && !roleChanged && deniedRef.current) return;
-    if (baseChanged || roleChanged) {
-      prevBaseRef.current = base;
-      prevRoleRef.current = role;
-      deniedRef.current = false;
-      setDenied(false);
-      setDeniedStatus(null);
-      setDraftTitle("");
-      setDraftHook("");
-      setDraftBody("");
-      setDraftCta("");
-      setDraftPlatform(DEFAULT_LOCALIZATION_PLATFORM);
-      setCompareEnabled(false);
-      setSecondLocale("");
-      setDifferencesOnly(false);
-      setComparison(null);
-      setPreviewResult(null);
-      setPreviewResultKey(null);
-      abortComparisonRequests();
-      if (targetLocale !== "" || skip !== 0) {
-        seqRef.current += 1;
-        exportSeqRef.current += 1;
-        checkSeqRef.current += 1;
-        exportLockRef.current = false;
-        checkLockRef.current = false;
-        abortRef.current?.abort();
-        exportAbortRef.current?.abort();
-        checkAbortRef.current?.abort();
-        setReport(null);
-        setReportScopeKey(null);
-        setError("");
-        setExportError("");
-        setExportNotice("");
-        setPreviewEval(null);
-        setCheckError("");
-        setExporting(false);
-        setChecking(false);
-        setTargetLocale("");
-        setSkip(0);
-        return;
-      }
-    }
+    // Resetting pagination and locale on denial/identity loss must not reload the same scope.
+    if (deniedRef.current || identityLostRef.current) return;
 
     exportSeqRef.current += 1;
     exportAbortRef.current?.abort();
@@ -338,13 +440,19 @@ export default function LocalizationPanel({
     abortRef.current = controller;
     const seq = ++seqRef.current;
     const reqBase = base;
+    const reqOrgId = base.replace(/^\/workspaces\//, "");
+    const reqUserId = userId;
+    const reqRole = role;
     const scopeAtStart = activeScopeKey;
 
     deniedRef.current = false;
+    identityLostRef.current = false;
     setReport(null);
     setReportScopeKey(null);
+    setReportSettingsRevision(null);
     setDenied(false);
     setDeniedStatus(null);
+    setIdentityLost(false);
     setError("");
     setExportError("");
     setExportNotice("");
@@ -360,26 +468,74 @@ export default function LocalizationPanel({
     params.set("take", String(PAGE_TAKE));
     if (targetLocale) params.set("targetLocale", targetLocale);
 
-    void api(
+    void localizationFetch(
       `${reqBase}/localization/audit?${params.toString()}`,
       "GET",
       undefined,
       controller.signal,
     )
-      .then((data: unknown) => {
+      .then(async ({ res, requestId }) => {
         if (
           !mountedRef.current ||
           deniedRef.current ||
+          identityLostRef.current ||
           controller.signal.aborted ||
           seq !== seqRef.current ||
           reqBase !== activeBaseRef.current ||
+          reqUserId !== activeUserIdRef.current ||
+          reqRole !== activeRoleRef.current ||
           scopeAtStart !== latestScopeRef.current
         )
           return;
-        if (!isScopedLocalizationReport(data, reqBase, targetLocale)) {
+        if (isLocalizationAccessLossStatus(res.status)) {
+          enterAccessLost(res.status, reqBase);
+          return;
+        }
+        const data: unknown = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const msg =
+            data &&
+            typeof data === "object" &&
+            typeof (data as { error?: { message?: unknown } }).error
+              ?.message === "string"
+              ? (data as { error: { message: string } }).error.message
+              : "";
+          const err = new Error(msg) as Error & { status?: number };
+          err.status = res.status;
+          throw err;
+        }
+        const headerCheck = validateLocalizationResponseHeaders(res.headers, {
+          organizationId: reqOrgId,
+          targetLocale: targetLocale || undefined,
+          userId: reqUserId || undefined,
+          role: reqRole || undefined,
+          requestId,
+          requireAll: false,
+        });
+        if (!headerCheck.ok) {
+          if (headerCheck.reason === "identity") {
+            enterIdentityLost(reqBase);
+            return;
+          }
           throw new Error("Invalid localization audit response.");
         }
+        if (
+          !isScopedLocalizationReport(
+            data,
+            reqBase,
+            targetLocale,
+            headerCheck.serverSettingsRevision,
+          )
+        ) {
+          throw new Error("Invalid localization audit response.");
+        }
+        const resolvedRev =
+          headerCheck.serverSettingsRevision ??
+          (typeof data.settingsRevision === "number"
+            ? data.settingsRevision
+            : null);
         setReport(data);
+        setReportSettingsRevision(resolvedRev);
         setReportScopeKey(scopeAtStart);
         setLoading(false);
       })
@@ -388,7 +544,9 @@ export default function LocalizationPanel({
           !mountedRef.current ||
           controller.signal.aborted ||
           seq !== seqRef.current ||
-          reqBase !== activeBaseRef.current
+          reqBase !== activeBaseRef.current ||
+          reqUserId !== activeUserIdRef.current ||
+          reqRole !== activeRoleRef.current
         )
           return;
         if (err instanceof DOMException && err.name === "AbortError") return;
@@ -399,6 +557,7 @@ export default function LocalizationPanel({
         }
         setReport(null);
         setReportScopeKey(null);
+        setReportSettingsRevision(null);
         setError(
           formatLocalizationError(err, "Could not load localization audit."),
         );
@@ -411,12 +570,14 @@ export default function LocalizationPanel({
   }, [
     activeScopeKey,
     base,
+    userId,
     role,
     targetLocale,
     skip,
-    savedRevision,
+    savedRevEpoch,
     reloadNonce,
     enterAccessLost,
+    enterIdentityLost,
     abortComparisonRequests,
   ]);
 
@@ -424,7 +585,7 @@ export default function LocalizationPanel({
     const target = pendingFocusRef.current;
     if (!target) return;
     if (target === "denied") {
-      if (!denied) return;
+      if (!denied && !identityLost) return;
       pendingFocusRef.current = null;
       headingRef.current?.focus();
       return;
@@ -470,10 +631,11 @@ export default function LocalizationPanel({
         headingRef.current?.focus();
       }
     }
-  }, [denied, loading, report, error, comparison]);
+  }, [denied, identityLost, loading, report, error, comparison]);
 
   const canExport =
     !denied &&
+    !identityLost &&
     !loading &&
     !error &&
     !exporting &&
@@ -482,7 +644,13 @@ export default function LocalizationPanel({
 
   const handleExport = useCallback(
     async (format: "csv" | "json") => {
-      if (!canExport || !report || exportLockRef.current || deniedRef.current) {
+      if (
+        !canExport ||
+        !report ||
+        exportLockRef.current ||
+        deniedRef.current ||
+        identityLostRef.current
+      ) {
         return;
       }
       exportLockRef.current = true;
@@ -491,8 +659,12 @@ export default function LocalizationPanel({
       exportAbortRef.current = controller;
       const seq = ++exportSeqRef.current;
       const reqBase = base;
+      const reqOrgId = base.replace(/^\/workspaces\//, "");
+      const reqUserId = userId;
+      const reqRole = role;
       const scopeSnapshot = activeScopeKey;
       const targetLocaleSnapshot = report.targetLocale;
+      const expectedRev = reportSettingsRevision;
       setExporting(true);
       setExportError("");
       setExportNotice("");
@@ -502,29 +674,29 @@ export default function LocalizationPanel({
         params.set("take", "100");
         params.set("targetLocale", targetLocaleSnapshot);
 
+        const { res, requestId } = await localizationFetch(
+          `${reqBase}/localization/export?${params.toString()}`,
+          "GET",
+          undefined,
+          controller.signal,
+        );
+        if (
+          !mountedRef.current ||
+          deniedRef.current ||
+          identityLostRef.current ||
+          controller.signal.aborted ||
+          seq !== exportSeqRef.current ||
+          reqBase !== activeBaseRef.current ||
+          reqUserId !== activeUserIdRef.current ||
+          reqRole !== activeRoleRef.current ||
+          scopeSnapshot !== latestScopeRef.current
+        )
+          return;
+        if (isLocalizationAccessLossStatus(res.status)) {
+          enterAccessLost(res.status, reqBase);
+          return;
+        }
         if (format === "csv") {
-          const res = await fetch(
-            `/api${reqBase}/localization/export?${params.toString()}`,
-            {
-              method: "GET",
-              credentials: "include",
-              headers: { "X-Requested-With": "MarketingOS" },
-              signal: controller.signal,
-            },
-          );
-          if (
-            !mountedRef.current ||
-            deniedRef.current ||
-            controller.signal.aborted ||
-            seq !== exportSeqRef.current ||
-            reqBase !== activeBaseRef.current ||
-            scopeSnapshot !== latestScopeRef.current
-          )
-            return;
-          if (isLocalizationAccessLossStatus(res.status)) {
-            enterAccessLost(res.status, reqBase);
-            return;
-          }
           if (!res.ok) {
             const payload = await res.json().catch(() => ({}));
             const rawMsg =
@@ -541,13 +713,35 @@ export default function LocalizationPanel({
           if (!isCsvContentType(res.headers.get("content-type"))) {
             throw new Error("Localization CSV export failed.");
           }
+          const headerCheck = validateLocalizationResponseHeaders(res.headers, {
+            organizationId: reqOrgId,
+            targetLocale: targetLocaleSnapshot,
+            settingsRevision: expectedRev,
+            userId: reqUserId || undefined,
+            role: reqRole || undefined,
+            requestId,
+            requireAll: true,
+          });
+          if (!headerCheck.ok) {
+            if (headerCheck.reason === "identity") {
+              enterIdentityLost(reqBase);
+              return;
+            }
+            if (headerCheck.reason === "revision") {
+              throw new Error(REVISION_CHANGED_MESSAGE);
+            }
+            throw new Error("Localization CSV export failed.");
+          }
           const rawBytes = await res.arrayBuffer();
           if (
             !mountedRef.current ||
             deniedRef.current ||
+            identityLostRef.current ||
             controller.signal.aborted ||
             seq !== exportSeqRef.current ||
             reqBase !== activeBaseRef.current ||
+            reqUserId !== activeUserIdRef.current ||
+            reqRole !== activeRoleRef.current ||
             scopeSnapshot !== latestScopeRef.current
           )
             return;
@@ -561,25 +755,65 @@ export default function LocalizationPanel({
           a.click();
           URL.revokeObjectURL(url);
         } else {
-          const payload = await api(
-            `${reqBase}/localization/export?${params.toString()}`,
-            "GET",
-            undefined,
-            controller.signal,
-          );
+          const payload: unknown = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            const rawMsg =
+              payload &&
+              typeof payload === "object" &&
+              typeof (payload as { error?: { message?: unknown } }).error
+                ?.message === "string"
+                ? (payload as { error: { message: string } }).error.message
+                : "";
+            const err = new Error(rawMsg) as Error & { status?: number };
+            err.status = res.status;
+            throw err;
+          }
           if (
             !mountedRef.current ||
             deniedRef.current ||
+            identityLostRef.current ||
             controller.signal.aborted ||
             seq !== exportSeqRef.current ||
             reqBase !== activeBaseRef.current ||
+            reqUserId !== activeUserIdRef.current ||
+            reqRole !== activeRoleRef.current ||
             scopeSnapshot !== latestScopeRef.current
           )
             return;
+          const headerCheck = validateLocalizationResponseHeaders(res.headers, {
+            organizationId: reqOrgId,
+            targetLocale: targetLocaleSnapshot,
+            settingsRevision: expectedRev,
+            userId: reqUserId || undefined,
+            role: reqRole || undefined,
+            requestId,
+            requireAll: false,
+          });
+          if (!headerCheck.ok) {
+            if (headerCheck.reason === "identity") {
+              enterIdentityLost(reqBase);
+              return;
+            }
+            if (headerCheck.reason === "revision") {
+              throw new Error(REVISION_CHANGED_MESSAGE);
+            }
+            throw new Error("Localization JSON export failed.");
+          }
           if (
             !isValidLocalizationExportJson(payload) ||
-            !isScopedLocalizationReport(payload, reqBase, targetLocaleSnapshot)
+            !isScopedLocalizationReport(
+              payload,
+              reqBase,
+              targetLocaleSnapshot,
+              expectedRev,
+            )
           ) {
+            if (
+              typeof expectedRev === "number" &&
+              isScopedLocalizationReport(payload, reqBase, targetLocaleSnapshot)
+            ) {
+              throw new Error(REVISION_CHANGED_MESSAGE);
+            }
             throw new Error("Localization JSON export failed.");
           }
           download(
@@ -590,9 +824,12 @@ export default function LocalizationPanel({
         if (
           !mountedRef.current ||
           deniedRef.current ||
+          identityLostRef.current ||
           controller.signal.aborted ||
           seq !== exportSeqRef.current ||
           reqBase !== activeBaseRef.current ||
+          reqUserId !== activeUserIdRef.current ||
+          reqRole !== activeRoleRef.current ||
           scopeSnapshot !== latestScopeRef.current
         )
           return;
@@ -605,6 +842,8 @@ export default function LocalizationPanel({
           controller.signal.aborted ||
           seq !== exportSeqRef.current ||
           reqBase !== activeBaseRef.current ||
+          reqUserId !== activeUserIdRef.current ||
+          reqRole !== activeRoleRef.current ||
           scopeSnapshot !== latestScopeRef.current
         )
           return;
@@ -632,7 +871,17 @@ export default function LocalizationPanel({
         }
       }
     },
-    [canExport, report, activeScopeKey, base, enterAccessLost],
+    [
+      canExport,
+      report,
+      reportSettingsRevision,
+      activeScopeKey,
+      base,
+      userId,
+      role,
+      enterAccessLost,
+      enterIdentityLost,
+    ],
   );
 
   const runPreviewCheck = useCallback(
@@ -642,6 +891,7 @@ export default function LocalizationPanel({
         !report ||
         !draftTitle.trim() ||
         deniedRef.current ||
+        identityLostRef.current ||
         checkLockRef.current
       )
         return;
@@ -651,17 +901,21 @@ export default function LocalizationPanel({
       checkAbortRef.current = controller;
       const seq = ++checkSeqRef.current;
       const reqBase = base;
+      const reqOrgId = base.replace(/^\/workspaces\//, "");
+      const reqUserId = userId;
+      const reqRole = role;
       const scopeSnapshot = activeScopeKey;
       const draftSnapshot = draftContextKey;
       const platformSnapshot = draftPlatform;
       const targetLocaleSnapshot = report.targetLocale;
+      const expectedRev = reportSettingsRevision;
       setChecking(true);
       setPreviewEval(null);
       setPreviewResult(null);
       setPreviewResultKey(null);
       setCheckError("");
       try {
-        const res = await api(
+        const { res: httpRes, requestId } = await localizationFetch(
           `${reqBase}/localization/check`,
           "POST",
           {
@@ -677,19 +931,72 @@ export default function LocalizationPanel({
         if (
           !mountedRef.current ||
           deniedRef.current ||
+          identityLostRef.current ||
           controller.signal.aborted ||
           seq !== checkSeqRef.current ||
           reqBase !== activeBaseRef.current ||
+          reqUserId !== activeUserIdRef.current ||
+          reqRole !== activeRoleRef.current ||
           scopeSnapshot !== latestScopeRef.current ||
           draftSnapshot !== latestDraftContextRef.current
         )
           return;
+        if (isLocalizationAccessLossStatus(httpRes.status)) {
+          enterAccessLost(httpRes.status, reqBase);
+          return;
+        }
+        const res: unknown = await httpRes.json().catch(() => ({}));
+        if (!httpRes.ok) {
+          const msg =
+            res &&
+            typeof res === "object" &&
+            typeof (res as { error?: { message?: unknown } }).error?.message ===
+              "string"
+              ? (res as { error: { message: string } }).error.message
+              : "";
+          const err = new Error(msg) as Error & { status?: number };
+          err.status = httpRes.status;
+          throw err;
+        }
+        const headerCheck = validateLocalizationResponseHeaders(
+          httpRes.headers,
+          {
+            organizationId: reqOrgId,
+            targetLocale: targetLocaleSnapshot,
+            settingsRevision: expectedRev,
+            userId: reqUserId || undefined,
+            role: reqRole || undefined,
+            requestId,
+            requireAll: false,
+          },
+        );
+        if (!headerCheck.ok) {
+          if (headerCheck.reason === "identity") {
+            enterIdentityLost(reqBase);
+            return;
+          }
+          if (headerCheck.reason === "revision") {
+            throw new Error(REVISION_CHANGED_MESSAGE);
+          }
+          throw new Error("Invalid localization check response.");
+        }
         const validated = validateScopedLocalizationCheckResponse(res, {
           base: reqBase,
           targetLocale: targetLocaleSnapshot,
           platform: platformSnapshot,
+          settingsRevision: expectedRev,
         });
         if (!validated) {
+          if (
+            typeof expectedRev === "number" &&
+            validateScopedLocalizationCheckResponse(res, {
+              base: reqBase,
+              targetLocale: targetLocaleSnapshot,
+              platform: platformSnapshot,
+            })
+          ) {
+            throw new Error(REVISION_CHANGED_MESSAGE);
+          }
           throw new Error("Invalid localization check response.");
         }
         setPreviewEval(validated.evaluation);
@@ -701,6 +1008,8 @@ export default function LocalizationPanel({
           controller.signal.aborted ||
           seq !== checkSeqRef.current ||
           reqBase !== activeBaseRef.current ||
+          reqUserId !== activeUserIdRef.current ||
+          reqRole !== activeRoleRef.current ||
           scopeSnapshot !== latestScopeRef.current ||
           draftSnapshot !== latestDraftContextRef.current
         )
@@ -731,6 +1040,8 @@ export default function LocalizationPanel({
           mountedRef.current &&
           seq === checkSeqRef.current &&
           reqBase === activeBaseRef.current &&
+          reqUserId === activeUserIdRef.current &&
+          reqRole === activeRoleRef.current &&
           scopeSnapshot === latestScopeRef.current &&
           draftSnapshot === latestDraftContextRef.current
         ) {
@@ -740,15 +1051,19 @@ export default function LocalizationPanel({
     },
     [
       report,
+      reportSettingsRevision,
       activeScopeKey,
       draftContextKey,
       base,
+      userId,
+      role,
       draftPlatform,
       draftTitle,
       draftHook,
       draftBody,
       draftCta,
       enterAccessLost,
+      enterIdentityLost,
     ],
   );
 
@@ -759,6 +1074,9 @@ export default function LocalizationPanel({
       snapshot: {
         gen: number;
         reqBase: string;
+        reqUserId: string;
+        reqRole: string;
+        expectedSettingsRevision: number | null;
         scopeSnapshot: string;
         cmpKey: string;
         platform: string;
@@ -768,13 +1086,19 @@ export default function LocalizationPanel({
         cta: string;
       },
     ) => {
-      if (compareLockRefs.current[side] || deniedRef.current) return;
+      if (
+        compareLockRefs.current[side] ||
+        deniedRef.current ||
+        identityLostRef.current
+      )
+        return;
       compareLockRefs.current[side] = true;
       compareAbortRefs.current[side]?.abort();
       const controller = new AbortController();
       compareAbortRefs.current[side] = controller;
+      const reqOrgId = snapshot.reqBase.replace(/^\/workspaces\//, "");
       try {
-        const res = await api(
+        const { res: httpRes, requestId } = await localizationFetch(
           `${snapshot.reqBase}/localization/check`,
           "POST",
           {
@@ -790,19 +1114,72 @@ export default function LocalizationPanel({
         if (
           !mountedRef.current ||
           deniedRef.current ||
+          identityLostRef.current ||
           controller.signal.aborted ||
           snapshot.gen !== compareGenRef.current ||
           snapshot.reqBase !== activeBaseRef.current ||
+          snapshot.reqUserId !== activeUserIdRef.current ||
+          snapshot.reqRole !== activeRoleRef.current ||
           snapshot.scopeSnapshot !== latestScopeRef.current ||
           snapshot.cmpKey !== latestComparisonKeyRef.current
         )
           return;
+        if (isLocalizationAccessLossStatus(httpRes.status)) {
+          enterAccessLost(httpRes.status, snapshot.reqBase);
+          return;
+        }
+        const res: unknown = await httpRes.json().catch(() => ({}));
+        if (!httpRes.ok) {
+          const msg =
+            res &&
+            typeof res === "object" &&
+            typeof (res as { error?: { message?: unknown } }).error?.message ===
+              "string"
+              ? (res as { error: { message: string } }).error.message
+              : "";
+          const err = new Error(msg) as Error & { status?: number };
+          err.status = httpRes.status;
+          throw err;
+        }
+        const headerCheck = validateLocalizationResponseHeaders(
+          httpRes.headers,
+          {
+            organizationId: reqOrgId,
+            targetLocale: locale,
+            settingsRevision: snapshot.expectedSettingsRevision,
+            userId: snapshot.reqUserId || undefined,
+            role: snapshot.reqRole || undefined,
+            requestId,
+            requireAll: false,
+          },
+        );
+        if (!headerCheck.ok) {
+          if (headerCheck.reason === "identity") {
+            enterIdentityLost(snapshot.reqBase);
+            return;
+          }
+          if (headerCheck.reason === "revision") {
+            throw new Error(REVISION_CHANGED_MESSAGE);
+          }
+          throw new Error("Invalid localization check response.");
+        }
         const validated = validateScopedLocalizationCheckResponse(res, {
           base: snapshot.reqBase,
           targetLocale: locale,
           platform: snapshot.platform,
+          settingsRevision: snapshot.expectedSettingsRevision,
         });
         if (!validated) {
+          if (
+            typeof snapshot.expectedSettingsRevision === "number" &&
+            validateScopedLocalizationCheckResponse(res, {
+              base: snapshot.reqBase,
+              targetLocale: locale,
+              platform: snapshot.platform,
+            })
+          ) {
+            throw new Error(REVISION_CHANGED_MESSAGE);
+          }
           throw new Error("Invalid localization check response.");
         }
         setComparison((prev) => {
@@ -824,6 +1201,8 @@ export default function LocalizationPanel({
           controller.signal.aborted ||
           snapshot.gen !== compareGenRef.current ||
           snapshot.reqBase !== activeBaseRef.current ||
+          snapshot.reqUserId !== activeUserIdRef.current ||
+          snapshot.reqRole !== activeRoleRef.current ||
           snapshot.scopeSnapshot !== latestScopeRef.current ||
           snapshot.cmpKey !== latestComparisonKeyRef.current
         )
@@ -859,7 +1238,7 @@ export default function LocalizationPanel({
         }
       }
     },
-    [enterAccessLost],
+    [enterAccessLost, enterIdentityLost],
   );
 
   const distinctLocales = getDistinctComparisonLocales(
@@ -904,8 +1283,9 @@ export default function LocalizationPanel({
       previewResult !== null &&
       canReusePrimaryCheckResult(previewResultKey, {
         base,
+        userId,
         role,
-        savedRevision,
+        savedRevision: reportSettingsRevision ?? savedRevision,
         reloadNonce,
         primaryLocale,
         platform: draftPlatform,
@@ -916,11 +1296,16 @@ export default function LocalizationPanel({
       }) &&
       base === `/workspaces/${previewResult.organizationId}` &&
       previewResult.evaluation.targetLocale === primaryLocale &&
-      previewResult.evaluation.platform === draftPlatform;
+      previewResult.evaluation.platform === draftPlatform &&
+      (reportSettingsRevision === null ||
+        previewResult.settingsRevision === reportSettingsRevision);
 
     const snapshot = {
       gen,
       reqBase: base,
+      reqUserId: userId,
+      reqRole: role,
+      expectedSettingsRevision: reportSettingsRevision,
       scopeSnapshot: activeScopeKey,
       cmpKey: comparisonSnapshotKey,
       platform: draftPlatform,
@@ -977,7 +1362,9 @@ export default function LocalizationPanel({
     secondLocale,
     previewResult,
     previewResultKey,
+    reportSettingsRevision,
     base,
+    userId,
     role,
     savedRevision,
     reloadNonce,
@@ -1008,6 +1395,9 @@ export default function LocalizationPanel({
       const snapshot = {
         gen: compareGenRef.current,
         reqBase: base,
+        reqUserId: userId,
+        reqRole: role,
+        expectedSettingsRevision: reportSettingsRevision,
         scopeSnapshot: activeScopeKey,
         cmpKey: comparison.snapshotKey,
         platform: draftPlatform,
@@ -1032,8 +1422,11 @@ export default function LocalizationPanel({
     },
     [
       report,
+      reportSettingsRevision,
       comparison,
       base,
+      userId,
+      role,
       activeScopeKey,
       draftPlatform,
       draftTitle,
@@ -1043,6 +1436,40 @@ export default function LocalizationPanel({
       fetchComparisonSide,
     ],
   );
+
+  if (renderedIdentityKey !== currentIdentityKey) {
+    return (
+      <section
+        ref={panelRef}
+        className={`panel ${styles.panelSection}`}
+        aria-labelledby={headingId}
+      >
+        <h3 ref={headingRef} id={headingId} tabIndex={-1}>
+          Localization &amp; cultural fit
+        </h3>
+        <p className="muted" role="status">
+          Refreshing workspace localization context…
+        </p>
+      </section>
+    );
+  }
+
+  if (identityLost) {
+    return (
+      <section
+        ref={panelRef}
+        className={`panel ${styles.panelSection}`}
+        aria-labelledby={headingId}
+      >
+        <h3 ref={headingRef} id={headingId} tabIndex={-1}>
+          Localization &amp; cultural fit
+        </h3>
+        <p className="muted" role="status">
+          {IDENTITY_CHANGED_MESSAGE}
+        </p>
+      </section>
+    );
+  }
 
   if (denied) {
     return (
@@ -1236,6 +1663,16 @@ export default function LocalizationPanel({
               </small>
             </article>
           </div>
+
+          {savedRevision !== null &&
+            reportSettingsRevision !== null &&
+            reportSettingsRevision !== savedRevision && (
+              <div className={styles.disclosureNote} role="status">
+                <strong>Settings revision notice:</strong> Audit reflects saved
+                settings revision {reportSettingsRevision}; workspace settings
+                form shows revision {savedRevision}.
+              </div>
+            )}
 
           <div className={styles.disclosureNote} role="status">
             <strong>Methodology ({report.analysisBasis}):</strong>{" "}

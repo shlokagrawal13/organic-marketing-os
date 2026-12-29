@@ -2287,6 +2287,7 @@ export default function Workspace({
                       key={`${effectiveScope}:${navVersion}`}
                       base={base}
                       userId={session.user.id}
+                      role={member.role}
                       editable={admin && !actionBusy}
                       onDirtyChange={reportSettingsDirty}
                       onBusyChange={setSettingsBusy}
