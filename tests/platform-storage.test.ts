@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   storageKinds,
+  parseAssetMonths,
+  assetMonthsCsv,
   storageCsv,
   parseStorageReport,
   storageReport,
@@ -86,4 +88,39 @@ test("storage CSV preserves exact integers and distinguishes unmeasured, empty a
       },
     }),
   );
+});
+
+test("asset month dates, archived counts and exact measured bytes are checked before export", () => {
+  const end = "0001-02-03";
+  const first = {
+    month: "0001-01-01",
+    references: 5000000,
+    unknown: 0,
+    archived: 1,
+    bytes: "9007199254740993",
+  };
+  const last = {
+    month: "0001-02-01",
+    references: 1,
+    unknown: 1,
+    archived: 1,
+    bytes: "0",
+  };
+  const raw = { readOnly: true, end, months: [first, last] };
+  assert.deepEqual(parseAssetMonths(raw, end), raw.months);
+  assert.equal(
+    assetMonthsCsv(raw, end),
+    "month_utc,through_utc,retained_assets,archived_now,missing_sizes,known_bytes\r\n0001-01,0001-02-03,5000000,1,0,9007199254740993\r\n0001-02,0001-02-03,1,1,1,\r\n",
+  );
+  for (const months of [
+    [last, first],
+    [first, first],
+    [first],
+    [first, { ...last, archived: 2 }],
+    [first, { ...last, bytes: "1" }],
+    [first, { ...last, objectKey: "private" }],
+  ]) {
+    assert.throws(() => assetMonthsCsv({ ...raw, months }, end));
+  }
+  assert.throws(() => parseAssetMonths(raw, "0001-02-04"));
 });

@@ -12,6 +12,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import {
   storageReport,
+  parseAssetMonths,
   storageKinds,
   type StorageKind,
 } from "../../../packages/core/platform-storage";
@@ -39,6 +40,8 @@ import {
   activityRange,
   parseOpeningPrices,
   activePriceQuery,
+  reportEndQuery,
+  utcMonthStarts,
   parseActivePrices,
   priceCutoffs,
 } from "../../../packages/core/platform-activity";
@@ -222,6 +225,40 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
         CASE WHEN count(*)=count(usd) THEN sum(usd::numeric)::float8 END AS "costUsd"
       FROM priced GROUP BY slot ORDER BY slot`;
     return providerReport.parse({ readOnly: true, range, groups });
+  }
+
+  async storageMonths(raw: Record<string, unknown>) {
+    const { end } = parse(reportEndQuery, raw);
+    const starts = utcMonthStarts(end);
+    const rows = await this.db.$queryRaw<
+      {
+        month: string;
+        references: number;
+        archived: number;
+        unknown: number;
+        bytes: string;
+      }[]
+    >`
+ SELECT to_char("createdAt",'YYYY-MM-01') AS month, count(*)::int AS "references",
+ count("archivedAt")::int AS archived,
+ (count(*) FILTER(WHERE bytes<0 OR bytes IS NULL))::int AS unknown,
+ coalesce(sum(bytes) FILTER(WHERE bytes>=0),0)::text AS bytes
+ FROM "Asset" WHERE "createdAt">=${starts[0]}::date AND "createdAt"<${end}::date+1
+ GROUP BY 1`;
+    const byMonth = new Map(rows.map((row) => [row.month, row]));
+    const months = starts.map(
+      (month) =>
+        byMonth.get(month) ?? {
+          month,
+          references: 0,
+          archived: 0,
+          unknown: 0,
+          bytes: "0",
+        },
+    );
+    const response = { end, readOnly: true, months };
+    parseAssetMonths(response, end);
+    return response;
   }
 
   async storage(raw: Record<string, unknown>) {
@@ -1318,6 +1355,10 @@ export class PlatformAdminController {
     return this.service.providerActivity(query);
   }
 
+  @Get("storage-months")
+  storageMonths(@Query() query: Record<string, unknown>) {
+    return this.service.storageMonths(query);
+  }
   @Get("storage")
   storage(@Query() query: Record<string, unknown>) {
     return this.service.storage(query);

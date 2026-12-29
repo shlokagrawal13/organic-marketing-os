@@ -258,6 +258,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     "/platform/overview/published-activity?start=2016-02-01&end=2016-02-03",
     "/platform/overview/provider-activity?start=2011-02-01&end=2011-02-03",
     "/platform/overview/storage",
+    "/platform/overview/storage-months?end=2008-02-29",
     "/platform/billing/subscriptions",
     "/platform/billing/invoices",
     "/platform/billing/plan-history",
@@ -2186,6 +2187,9 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       mimeType: "image/png",
       sha256: randomUUID(),
       objectKey: privateName + i,
+      createdAt: new Date(
+        i === 2 ? "2008-03-01T00:00:00Z" : "2008-02-29T23:59:59.999Z",
+      ),
       bytes: i === 2 ? 45 : 2100000000,
       archivedAt: i === 2 ? new Date() : null,
     })),
@@ -2225,6 +2229,37 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       quotedCredits: 1,
     },
   });
+  const historyReport = await storage("-months?end=2008-03-01");
+  assert.equal(historyReport.status, 200);
+  assert.equal(historyReport.cacheControl, "private, no-store");
+  assert.equal(historyReport.json.months.length, 12);
+  assert.deepEqual(historyReport.json.months.slice(-2), [
+    {
+      month: "2008-02-01",
+      references: 2,
+      archived: 0,
+      unknown: 0,
+      bytes: "4200000000",
+    },
+    {
+      month: "2008-03-01",
+      references: 1,
+      archived: 1,
+      unknown: 0,
+      bytes: "45",
+    },
+  ]);
+  assert.equal(
+    (await storage("-months?end=2008-02-28")).json.months.at(-1).references,
+    0,
+  );
+  assert.ok(!historyReport.raw.includes(privateName));
+  assert.equal((await storage("-months?end=2008-02-30")).status, 400);
+  assert.equal(
+    (await storage("-months?end=2008-02-29&organizationId=" + orgPage1.id))
+      .status,
+    400,
+  );
   const afterStorage = await storage();
   assert.equal(afterStorage.status, 200);
   const expected = structuredClone(beforeStorage.json.groups);

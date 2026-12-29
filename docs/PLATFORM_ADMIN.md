@@ -619,3 +619,7 @@ The invoice list retains records with incomplete payment links for investigation
 ### Filter credit reversals
 
 Select Reversal type to see refund adjustments, expired credits or both for one workspace. Changing the selection resets the page and closes open timelines. The optional kind query accepts credits.refunded or credits.expired. A cursor must refer to an event in the selected scope. The browser checks the returned filter even for an empty page. Totals cover matching ledger entries on the current page only. These are product credits from the signed test integration. They do not confirm a cash refund.
+
+### Retained assets by creation month
+
+In Storage choose Assets through (UTC) and Show asset history. The report groups current Asset references by original UTC creation month for up to twelve months through that date. The archived column uses current status and is a subset of each total. Deletion removes a record from the report. The chart cannot reconstruct past bucket usage or historical balances. Renders, cache, sidecars and staged outputs stay in the separate storage snapshot. The export rechecks access and the entire displayed report before download. Import known_bytes as text to preserve integer precision.

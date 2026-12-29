@@ -1,5 +1,12 @@
+import { useState } from "react";
+import {
+  utcDay,
+  reportEndQuery,
+} from "../../../packages/core/platform-activity";
 import {
   parseStorageReport,
+  parseAssetMonths,
+  assetMonthsCsv,
   storageCsv,
   type StorageKind,
 } from "../../../packages/core/platform-storage";
@@ -133,6 +140,134 @@ export function PlatformStorage({ onDenied }: { onDenied: () => void }) {
           </>
         )}
       </PlatformRead>
+      <AssetHistory onDenied={onDenied} />
+    </section>
+  );
+}
+
+function AssetHistory({ onDenied }: { onDenied: () => void }) {
+  const [date, setDate] = useState(() => utcDay());
+  const [end, setEnd] = useState("");
+  const path =
+    "/platform/overview/storage-months?" + new URLSearchParams({ end });
+  const serialize = (raw: unknown) => assetMonthsCsv(raw, end);
+  return (
+    <section aria-label="Asset creation history">
+      <h3>Retained assets by creation month</h3>
+      <p>
+        Up to 12 UTC months through the selected date. Counts include assets
+        archived since creation. Deleted assets are absent. This shows current
+        records grouped by creation date, not past storage balances.
+      </p>
+      <form
+        className={styles.filters}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (reportEndQuery.safeParse({ end: date }).success) setEnd(date);
+        }}
+      >
+        <label>
+          Assets through (UTC)
+          <input
+            type="date"
+            min="0001-01-01"
+            max={utcDay()}
+            required
+            value={date}
+            onChange={(event) => {
+              setDate(event.target.value);
+              setEnd("");
+            }}
+          />
+        </label>
+        <button type="submit" className="button" disabled={!!end}>
+          Show asset history
+        </button>
+      </form>
+      {end && (
+        <PlatformRead
+          key={end}
+          path={path}
+          onDenied={onDenied}
+          parse={(raw) => {
+            const months = parseAssetMonths(raw, end);
+            return {
+              months,
+              displayed: serialize(raw),
+              peak: Math.max(...months.map((row) => Number(row.bytes))),
+            };
+          }}
+        >
+          {({ months, displayed, peak }) => (
+            <>
+              <VerifiedExport
+                label="Export asset history CSV"
+                path={path}
+                displayed={displayed}
+                serialize={serialize}
+                onDenied={onDenied}
+                filename={"asset-history-" + end + ".csv"}
+              />
+              <p>
+                Bars compare known bytes with the largest month shown. Archived
+                assets are included in the total. A blank byte count in the CSV
+                means all sizes are unknown.
+              </p>
+              <div
+                role="region"
+                tabIndex={0}
+                aria-label="Monthly asset table"
+                style={{ overflowX: "auto" }}
+              >
+                <table
+                  className={styles.activity}
+                  style={{ tableLayout: "auto", minWidth: "42rem" }}
+                >
+                  <caption>Retained assets through {end} UTC</caption>
+                  <thead>
+                    <tr>
+                      {[
+                        "Created",
+                        "Total assets",
+                        "Archived now",
+                        "Missing sizes",
+                        "Known bytes",
+                      ].map((label) => (
+                        <th scope="col" key={label}>
+                          {label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...months].reverse().map((row) => (
+                      <tr key={row.month}>
+                        <th scope="row">{row.month.slice(0, 7)}</th>
+                        <td>{number.format(row.references)}</td>
+                        <td>{number.format(row.archived)}</td>
+                        <td>{number.format(row.unknown)}</td>
+                        <td>
+                          {row.references > 0 && row.references === row.unknown
+                            ? "Unknown"
+                            : number.format(BigInt(row.bytes))}
+                          {Number(row.bytes) > 0 && (
+                            <span
+                              aria-hidden="true"
+                              style={{
+                                width: (100 * Number(row.bytes)) / peak + "%",
+                              }}
+                            />
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </PlatformRead>
+      )}
     </section>
   );
 }

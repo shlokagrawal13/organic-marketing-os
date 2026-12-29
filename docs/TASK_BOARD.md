@@ -1,3 +1,9 @@
+## ADMIN-ASSET-MONTHS - 2026-12-29
+
+Storage reports current retained assets grouped by UTC creation month, archived counts and exact known bytes. CSV export rechecks the report. Current references cannot reconstruct historical bucket balances.
+
+Production builds, 54 focused tests, 1 HTTP test, 40 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin-asset-months-evidence.json. ADMIN-CREDIT-MOVEMENTS at 40ad62c0 passed all 41 steps of #811 with a paired receipt. Check the admin-asset-months receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check queue depth reporting against master section 55. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open. Live providers, devices, deployment and full acceptance remain open.
+
 ## ADMIN-CREDIT-MOVEMENTS - 2026-12-29
 
 Admin Activity separates granted and removed credits from consumed and released amounts in daily totals, comparisons and CSV. Invalid ledger movements block reporting. Removed credits include manual reductions and cannot establish cash refunds.
@@ -1711,7 +1717,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-CREDIT-MOVEMENTS | awaiting_exact_ci | Admin | Credit movement reporting | Check exact CI | docs/qa/admin-credit-movements-evidence.json |
+| ADMIN-ASSET-MONTHS | awaiting_exact_ci | Admin | Monthly asset history | Check exact CI | docs/qa/admin-asset-months-evidence.json |
+| ADMIN-CREDIT-MOVEMENTS | completed_published_exact_ci_verified_package_receipt_paired | Admin | Credit movement reporting | Closed by #811 | docs/qa/admin-credit-movements-evidence.json |
 | ADMIN-REVERSAL-FILTER | completed_published_exact_ci_verified_package_receipt_paired | Admin | Credit reversal filters | Closed by #810 | docs/qa/admin-reversal-filter-evidence.json |
 | ADMIN-INVOICE-LINKS | completed_published_exact_ci_verified_package_receipt_paired | Admin | Invoice link checks | Closed by #809 | docs/qa/admin-invoice-links-evidence.json |
 | ADMIN-PAYMENT-SOURCE | completed_published_exact_ci_verified_package_receipt_paired | Admin | Paid invoice evidence | Closed by #806 | docs/qa/admin-payment-source-evidence.json |

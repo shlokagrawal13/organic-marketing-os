@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { reportEndQuery, utcMonthStarts } from "./platform-activity";
 
 export const storageKinds = [
   "assets",
@@ -67,6 +68,43 @@ export function storageCsv(raw: unknown) {
         references - unknown,
         unknown,
         references > 0 && references === unknown ? "" : bytes.toString(),
+      ].join(","),
+    ),
+    "",
+  ].join("\r\n");
+}
+
+const assetMonth = group
+  .safeExtend({ month: z.iso.date(), archived: count })
+  .refine((row) => row.archived <= row.references);
+const assetMonths = reportEndQuery.extend({
+  readOnly: z.literal(true),
+  months: z.array(assetMonth).min(1).max(12),
+});
+
+export function parseAssetMonths(raw: unknown, end: string) {
+  const report = assetMonths.parse(raw);
+  const starts = utcMonthStarts(report.end);
+  if (
+    report.end !== end ||
+    report.months.length !== starts.length ||
+    report.months.some((row, i) => row.month !== starts[i])
+  )
+    throw Error("Unexpected asset months.");
+  return report.months;
+}
+
+export function assetMonthsCsv(raw: unknown, end: string) {
+  return [
+    "month_utc,through_utc,retained_assets,archived_now,missing_sizes,known_bytes",
+    ...parseAssetMonths(raw, end).map((row) =>
+      [
+        row.month.slice(0, 7),
+        end,
+        row.references,
+        row.archived,
+        row.unknown,
+        row.references && row.references === row.unknown ? "" : row.bytes,
       ].join(","),
     ),
     "",

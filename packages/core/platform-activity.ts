@@ -172,7 +172,7 @@ export const monthlyPaymentQuery = z.strictObject({
 });
 type MonthlyQuery = z.infer<typeof monthlyPaymentQuery>;
 
-export function paymentMonthStarts(end: string) {
+export function utcMonthStarts(end: string) {
   // Month indices avoid local time zones and Date.UTC's 1900 offset for years 1–99.
   const last = (Number(end.slice(0, 4)) - 1) * 12 + Number(end.slice(5, 7)) - 1;
   const starts: string[] = [];
@@ -186,6 +186,7 @@ export function paymentMonthStarts(end: string) {
   }
   return starts;
 }
+export const paymentMonthStarts = utcMonthStarts;
 const monthlyPayments = monthlyPaymentQuery.extend({
   readOnly: z.literal(true),
   months: z.array(paymentDay).min(1).max(12),
@@ -663,9 +664,10 @@ export function parseOpeningPrices(raw: unknown, expected: ActivityRange) {
   return report.items;
 }
 
-export const activePriceQuery = z.strictObject({
+export const reportEndQuery = z.strictObject({
   end: day.refine((value) => value <= utcDay()),
 });
+export const activePriceQuery = reportEndQuery;
 const activePriceReport = activePriceQuery.extend({
   readOnly: z.literal(true),
   active: count,

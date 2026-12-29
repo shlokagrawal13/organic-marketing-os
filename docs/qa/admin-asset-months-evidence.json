@@ -1,0 +1,94 @@
+{
+  "regression": "The asset month parser was absent before implementation. Tests check dates, unknown bytes, large integers, current archive status, leap days, access, rejected stale results, retry and CSV.",
+  "schemaVersion": 1,
+  "taskId": "ADMIN-ASSET-MONTHS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "40ad62c00bb0cf6a7b9dfbabf8b1ba6b0487a989",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-admin.ts",
+    "apps/web/app/platform-storage.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin-asset-months-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-activity.ts",
+    "packages/core/platform-storage.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-storage.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/admin-asset-months-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-asset-months-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-asset-months-final-ci-receipt.json",
+  "title": "Group retained assets by creation month and export verified totals",
+  "scope": "Storage reports current retained assets grouped by UTC creation month, archived counts and exact known bytes. CSV export rechecks the report. Current references cannot reconstruct historical bucket balances.",
+  "recordedLocalDate": "2026-12-29",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 54,
+    "httpPassed": 1,
+    "browserPassed": 40,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 40
+      }
+    ],
+    "httpSpecs": [
+      "platform-admin.test.ts"
+    ],
+    "unit": [
+      "platform-storage.test.ts",
+      "platform-billing-ui.test.ts",
+      "platform-admin.test.ts",
+      "platform-activity-ui.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic asset references.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the admin-asset-months receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check queue depth reporting against master section 55. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
+  "prior": [
+    {
+      "taskId": "ADMIN-CREDIT-MOVEMENTS",
+      "commit": "40ad62c00bb0cf6a7b9dfbabf8b1ba6b0487a989",
+      "tree": "95d5252b30326ed3a88215781573847b00ee4a67",
+      "runId": 52429301592,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52429301592",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 908,
+        "http": 156,
+        "browser": 350,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-movements-final-ci-receipt.json",
+      "sourcePackageSha256": "5f97ef88c4689ac8ea20b18066b7d9b0f0034ac01fd2cfee5467beab12fc26cf"
+    }
+  ]
+}

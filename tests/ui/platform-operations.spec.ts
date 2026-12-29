@@ -2093,6 +2093,52 @@ suite(
     await signIn(page, fixture.session);
     await button(page, navName).click();
     await button(page, "Storage").press("Enter");
+    const history = page.getByRole("region", {
+      name: "Asset creation history",
+    });
+    const through = history.getByLabel("Assets through (UTC)");
+    await through.fill("2002-02-14");
+    await page.route(
+      "**/platform/overview/storage-months?*",
+      async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({
+          response,
+          json: { ...(await response.json()), end: "2002-02-15" },
+        });
+      },
+      { times: 1 },
+    );
+    await button(page, "Show asset history").press("Enter");
+    await expect(history.getByRole("alert")).toBeVisible();
+    await expect(history.getByRole("table")).toHaveCount(0);
+    await history.getByRole("button", { name: "Retry" }).press("Enter");
+    await expect(history.getByRole("table")).toHaveAccessibleName(/2002-02-14/);
+    const originalViewport = page.viewportSize();
+    await page.setViewportSize({ width: 320, height: 800 });
+    const scrollArea = history.getByRole("region", {
+      name: "Monthly asset table",
+    });
+    await expect(scrollArea).toBeVisible();
+    expect(
+      await scrollArea.evaluate((node) => node.scrollWidth > node.clientWidth),
+    ).toBe(true);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    if (originalViewport) await page.setViewportSize(originalViewport);
+    const exportText = await activityCsv(
+      page,
+      "asset-history-2002-02-14.csv",
+      "Export asset history CSV",
+    );
+    expect(exportText.split("\r\n")).toHaveLength(14);
+    expect(exportText).toContain("2002-02,2002-02-14,0,0,0,0");
+    await through.fill("2002-02-13");
+    await expect(history.getByRole("table")).toHaveCount(0);
+    await expect(
+      history.getByRole("button", { name: "Export asset history CSV" }),
+    ).toHaveCount(0);
     const table = page.getByRole("table", { name: /Retained media by type/ });
     const cache = table
       .getByRole("row", { name: /Scene cache/ })
