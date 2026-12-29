@@ -309,10 +309,8 @@ export function CalendarTimezoneComparisonPanel({
               type="button"
               className="button"
               onClick={() => {
+                summaryRef.current?.focus();
                 setOpen(false);
-                requestAnimationFrame(() => {
-                  summaryRef.current?.focus();
-                });
               }}
             >
               Close comparison
