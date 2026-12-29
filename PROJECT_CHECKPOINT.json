@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "admin-asset-months-20261229",
-  "savedAtUtc": "2026-12-29T02:37:15.202Z",
+  "checkpointRevision": "admin-queue-snapshot-20261229",
+  "savedAtUtc": "2026-12-29T04:55:41.788Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "ADMIN-ASSET-MONTHS",
+  "activeTaskId": "ADMIN-QUEUE-SNAPSHOT",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "ADMIN-ASSET-MONTHS",
-  "nextAction": "Check the admin-asset-months receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check queue depth reporting against master section 55. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
+  "nextTaskId": "ADMIN-QUEUE-SNAPSHOT",
+  "nextAction": "Check the admin-queue-snapshot receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Calendar and Localization handoffs separately and inspect remaining Admin reporting requirements. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,8 +91,8 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/platform-admin.ts",
-    "apps/web/app/platform-storage.tsx",
+    "apps/api/src/platform-operations.ts",
+    "apps/web/app/platform-operations-model.ts",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -103,12 +103,9 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin-asset-months-evidence.json",
+    "docs/qa/admin-queue-snapshot-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-activity.ts",
-    "packages/core/platform-storage.ts",
-    "tests/integration/platform-admin.test.ts",
-    "tests/platform-storage.test.ts",
+    "tests/integration/platform-operations.test.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
   "sourceOfTruth": {
@@ -6834,8 +6831,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "40ad62c00bb0cf6a7b9dfbabf8b1ba6b0487a989",
-    "status": "ADMIN_CREDIT_MOVEMENTS_VERIFIED_ADMIN_ASSET_MONTHS_AWAITING_EXACT_CI",
+    "commit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
+    "status": "ADMIN_ASSET_MONTHS_VERIFIED_ADMIN_QUEUE_SNAPSHOT_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6850,9 +6847,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for ADMIN-ASSET-MONTHS. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for ADMIN-QUEUE-SNAPSHOT. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "40ad62c00bb0cf6a7b9dfbabf8b1ba6b0487a989",
+    "lastLocalCheckpointCommit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7159,7 +7156,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-ASSET-MONTHS. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-QUEUE-SNAPSHOT. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7877,20 +7874,20 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "40ad62c00bb0cf6a7b9dfbabf8b1ba6b0487a989",
+    "latestApplicationSourceCommit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
     "localBranch": "main",
     "publication": {
-      "taskId": "ADMIN-CREDIT-MOVEMENTS",
-      "commit": "40ad62c00bb0cf6a7b9dfbabf8b1ba6b0487a989",
-      "tree": "95d5252b30326ed3a88215781573847b00ee4a67",
-      "runId": 52429301592,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52429301592",
+      "taskId": "ADMIN-ASSET-MONTHS",
+      "commit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
+      "tree": "f56443b06953ff03f35231911df6d9d588cd2e96",
+      "runId": 52434530324,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52434530324",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 908,
+        "unit": 909,
         "http": 156,
         "browser": 350,
         "recovery": 5,
@@ -7898,21 +7895,21 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-movements-final-ci-receipt.json",
-      "sourcePackageSha256": "5f97ef88c4689ac8ea20b18066b7d9b0f0034ac01fd2cfee5467beab12fc26cf"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-asset-months-final-ci-receipt.json",
+      "sourcePackageSha256": "4c162d2678e3c72e92c90699a9a91621b6ee6bd029d90241e954658c6e6af0ee"
     },
     "latestPublication": {
-      "taskId": "ADMIN-CREDIT-MOVEMENTS",
-      "commit": "40ad62c00bb0cf6a7b9dfbabf8b1ba6b0487a989",
-      "tree": "95d5252b30326ed3a88215781573847b00ee4a67",
-      "runId": 52429301592,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52429301592",
+      "taskId": "ADMIN-ASSET-MONTHS",
+      "commit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
+      "tree": "f56443b06953ff03f35231911df6d9d588cd2e96",
+      "runId": 52434530324,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52434530324",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 908,
+        "unit": 909,
         "http": 156,
         "browser": 350,
         "recovery": 5,
@@ -7920,13 +7917,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-movements-final-ci-receipt.json",
-      "sourcePackageSha256": "5f97ef88c4689ac8ea20b18066b7d9b0f0034ac01fd2cfee5467beab12fc26cf"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-asset-months-final-ci-receipt.json",
+      "sourcePackageSha256": "4c162d2678e3c72e92c90699a9a91621b6ee6bd029d90241e954658c6e6af0ee"
     },
     "currentUploadGate": {
-      "taskId": "ADMIN-ASSET-MONTHS",
+      "taskId": "ADMIN-QUEUE-SNAPSHOT",
       "status": "awaiting_exact_ci",
-      "baseCommit": "40ad62c00bb0cf6a7b9dfbabf8b1ba6b0487a989",
+      "baseCommit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7935,8 +7932,8 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/platform-admin.ts",
-        "apps/web/app/platform-storage.tsx",
+        "apps/api/src/platform-operations.ts",
+        "apps/web/app/platform-operations-model.ts",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7947,22 +7944,19 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin-asset-months-evidence.json",
+        "docs/qa/admin-queue-snapshot-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/platform-activity.ts",
-        "packages/core/platform-storage.ts",
-        "tests/integration/platform-admin.test.ts",
-        "tests/platform-storage.test.ts",
+        "tests/integration/platform-operations.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/admin-asset-months-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-asset-months-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-asset-months-final-ci-receipt.json"
+      "evidence": "docs/qa/admin-queue-snapshot-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-queue-snapshot-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-queue-snapshot-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "ADMIN-ASSET-MONTHS",
+      "taskId": "ADMIN-QUEUE-SNAPSHOT",
       "status": "awaiting_exact_ci",
-      "baseCommit": "40ad62c00bb0cf6a7b9dfbabf8b1ba6b0487a989",
+      "baseCommit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7971,8 +7965,8 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/platform-admin.ts",
-        "apps/web/app/platform-storage.tsx",
+        "apps/api/src/platform-operations.ts",
+        "apps/web/app/platform-operations-model.ts",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7983,27 +7977,31 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin-asset-months-evidence.json",
+        "docs/qa/admin-queue-snapshot-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/platform-activity.ts",
-        "packages/core/platform-storage.ts",
-        "tests/integration/platform-admin.test.ts",
-        "tests/platform-storage.test.ts",
+        "tests/integration/platform-operations.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/admin-asset-months-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-asset-months-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-asset-months-final-ci-receipt.json"
+      "evidence": "docs/qa/admin-queue-snapshot-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-queue-snapshot-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-queue-snapshot-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "ADMIN-ASSET-MONTHS",
+      "id": "ADMIN-QUEUE-SNAPSHOT",
       "state": "awaiting_exact_ci",
+      "title": "Verify queue depth and applied health dates in one database snapshot",
+      "nextAction": "Check the admin-queue-snapshot receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Calendar and Localization handoffs separately and inspect remaining Admin reporting requirements. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
+      "currentEvidence": "docs/qa/admin-queue-snapshot-evidence.json"
+    },
+    {
+      "id": "ADMIN-ASSET-MONTHS",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Group retained assets by creation month and export verified totals",
-      "nextAction": "Check the admin-asset-months receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check queue depth reporting against master section 55. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/admin-asset-months-evidence.json"
     },
     {
@@ -9807,6 +9805,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-29 ADMIN-QUEUE-SNAPSHOT. Health uses a repeatable-read snapshot for database counts. The browser verifies applied UTC dates, status totals, stalled counts, depth and oldest creation dates. Redis and provider observations are separate. Creation dates cannot establish time in queue.",
     "2026-12-29 ADMIN-ASSET-MONTHS. Storage reports current retained assets grouped by UTC creation month, archived counts and exact known bytes. CSV export rechecks the report. Current references cannot reconstruct historical bucket balances.",
     "2026-12-29 ADMIN-CREDIT-MOVEMENTS. Admin Activity separates granted and removed credits from consumed and released amounts in daily totals, comparisons and CSV. Invalid ledger movements block reporting. Removed credits include manual reductions and cannot establish cash refunds.",
     "2026-12-29 ADMIN-REVERSAL-FILTER. Admin Billing filters credit reversals by refund adjustment or expiry. The cursor and results use the same filter. Page totals cover verified product credits only. These signed test events cannot confirm a cash refund.",
@@ -10180,10 +10179,40 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/admin-asset-months-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/admin-queue-snapshot-evidence.json",
   "latestStatus": {
-    "taskId": "ADMIN-ASSET-MONTHS",
+    "taskId": "ADMIN-QUEUE-SNAPSHOT",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/platform-operations.ts",
+      "apps/web/app/platform-operations-model.ts",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/admin-queue-snapshot-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/integration/platform-operations.test.ts",
+      "tests/ui/platform-operations.spec.ts"
+    ],
+    "nextAction": "Check the admin-queue-snapshot receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Calendar and Localization handoffs separately and inspect remaining Admin reporting requirements. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
+  },
+  "previousLatestStatus": {
+    "taskId": "ADMIN-ASSET-MONTHS",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10212,49 +10241,16 @@
       "tests/platform-storage.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Check the admin-asset-months receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check queue depth reporting against master section 55. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
-  },
-  "previousLatestStatus": {
-    "taskId": "ADMIN-CREDIT-MOVEMENTS",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/platform-admin.ts",
-      "apps/web/app/platform-activity.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-credit-movements-evidence.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/platform-activity.ts",
-      "packages/core/platform-report-csv.ts",
-      "tests/integration/platform-admin.test.ts",
-      "tests/platform-activity-ui.test.ts",
-      "tests/ui/platform-operations.spec.ts"
-    ],
-    "nextAction": "Closed by #811",
-    "commit": "40ad62c00bb0cf6a7b9dfbabf8b1ba6b0487a989",
-    "tree": "95d5252b30326ed3a88215781573847b00ee4a67",
-    "runId": 52429301592,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52429301592",
+    "nextAction": "Closed by #812",
+    "commit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
+    "tree": "f56443b06953ff03f35231911df6d9d588cd2e96",
+    "runId": 52434530324,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52434530324",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 908,
+      "unit": 909,
       "http": 156,
       "browser": 350,
       "recovery": 5,
@@ -10262,12 +10258,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-movements-final-ci-receipt.json",
-    "sourcePackageSha256": "5f97ef88c4689ac8ea20b18066b7d9b0f0034ac01fd2cfee5467beab12fc26cf"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-asset-months-final-ci-receipt.json",
+    "sourcePackageSha256": "4c162d2678e3c72e92c90699a9a91621b6ee6bd029d90241e954658c6e6af0ee"
   },
   "activeTask": {
-    "id": "ADMIN-ASSET-MONTHS",
-    "title": "Group retained assets by creation month and export verified totals",
+    "id": "ADMIN-QUEUE-SNAPSHOT",
+    "title": "Verify queue depth and applied health dates in one database snapshot",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10281,9 +10277,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "ADMIN-ASSET-MONTHS",
+    "taskId": "ADMIN-QUEUE-SNAPSHOT",
     "status": "awaiting_exact_ci",
-    "baseCommit": "40ad62c00bb0cf6a7b9dfbabf8b1ba6b0487a989",
+    "baseCommit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10292,8 +10288,8 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-admin.ts",
-      "apps/web/app/platform-storage.tsx",
+      "apps/api/src/platform-operations.ts",
+      "apps/web/app/platform-operations-model.ts",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10304,17 +10300,14 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-asset-months-evidence.json",
+      "docs/qa/admin-queue-snapshot-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-activity.ts",
-      "packages/core/platform-storage.ts",
-      "tests/integration/platform-admin.test.ts",
-      "tests/platform-storage.test.ts",
+      "tests/integration/platform-operations.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/admin-asset-months-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-asset-months-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-asset-months-final-ci-receipt.json"
+    "evidence": "docs/qa/admin-queue-snapshot-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-queue-snapshot-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-queue-snapshot-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10945,11 +10938,11 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "regression": "The asset month parser was absent before implementation. Tests check dates, unknown bytes, large integers, current archive status, leap days, access, rejected stale results, retry and CSV.",
+    "regression": "The initial HTTP regression accepted a response for a different date range. Tests cover incorrect totals, status fields, stalled counts and three mismatched responses with keyboard retry.",
     "schemaVersion": 1,
-    "taskId": "ADMIN-ASSET-MONTHS",
+    "taskId": "ADMIN-QUEUE-SNAPSHOT",
     "status": "awaiting_exact_ci",
-    "baseCommit": "40ad62c00bb0cf6a7b9dfbabf8b1ba6b0487a989",
+    "baseCommit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10958,8 +10951,8 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-admin.ts",
-      "apps/web/app/platform-storage.tsx",
+      "apps/api/src/platform-operations.ts",
+      "apps/web/app/platform-operations-model.ts",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10970,24 +10963,21 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-asset-months-evidence.json",
+      "docs/qa/admin-queue-snapshot-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-activity.ts",
-      "packages/core/platform-storage.ts",
-      "tests/integration/platform-admin.test.ts",
-      "tests/platform-storage.test.ts",
+      "tests/integration/platform-operations.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/admin-asset-months-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-asset-months-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-asset-months-final-ci-receipt.json",
-    "title": "Group retained assets by creation month and export verified totals",
-    "scope": "Storage reports current retained assets grouped by UTC creation month, archived counts and exact known bytes. CSV export rechecks the report. Current references cannot reconstruct historical bucket balances.",
+    "evidence": "docs/qa/admin-queue-snapshot-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-queue-snapshot-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-queue-snapshot-final-ci-receipt.json",
+    "title": "Verify queue depth and applied health dates in one database snapshot",
+    "scope": "Health uses a repeatable-read snapshot for database counts. The browser verifies applied UTC dates, status totals, stalled counts, depth and oldest creation dates. Redis and provider observations are separate. Creation dates cannot establish time in queue.",
     "recordedLocalDate": "2026-12-29",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 54,
+      "unitPassed": 18,
       "httpPassed": 1,
       "browserPassed": 40,
       "flows": [
@@ -10998,34 +10988,32 @@
         }
       ],
       "httpSpecs": [
-        "platform-admin.test.ts"
+        "platform-operations.test.ts"
       ],
       "unit": [
-        "platform-storage.test.ts",
-        "platform-billing-ui.test.ts",
-        "platform-admin.test.ts",
-        "platform-activity-ui.test.ts"
+        "platform-operations.test.ts",
+        "platform-operations-ui.test.ts"
       ],
-      "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic asset references.",
+      "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic jobs and operations records.",
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the admin-asset-months receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check queue depth reporting against master section 55. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
+    "nextAction": "Check the admin-queue-snapshot receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Calendar and Localization handoffs separately and inspect remaining Admin reporting requirements. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
     "prior": [
       {
-        "taskId": "ADMIN-CREDIT-MOVEMENTS",
-        "commit": "40ad62c00bb0cf6a7b9dfbabf8b1ba6b0487a989",
-        "tree": "95d5252b30326ed3a88215781573847b00ee4a67",
-        "runId": 52429301592,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52429301592",
+        "taskId": "ADMIN-ASSET-MONTHS",
+        "commit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
+        "tree": "f56443b06953ff03f35231911df6d9d588cd2e96",
+        "runId": 52434530324,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52434530324",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 908,
+          "unit": 909,
           "http": 156,
           "browser": 350,
           "recovery": 5,
@@ -11033,8 +11021,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-movements-final-ci-receipt.json",
-        "sourcePackageSha256": "5f97ef88c4689ac8ea20b18066b7d9b0f0034ac01fd2cfee5467beab12fc26cf"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-asset-months-final-ci-receipt.json",
+        "sourcePackageSha256": "4c162d2678e3c72e92c90699a9a91621b6ee6bd029d90241e954658c6e6af0ee"
       }
     ]
   },
@@ -24468,8 +24456,8 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/platform-admin.ts",
-    "apps/web/app/platform-storage.tsx",
+    "apps/api/src/platform-operations.ts",
+    "apps/web/app/platform-operations-model.ts",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -24480,12 +24468,9 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin-asset-months-evidence.json",
+    "docs/qa/admin-queue-snapshot-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-activity.ts",
-    "packages/core/platform-storage.ts",
-    "tests/integration/platform-admin.test.ts",
-    "tests/platform-storage.test.ts",
+    "tests/integration/platform-operations.test.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
   "secondUx01bPublication": {
@@ -29359,12 +29344,12 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "ADMIN-ASSET-MONTHS",
+    "taskId": "ADMIN-QUEUE-SNAPSHOT",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 54,
+      "unitPassed": 18,
       "httpPassed": 1,
       "browserPassed": 40,
       "flows": [
@@ -29375,21 +29360,19 @@
         }
       ],
       "httpSpecs": [
-        "platform-admin.test.ts"
+        "platform-operations.test.ts"
       ],
       "unit": [
-        "platform-storage.test.ts",
-        "platform-billing-ui.test.ts",
-        "platform-admin.test.ts",
-        "platform-activity-ui.test.ts"
+        "platform-operations.test.ts",
+        "platform-operations-ui.test.ts"
       ],
-      "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic asset references.",
+      "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic jobs and operations records.",
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/admin-asset-months-evidence.json"
+    "evidence": "docs/qa/admin-queue-snapshot-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

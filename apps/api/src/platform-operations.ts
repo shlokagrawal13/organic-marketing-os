@@ -176,23 +176,7 @@ export class PlatformOperationsService {
       }),
     );
 
-    const [
-      aiGroups,
-      stuckAi,
-      renderGroups,
-      stuckRenders,
-      renderMetrics,
-      mediaGroups,
-      stuckMedia,
-      scheduleGroups,
-      attemptGroups,
-      reservationGroups,
-      openCreditAggregate,
-      subscriptionGroups,
-      billingEventGroups,
-      auditEventsInWindow,
-      aiUsageGroups,
-    ] = await Promise.all([
+    const healthReads = [
       this.db.aIJob.groupBy({
         by: ["status"],
         _min: { createdAt: true },
@@ -284,7 +268,26 @@ export class PlatformOperationsService {
           latencyMs: true,
         },
       }),
-    ]);
+    ] as const;
+    const [
+      aiGroups,
+      stuckAi,
+      renderGroups,
+      stuckRenders,
+      renderMetrics,
+      mediaGroups,
+      stuckMedia,
+      scheduleGroups,
+      attemptGroups,
+      reservationGroups,
+      openCreditAggregate,
+      subscriptionGroups,
+      billingEventGroups,
+      auditEventsInWindow,
+      aiUsageGroups,
+    ] = await this.db.$transaction([...healthReads], {
+      isolationLevel: "RepeatableRead",
+    });
 
     const aiSummary = toStatusCountRecord(JOB_STATUSES, aiGroups, "status");
     const renderSummary = toStatusCountRecord(

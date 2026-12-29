@@ -3496,6 +3496,26 @@ suite(
     );
     await expect(section.getByText("No queued jobs")).toHaveCount(2);
     await expect(section).toContainText("Still queued: 1");
+    for (const mismatch of ["window", "oldest", "queued"]) {
+      await page.route(
+        "**/platform/operations/health?*",
+        async (route) => {
+          const response = await route.fetch();
+          const json = await response.json();
+          if (mismatch === "window") json.window.startDate = null;
+          else if (mismatch === "oldest")
+            json.queueAge.media.oldestCreatedAt = "2008-02-02T00:00:00.000Z";
+          else json.queueAge.media.queued = 2;
+          await route.fulfill({ response, json });
+        },
+        { times: 1 },
+      );
+      await button(page, "Refresh").click();
+      await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+      await expect(section).toHaveCount(0);
+      await button(page, "Retry").press("Enter");
+      await expect(section).toContainText("Still queued: 1");
+    }
     await expect(
       section.getByRole("meter", {
         name: "Media generation share of queued jobs",

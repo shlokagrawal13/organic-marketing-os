@@ -6,6 +6,8 @@ Read this alongside [`docs/PRODUCT_OPERATIONS_GUIDE.md`](PRODUCT_OPERATIONS_GUID
 
 ## Reading queue depth and storage coverage
 
+Database counts and oldest job dates for Health come from one repeatable-read snapshot. Worker heartbeats and provider checks are separate observations. The browser verifies the applied window, queue totals, stalled counts and oldest creation dates before enabling queue links. A mismatched report is hidden until a successful retry.
+
 With queue reporting enabled, Health adds the three database counts using exact integer arithmetic. Each meter compares one queue with the total still queued among jobs created in the selected UTC dates. Open its button to inspect the matching jobs. An empty selection has a zero total and no shares. An unavailable report omits the total. A retry keeps the original creation date, so this snapshot cannot establish waiting time or historical backlog.
 
 In Storage, expand **Size coverage** to compare measured references with all references of each type across workspaces. A recorded zero-byte file counts as measured. A group with only missing sizes shows zero coverage. A group with no references has no denominator and no meter. The table still compares known bytes. Shared objects can be counted more than once and untracked versions are absent.

@@ -8,7 +8,11 @@ import { db } from "../support/http";
 import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
 import { digest, hashPassword, token } from "../../packages/core/security";
 import { findForbiddenPlatformOpsFields } from "../../packages/core/platform-operations";
-import { healthSchema } from "../../apps/web/app/platform-operations-model";
+import {
+  healthSchema,
+  parseOperations,
+  defaults,
+} from "../../apps/web/app/platform-operations-model";
 
 const createdUserIds: string[] = [];
 const createdOrgIds: string[] = [];
@@ -456,6 +460,24 @@ test("ADMIN-01B: platform operations enforces verified platform authority, multi
   assert.equal(healthRes.status, 200);
   assert.equal(healthRes.cacheControl, "private, no-store");
   assert.equal(healthRes.json.readOnly, true);
+  const readHealth = (raw: unknown) => parseOperations("health", "ai", raw);
+  assert.equal(readHealth(healthRes.json).kind, "health");
+  assert.throws(() =>
+    parseOperations("health", "ai", healthRes.json, "", {
+      ...defaults,
+      start: "2008-01-01",
+    }),
+  );
+  const badTotal = structuredClone(healthRes.json);
+  badTotal.queues.aiJobs.total++;
+  assert.throws(() => readHealth(badTotal));
+  const badStuck = structuredClone(healthRes.json);
+  badStuck.queues.mediaGenerations.stuckActive =
+    badStuck.queues.mediaGenerations.total + 1;
+  assert.throws(() => readHealth(badStuck));
+  const unknownStatus = structuredClone(healthRes.json);
+  unknownStatus.queues.renderJobs.byStatus.UNEXPECTED = 1;
+  assert.throws(() => readHealth(unknownStatus));
   assert.equal(healthRes.json.infrastructure.databaseReady, true);
   assert.deepEqual(
     Object.keys(healthRes.json.infrastructure.textRequestCaps).sort(),

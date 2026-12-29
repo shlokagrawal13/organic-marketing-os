@@ -4,6 +4,8 @@ import {
   textRequestCapsSchema,
   renderFlagSchema,
   queueAgeReport,
+  JOB_STATUSES,
+  MEDIA_GENERATION_STATES,
   textCreditPolicySchema,
   billingIntegrationStatusSchema,
   providerPricingSchema,
@@ -150,10 +152,10 @@ const spend = z.object({
   estimatedCostUsd: z.number().nonnegative().nullable(),
   unpricedEvents: count,
 });
-const failures = z.object({ FAILED: count });
+const jobCounts = z.record(z.enum(JOB_STATUSES), count);
 const processing = z.object({
   total: count,
-  byStatus: failures,
+  byStatus: jobCounts,
   stuckRunning: count,
 });
 
@@ -205,6 +207,10 @@ export const routePolicySchema = z.object({
 });
 export const healthSchema = z.object({
   queueAge: queueAgeReport.optional(),
+  window: z.strictObject({
+    startDate: timestamp.nullable(),
+    endDate: timestamp.nullable(),
+  }),
   readOnly: z.literal(true),
   liveProvidersVerified: z.literal(false),
   generatedAt: timestamp,
@@ -258,7 +264,7 @@ export const healthSchema = z.object({
     mediaGenerations: z.object({
       total: count,
       stuckActive: count,
-      byState: failures,
+      byState: z.record(z.enum(MEDIA_GENERATION_STATES), count),
     }),
     publishing: z.object({
       attemptsTotal: count,
@@ -358,8 +364,46 @@ export function parseOperations(
   filters: Filters = defaults,
   cursors: readonly string[] = [],
 ) {
-  if (section === "health")
-    return { kind: "health" as const, data: healthSchema.parse(raw) };
+  if (section === "health") {
+    const data = healthSchema.parse(raw);
+    const { params } = platformScope({
+      start: filters.start,
+      end: filters.end,
+    });
+    const { startDate, endDate } = data.window;
+    if (
+      !params ||
+      startDate !== params.get("startDate") ||
+      endDate !== params.get("endDate")
+    )
+      throw Error("Unexpected health window.");
+    const { aiJobs, renderJobs, mediaGenerations } = data.queues;
+    for (const [domain, queue] of [
+      ["ai", aiJobs],
+      ["renders", renderJobs],
+      ["media", mediaGenerations],
+    ] as const) {
+      const counts = "byStatus" in queue ? queue.byStatus : queue.byState;
+      const stuck =
+        "byStatus" in queue ? queue.stuckRunning : queue.stuckActive;
+      const active =
+        "RUNNING" in counts
+          ? counts.RUNNING
+          : counts.SUBMITTING + counts.PENDING;
+      const age = data.queueAge?.[domain];
+      const oldest = age?.oldestCreatedAt;
+      if (
+        Object.values(counts).reduce((sum, n) => sum + n, 0) !== queue.total ||
+        stuck > active ||
+        (age && age.queued !== counts.QUEUED) ||
+        (oldest &&
+          ((startDate && Date.parse(oldest) < Date.parse(startDate)) ||
+            (endDate && Date.parse(oldest) > Date.parse(endDate))))
+      )
+        throw Error("Unexpected queue counts or creation date.");
+    }
+    return { kind: "health" as const, data };
+  }
   if (section === "audit") {
     const data = auditPage.parse(raw);
     checkOpsScope(data, filters, cursors);
