@@ -3496,7 +3496,14 @@ suite(
     );
     await expect(section.getByText("No queued jobs")).toHaveCount(2);
     await expect(section).toContainText("Still queued: 1");
-    for (const mismatch of ["window", "oldest", "queued"]) {
+    for (const mismatch of [
+      "window",
+      "oldest",
+      "queued",
+      "billing",
+      "publishing",
+      "credits",
+    ]) {
       await page.route(
         "**/platform/operations/health?*",
         async (route) => {
@@ -3505,6 +3512,11 @@ suite(
           if (mismatch === "window") json.window.startDate = null;
           else if (mismatch === "oldest")
             json.queueAge.media.oldestCreatedAt = "2008-02-02T00:00:00.000Z";
+          else if (mismatch === "billing") json.queues.billing.eventsTotal++;
+          else if (mismatch === "publishing")
+            json.queues.publishing.schedulesTotal++;
+          else if (mismatch === "credits")
+            json.queues.creditReservations.total++;
           else json.queueAge.media.queued = 2;
           await route.fulfill({ response, json });
         },

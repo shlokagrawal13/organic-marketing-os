@@ -1,3 +1,9 @@
+## ADMIN-HEALTH-TOTALS - 2026-12-29
+
+Admin Health checks totals for publishing attempts, schedules, credit reservations, subscriptions and events against their status counts. Inconsistent reports stay hidden until a fresh read succeeds. Current subscriptions and open credits remain separate from date-filtered activity.
+
+Production builds, 18 focused tests, 1 HTTP test, 40 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin-health-totals-evidence.json. ADMIN-QUEUE-SNAPSHOT at b3f65173 passed all 41 steps of #813 with a paired receipt. Check the admin-health-totals receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Calendar and Localization handoffs separately and inspect remaining Admin reporting requirements. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open. Live providers, devices, deployment and full acceptance remain open.
+
 ## ADMIN-QUEUE-SNAPSHOT - 2026-12-29
 
 Health uses a repeatable-read snapshot for database counts. The browser verifies applied UTC dates, status totals, stalled counts, depth and oldest creation dates. Redis and provider observations are separate. Creation dates cannot establish time in queue.
@@ -1723,7 +1729,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-QUEUE-SNAPSHOT | awaiting_exact_ci | Admin | Queue snapshot checks | Check exact CI | docs/qa/admin-queue-snapshot-evidence.json |
+| ADMIN-HEALTH-TOTALS | awaiting_exact_ci | Admin | Health status totals | Check exact CI | docs/qa/admin-health-totals-evidence.json |
+| ADMIN-QUEUE-SNAPSHOT | completed_published_exact_ci_verified_package_receipt_paired | Admin | Queue snapshot checks | Closed by #813 | docs/qa/admin-queue-snapshot-evidence.json |
 | ADMIN-ASSET-MONTHS | completed_published_exact_ci_verified_package_receipt_paired | Admin | Monthly asset history | Closed by #812 | docs/qa/admin-asset-months-evidence.json |
 | ADMIN-CREDIT-MOVEMENTS | completed_published_exact_ci_verified_package_receipt_paired | Admin | Credit movement reporting | Closed by #811 | docs/qa/admin-credit-movements-evidence.json |
 | ADMIN-REVERSAL-FILTER | completed_published_exact_ci_verified_package_receipt_paired | Admin | Credit reversal filters | Closed by #810 | docs/qa/admin-reversal-filter-evidence.json |

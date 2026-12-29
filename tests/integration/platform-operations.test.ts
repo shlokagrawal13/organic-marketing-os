@@ -471,6 +471,23 @@ test("ADMIN-01B: platform operations enforces verified platform authority, multi
   const badTotal = structuredClone(healthRes.json);
   badTotal.queues.aiJobs.total++;
   assert.throws(() => readHealth(badTotal));
+  for (const [domain, field] of [
+    ["publishing", "attemptsTotal"],
+    ["publishing", "schedulesTotal"],
+    ["creditReservations", "total"],
+    ["billing", "subscriptionsTotal"],
+    ["billing", "eventsTotal"],
+  ] as const) {
+    const mismatch = structuredClone(healthRes.json);
+    mismatch.queues[domain][field]++;
+    assert.throws(() => readHealth(mismatch), field);
+  }
+  const negativeEvent = structuredClone(healthRes.json);
+  negativeEvent.queues.billing.eventsByStatus = {
+    RECEIVED: negativeEvent.queues.billing.eventsTotal + 1,
+    FAILED: -1,
+  };
+  assert.throws(() => readHealth(negativeEvent));
   const badStuck = structuredClone(healthRes.json);
   badStuck.queues.mediaGenerations.stuckActive =
     badStuck.queues.mediaGenerations.total + 1;

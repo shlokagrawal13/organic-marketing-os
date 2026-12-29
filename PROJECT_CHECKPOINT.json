@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "admin-queue-snapshot-20261229",
-  "savedAtUtc": "2026-12-29T04:55:41.788Z",
+  "checkpointRevision": "admin-health-totals-20261229",
+  "savedAtUtc": "2026-12-29T08:21:59.224Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "ADMIN-QUEUE-SNAPSHOT",
+  "activeTaskId": "ADMIN-HEALTH-TOTALS",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "ADMIN-QUEUE-SNAPSHOT",
-  "nextAction": "Check the admin-queue-snapshot receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Calendar and Localization handoffs separately and inspect remaining Admin reporting requirements. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
+  "nextTaskId": "ADMIN-HEALTH-TOTALS",
+  "nextAction": "Check the admin-health-totals receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Calendar and Localization handoffs separately and inspect remaining Admin reporting requirements. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,7 +91,6 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/platform-operations.ts",
     "apps/web/app/platform-operations-model.ts",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
@@ -103,7 +102,7 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin-queue-snapshot-evidence.json",
+    "docs/qa/admin-health-totals-evidence.json",
     "docs/qa/verification-summary.json",
     "tests/integration/platform-operations.test.ts",
     "tests/ui/platform-operations.spec.ts"
@@ -6831,8 +6830,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
-    "status": "ADMIN_ASSET_MONTHS_VERIFIED_ADMIN_QUEUE_SNAPSHOT_AWAITING_EXACT_CI",
+    "commit": "b3f65173bf4a044ca0b2baaee437bf3e4d528c2d",
+    "status": "ADMIN_QUEUE_SNAPSHOT_VERIFIED_ADMIN_HEALTH_TOTALS_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6847,9 +6846,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for ADMIN-QUEUE-SNAPSHOT. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for ADMIN-HEALTH-TOTALS. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
+    "lastLocalCheckpointCommit": "b3f65173bf4a044ca0b2baaee437bf3e4d528c2d",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7156,7 +7155,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-QUEUE-SNAPSHOT. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-HEALTH-TOTALS. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7874,14 +7873,14 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
+    "latestApplicationSourceCommit": "b3f65173bf4a044ca0b2baaee437bf3e4d528c2d",
     "localBranch": "main",
     "publication": {
-      "taskId": "ADMIN-ASSET-MONTHS",
-      "commit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
-      "tree": "f56443b06953ff03f35231911df6d9d588cd2e96",
-      "runId": 52434530324,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52434530324",
+      "taskId": "ADMIN-QUEUE-SNAPSHOT",
+      "commit": "b3f65173bf4a044ca0b2baaee437bf3e4d528c2d",
+      "tree": "745c62f1b51cc4e52c078dec64aa5a9446dcde2b",
+      "runId": 52452589391,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52452589391",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7895,15 +7894,15 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-asset-months-final-ci-receipt.json",
-      "sourcePackageSha256": "4c162d2678e3c72e92c90699a9a91621b6ee6bd029d90241e954658c6e6af0ee"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-queue-snapshot-final-ci-receipt.json",
+      "sourcePackageSha256": "7d07115b3464152c5353ec666f422621251537ec58569769ae854de6cdc39344"
     },
     "latestPublication": {
-      "taskId": "ADMIN-ASSET-MONTHS",
-      "commit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
-      "tree": "f56443b06953ff03f35231911df6d9d588cd2e96",
-      "runId": 52434530324,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52434530324",
+      "taskId": "ADMIN-QUEUE-SNAPSHOT",
+      "commit": "b3f65173bf4a044ca0b2baaee437bf3e4d528c2d",
+      "tree": "745c62f1b51cc4e52c078dec64aa5a9446dcde2b",
+      "runId": 52452589391,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52452589391",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7917,13 +7916,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-asset-months-final-ci-receipt.json",
-      "sourcePackageSha256": "4c162d2678e3c72e92c90699a9a91621b6ee6bd029d90241e954658c6e6af0ee"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-queue-snapshot-final-ci-receipt.json",
+      "sourcePackageSha256": "7d07115b3464152c5353ec666f422621251537ec58569769ae854de6cdc39344"
     },
     "currentUploadGate": {
-      "taskId": "ADMIN-QUEUE-SNAPSHOT",
+      "taskId": "ADMIN-HEALTH-TOTALS",
       "status": "awaiting_exact_ci",
-      "baseCommit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
+      "baseCommit": "b3f65173bf4a044ca0b2baaee437bf3e4d528c2d",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7932,7 +7931,6 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/platform-operations.ts",
         "apps/web/app/platform-operations-model.ts",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
@@ -7944,19 +7942,19 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin-queue-snapshot-evidence.json",
+        "docs/qa/admin-health-totals-evidence.json",
         "docs/qa/verification-summary.json",
         "tests/integration/platform-operations.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/admin-queue-snapshot-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-queue-snapshot-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-queue-snapshot-final-ci-receipt.json"
+      "evidence": "docs/qa/admin-health-totals-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-health-totals-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-health-totals-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "ADMIN-QUEUE-SNAPSHOT",
+      "taskId": "ADMIN-HEALTH-TOTALS",
       "status": "awaiting_exact_ci",
-      "baseCommit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
+      "baseCommit": "b3f65173bf4a044ca0b2baaee437bf3e4d528c2d",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7965,7 +7963,6 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/platform-operations.ts",
         "apps/web/app/platform-operations-model.ts",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
@@ -7977,24 +7974,31 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin-queue-snapshot-evidence.json",
+        "docs/qa/admin-health-totals-evidence.json",
         "docs/qa/verification-summary.json",
         "tests/integration/platform-operations.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/admin-queue-snapshot-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-queue-snapshot-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-queue-snapshot-final-ci-receipt.json"
+      "evidence": "docs/qa/admin-health-totals-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-health-totals-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-health-totals-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "ADMIN-QUEUE-SNAPSHOT",
+      "id": "ADMIN-HEALTH-TOTALS",
       "state": "awaiting_exact_ci",
+      "title": "Reconcile publishing, reservation and billing status counts before display",
+      "nextAction": "Check the admin-health-totals receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Calendar and Localization handoffs separately and inspect remaining Admin reporting requirements. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
+      "currentEvidence": "docs/qa/admin-health-totals-evidence.json"
+    },
+    {
+      "id": "ADMIN-QUEUE-SNAPSHOT",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Verify queue depth and applied health dates in one database snapshot",
-      "nextAction": "Check the admin-queue-snapshot receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Calendar and Localization handoffs separately and inspect remaining Admin reporting requirements. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/admin-queue-snapshot-evidence.json"
     },
     {
@@ -9805,6 +9809,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-29 ADMIN-HEALTH-TOTALS. Admin Health checks totals for publishing attempts, schedules, credit reservations, subscriptions and events against their status counts. Inconsistent reports stay hidden until a fresh read succeeds. Current subscriptions and open credits remain separate from date-filtered activity.",
     "2026-12-29 ADMIN-QUEUE-SNAPSHOT. Health uses a repeatable-read snapshot for database counts. The browser verifies applied UTC dates, status totals, stalled counts, depth and oldest creation dates. Redis and provider observations are separate. Creation dates cannot establish time in queue.",
     "2026-12-29 ADMIN-ASSET-MONTHS. Storage reports current retained assets grouped by UTC creation month, archived counts and exact known bytes. CSV export rechecks the report. Current references cannot reconstruct historical bucket balances.",
     "2026-12-29 ADMIN-CREDIT-MOVEMENTS. Admin Activity separates granted and removed credits from consumed and released amounts in daily totals, comparisons and CSV. Invalid ledger movements block reporting. Removed credits include manual reductions and cannot establish cash refunds.",
@@ -10179,10 +10184,39 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/admin-queue-snapshot-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/admin-health-totals-evidence.json",
   "latestStatus": {
-    "taskId": "ADMIN-QUEUE-SNAPSHOT",
+    "taskId": "ADMIN-HEALTH-TOTALS",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/web/app/platform-operations-model.ts",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/admin-health-totals-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/integration/platform-operations.test.ts",
+      "tests/ui/platform-operations.spec.ts"
+    ],
+    "nextAction": "Check the admin-health-totals receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Calendar and Localization handoffs separately and inspect remaining Admin reporting requirements. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
+  },
+  "previousLatestStatus": {
+    "taskId": "ADMIN-QUEUE-SNAPSHOT",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10208,44 +10242,11 @@
       "tests/integration/platform-operations.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Check the admin-queue-snapshot receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Calendar and Localization handoffs separately and inspect remaining Admin reporting requirements. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
-  },
-  "previousLatestStatus": {
-    "taskId": "ADMIN-ASSET-MONTHS",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/platform-admin.ts",
-      "apps/web/app/platform-storage.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-asset-months-evidence.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/platform-activity.ts",
-      "packages/core/platform-storage.ts",
-      "tests/integration/platform-admin.test.ts",
-      "tests/platform-storage.test.ts",
-      "tests/ui/platform-operations.spec.ts"
-    ],
-    "nextAction": "Closed by #812",
-    "commit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
-    "tree": "f56443b06953ff03f35231911df6d9d588cd2e96",
-    "runId": 52434530324,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52434530324",
+    "nextAction": "Closed by #813",
+    "commit": "b3f65173bf4a044ca0b2baaee437bf3e4d528c2d",
+    "tree": "745c62f1b51cc4e52c078dec64aa5a9446dcde2b",
+    "runId": 52452589391,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52452589391",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
@@ -10258,12 +10259,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-asset-months-final-ci-receipt.json",
-    "sourcePackageSha256": "4c162d2678e3c72e92c90699a9a91621b6ee6bd029d90241e954658c6e6af0ee"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-queue-snapshot-final-ci-receipt.json",
+    "sourcePackageSha256": "7d07115b3464152c5353ec666f422621251537ec58569769ae854de6cdc39344"
   },
   "activeTask": {
-    "id": "ADMIN-QUEUE-SNAPSHOT",
-    "title": "Verify queue depth and applied health dates in one database snapshot",
+    "id": "ADMIN-HEALTH-TOTALS",
+    "title": "Reconcile publishing, reservation and billing status counts before display",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10277,9 +10278,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "ADMIN-QUEUE-SNAPSHOT",
+    "taskId": "ADMIN-HEALTH-TOTALS",
     "status": "awaiting_exact_ci",
-    "baseCommit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
+    "baseCommit": "b3f65173bf4a044ca0b2baaee437bf3e4d528c2d",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10288,7 +10289,6 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-operations.ts",
       "apps/web/app/platform-operations-model.ts",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
@@ -10300,14 +10300,14 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-queue-snapshot-evidence.json",
+      "docs/qa/admin-health-totals-evidence.json",
       "docs/qa/verification-summary.json",
       "tests/integration/platform-operations.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/admin-queue-snapshot-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-queue-snapshot-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-queue-snapshot-final-ci-receipt.json"
+    "evidence": "docs/qa/admin-health-totals-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-health-totals-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-health-totals-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10938,11 +10938,11 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "regression": "The initial HTTP regression accepted a response for a different date range. Tests cover incorrect totals, status fields, stalled counts and three mismatched responses with keyboard retry.",
+    "regression": "The initial HTTP test accepted an incorrect attemptsTotal. The regression covers five mismatched totals and negative event counts. Browser tests exercise rejection and keyboard retry for publishing, reservations and billing.",
     "schemaVersion": 1,
-    "taskId": "ADMIN-QUEUE-SNAPSHOT",
+    "taskId": "ADMIN-HEALTH-TOTALS",
     "status": "awaiting_exact_ci",
-    "baseCommit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
+    "baseCommit": "b3f65173bf4a044ca0b2baaee437bf3e4d528c2d",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10951,7 +10951,6 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-operations.ts",
       "apps/web/app/platform-operations-model.ts",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
@@ -10963,16 +10962,16 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-queue-snapshot-evidence.json",
+      "docs/qa/admin-health-totals-evidence.json",
       "docs/qa/verification-summary.json",
       "tests/integration/platform-operations.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/admin-queue-snapshot-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-queue-snapshot-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-queue-snapshot-final-ci-receipt.json",
-    "title": "Verify queue depth and applied health dates in one database snapshot",
-    "scope": "Health uses a repeatable-read snapshot for database counts. The browser verifies applied UTC dates, status totals, stalled counts, depth and oldest creation dates. Redis and provider observations are separate. Creation dates cannot establish time in queue.",
+    "evidence": "docs/qa/admin-health-totals-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-health-totals-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-health-totals-final-ci-receipt.json",
+    "title": "Reconcile publishing, reservation and billing status counts before display",
+    "scope": "Admin Health checks totals for publishing attempts, schedules, credit reservations, subscriptions and events against their status counts. Inconsistent reports stay hidden until a fresh read succeeds. Current subscriptions and open credits remain separate from date-filtered activity.",
     "recordedLocalDate": "2026-12-29",
     "local": {
       "apiBuild": true,
@@ -11000,14 +10999,14 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the admin-queue-snapshot receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Calendar and Localization handoffs separately and inspect remaining Admin reporting requirements. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
+    "nextAction": "Check the admin-health-totals receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Calendar and Localization handoffs separately and inspect remaining Admin reporting requirements. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
     "prior": [
       {
-        "taskId": "ADMIN-ASSET-MONTHS",
-        "commit": "e75ee1369a044bd8298d7e9697c298cc9521a50f",
-        "tree": "f56443b06953ff03f35231911df6d9d588cd2e96",
-        "runId": 52434530324,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52434530324",
+        "taskId": "ADMIN-QUEUE-SNAPSHOT",
+        "commit": "b3f65173bf4a044ca0b2baaee437bf3e4d528c2d",
+        "tree": "745c62f1b51cc4e52c078dec64aa5a9446dcde2b",
+        "runId": 52452589391,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52452589391",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
@@ -11021,8 +11020,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-asset-months-final-ci-receipt.json",
-        "sourcePackageSha256": "4c162d2678e3c72e92c90699a9a91621b6ee6bd029d90241e954658c6e6af0ee"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-queue-snapshot-final-ci-receipt.json",
+        "sourcePackageSha256": "7d07115b3464152c5353ec666f422621251537ec58569769ae854de6cdc39344"
       }
     ]
   },
@@ -24456,7 +24455,6 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/platform-operations.ts",
     "apps/web/app/platform-operations-model.ts",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
@@ -24468,7 +24466,7 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin-queue-snapshot-evidence.json",
+    "docs/qa/admin-health-totals-evidence.json",
     "docs/qa/verification-summary.json",
     "tests/integration/platform-operations.test.ts",
     "tests/ui/platform-operations.spec.ts"
@@ -29344,7 +29342,7 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "ADMIN-QUEUE-SNAPSHOT",
+    "taskId": "ADMIN-HEALTH-TOTALS",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
@@ -29372,7 +29370,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/admin-queue-snapshot-evidence.json"
+    "evidence": "docs/qa/admin-health-totals-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

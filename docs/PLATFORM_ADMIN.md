@@ -625,3 +625,5 @@ Select Reversal type to see refund adjustments, expired credits or both for one 
 ### Retained assets by creation month
 
 In Storage choose Assets through (UTC) and Show asset history. The report groups current Asset references by original UTC creation month for up to twelve months through that date. The archived column uses current status and is a subset of each total. Deletion removes a record from the report. The chart cannot reconstruct past bucket usage or historical balances. Renders, cache, sidecars and staged outputs stay in the separate storage snapshot. The export rechecks access and the entire displayed report before download. Import known_bytes as text to preserve integer precision.
+
+Health checks the totals for publication attempts, schedules, credit reservations, subscriptions and billing events against their status counts before display. Subscription totals and open credit amounts describe current state. The date filter applies to reservation creation and event receipt.

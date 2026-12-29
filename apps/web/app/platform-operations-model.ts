@@ -4,6 +4,8 @@ import {
   textRequestCapsSchema,
   renderFlagSchema,
   queueAgeReport,
+  PUBLICATION_ATTEMPT_STATUSES,
+  RESERVATION_STATES,
   JOB_STATUSES,
   MEDIA_GENERATION_STATES,
   textCreditPolicySchema,
@@ -152,6 +154,13 @@ const spend = z.object({
   estimatedCostUsd: z.number().nonnegative().nullable(),
   unpricedEvents: count,
 });
+// These groupBy results omit statuses with no rows.
+const sparseCounts = z.record(z.string().min(1), count);
+function checkTotal(total: number, counts: Record<string, number>) {
+  if (Object.values(counts).reduce((sum, n) => sum + n, 0) !== total)
+    throw Error("Unexpected health status total.");
+}
+
 const jobCounts = z.record(z.enum(JOB_STATUSES), count);
 const processing = z.object({
   total: count,
@@ -268,15 +277,21 @@ export const healthSchema = z.object({
     }),
     publishing: z.object({
       attemptsTotal: count,
-      attemptsByStatus: z.object({ BLOCKED: count }),
+      attemptsByStatus: z.record(z.enum(PUBLICATION_ATTEMPT_STATUSES), count),
+      schedulesByStatus: sparseCounts,
       schedulesTotal: count,
     }),
     creditReservations: z.object({
       total: count,
-      byState: z.object({ REVIEW: count }),
+      byState: z.record(z.enum(RESERVATION_STATES), count),
       openCreditsHeld: count,
     }),
-    billing: z.object({ subscriptionsTotal: count, eventsTotal: count }),
+    billing: z.object({
+      subscriptionsTotal: count,
+      subscriptionsByStatus: sparseCounts,
+      eventsTotal: count,
+      eventsByStatus: sparseCounts,
+    }),
   }),
   aiSpend: z.object({
     totals: spend,
@@ -377,7 +392,19 @@ export function parseOperations(
       endDate !== params.get("endDate")
     )
       throw Error("Unexpected health window.");
-    const { aiJobs, renderJobs, mediaGenerations } = data.queues;
+    const {
+      aiJobs,
+      renderJobs,
+      mediaGenerations,
+      publishing,
+      creditReservations,
+      billing,
+    } = data.queues;
+    checkTotal(publishing.attemptsTotal, publishing.attemptsByStatus);
+    checkTotal(publishing.schedulesTotal, publishing.schedulesByStatus);
+    checkTotal(creditReservations.total, creditReservations.byState);
+    checkTotal(billing.subscriptionsTotal, billing.subscriptionsByStatus);
+    checkTotal(billing.eventsTotal, billing.eventsByStatus);
     for (const [domain, queue] of [
       ["ai", aiJobs],
       ["renders", renderJobs],
@@ -392,8 +419,8 @@ export function parseOperations(
           : counts.SUBMITTING + counts.PENDING;
       const age = data.queueAge?.[domain];
       const oldest = age?.oldestCreatedAt;
+      checkTotal(queue.total, counts);
       if (
-        Object.values(counts).reduce((sum, n) => sum + n, 0) !== queue.total ||
         stuck > active ||
         (age && age.queued !== counts.QUEUED) ||
         (oldest &&
