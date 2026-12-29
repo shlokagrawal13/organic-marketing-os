@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "INTEGRATION-95-99",
+    "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration-95-99-evidence.json",
-    "scope": "PRs #95 through #99 add scene subtitle transfer, caption navigation, revision comparison, calendar overlap review and localization comparison. History checks item and revision identity before offering Compare and Restore. Historical snapshots may omit identity when the version row binds them to the item.",
-    "nextAction": "Check the integration-95-99 receipt and confirm all five heads on main. Keep #69, #91 and #92 unchanged. Review outstanding Studio requirements including live transcription and device acceptance."
+    "evidence": "docs/qa/studio-transcript-drafts-evidence.json",
+    "scope": "Script-timed drafts retain up to 60 sentences and reject oversized input before replacement. Existing timed captions are checked during review and again on apply. Drafts are synthetic and do not analyze audio.",
+    "nextAction": "Check the studio-transcript-drafts receipt. Review remaining Studio and media requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,56 +841,43 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "INTEGRATION-95-99",
+    "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 26,
-    "httpPassed": 3,
-    "browserPassed": 9,
+    "unitPassed": 21,
+    "httpPassed": 1,
+    "browserPassed": 7,
     "flows": [
       {
-        "spec": "calendar-schedule-overlap",
-        "http": 2,
-        "browser": 2
-      },
-      {
-        "spec": "localization-copy-comparison",
+        "spec": "video-studio-completion",
         "http": 1,
         "browser": 2
       },
       {
-        "spec": "revision-comparison",
+        "spec": "video-studio-review-fixes",
         "http": 0,
-        "browser": 2
+        "browser": 3
       },
       {
         "spec": "scene-subtitle-import",
         "http": 0,
         "browser": 2
-      },
-      {
-        "spec": "render-caption-review",
-        "http": 0,
-        "browser": 1
       }
     ],
     "httpSpecs": [
-      "content-calendar.test.ts",
-      "localization.test.ts"
+      "video-studio-completion.test.ts"
     ],
     "unit": [
-      "calendar-schedule-overlap.test.ts",
-      "localization-copy-comparison.test.ts",
-      "revision-comparison.test.ts",
-      "scene-subtitle-import.test.ts",
-      "render-caption-review.test.ts"
+      "video-studio-completion.test.ts",
+      "caption-editor-tools.test.ts",
+      "scene-subtitle-import.test.ts"
     ],
-    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic content, schedules, language comparisons and media.",
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/integration-95-99-evidence.json"
+    "evidence": "docs/qa/studio-transcript-drafts-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7639,13 +7626,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/integration-95-99-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/studio-transcript-drafts-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "INTEGRATION-95-99",
+    "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration-95-99-evidence.json",
-    "scope": "PRs #95 through #99 add scene subtitle transfer, caption navigation, revision comparison, calendar overlap review and localization comparison. History checks item and revision identity before offering Compare and Restore. Historical snapshots may omit identity when the version row binds them to the item.",
-    "nextAction": "Check the integration-95-99 receipt and confirm all five heads on main. Keep #69, #91 and #92 unchanged. Review outstanding Studio requirements including live transcription and device acceptance."
+    "evidence": "docs/qa/studio-transcript-drafts-evidence.json",
+    "scope": "Script-timed drafts retain up to 60 sentences and reject oversized input before replacement. Existing timed captions are checked during review and again on apply. Drafts are synthetic and do not analyze audio.",
+    "nextAction": "Check the studio-transcript-drafts receipt. Review remaining Studio and media requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13344,13 +13331,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "INTEGRATION-95-99",
+  "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
   "currentWork": {
-    "taskId": "INTEGRATION-95-99",
+    "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration-95-99-evidence.json",
-    "scope": "PRs #95 through #99 add scene subtitle transfer, caption navigation, revision comparison, calendar overlap review and localization comparison. History checks item and revision identity before offering Compare and Restore. Historical snapshots may omit identity when the version row binds them to the item.",
-    "nextAction": "Check the integration-95-99 receipt and confirm all five heads on main. Keep #69, #91 and #92 unchanged. Review outstanding Studio requirements including live transcription and device acceptance."
+    "evidence": "docs/qa/studio-transcript-drafts-evidence.json",
+    "scope": "Script-timed drafts retain up to 60 sentences and reject oversized input before replacement. Existing timed captions are checked during review and again on apply. Drafts are synthetic and do not analyze audio.",
+    "nextAction": "Check the studio-transcript-drafts receipt. Review remaining Studio and media requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14005,7 +13992,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused integration checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused Studio checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15303,63 +15290,50 @@
     }
   },
   "currentLocal": {
-    "taskId": "INTEGRATION-95-99",
+    "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 26,
-    "httpPassed": 3,
-    "browserPassed": 9,
+    "unitPassed": 21,
+    "httpPassed": 1,
+    "browserPassed": 7,
     "flows": [
       {
-        "spec": "calendar-schedule-overlap",
-        "http": 2,
-        "browser": 2
-      },
-      {
-        "spec": "localization-copy-comparison",
+        "spec": "video-studio-completion",
         "http": 1,
         "browser": 2
       },
       {
-        "spec": "revision-comparison",
+        "spec": "video-studio-review-fixes",
         "http": 0,
-        "browser": 2
+        "browser": 3
       },
       {
         "spec": "scene-subtitle-import",
         "http": 0,
         "browser": 2
-      },
-      {
-        "spec": "render-caption-review",
-        "http": 0,
-        "browser": 1
       }
     ],
     "httpSpecs": [
-      "content-calendar.test.ts",
-      "localization.test.ts"
+      "video-studio-completion.test.ts"
     ],
     "unit": [
-      "calendar-schedule-overlap.test.ts",
-      "localization-copy-comparison.test.ts",
-      "revision-comparison.test.ts",
-      "scene-subtitle-import.test.ts",
-      "render-caption-review.test.ts"
+      "video-studio-completion.test.ts",
+      "caption-editor-tools.test.ts",
+      "scene-subtitle-import.test.ts"
     ],
-    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic content, schedules, language comparisons and media.",
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/integration-95-99-evidence.json"
+    "evidence": "docs/qa/studio-transcript-drafts-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "INTEGRATION-95-99",
+    "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration-95-99-evidence.json",
-    "scope": "PRs #95 through #99 add scene subtitle transfer, caption navigation, revision comparison, calendar overlap review and localization comparison. History checks item and revision identity before offering Compare and Restore. Historical snapshots may omit identity when the version row binds them to the item.",
-    "nextAction": "Check the integration-95-99 receipt and confirm all five heads on main. Keep #69, #91 and #92 unchanged. Review outstanding Studio requirements including live transcription and device acceptance."
+    "evidence": "docs/qa/studio-transcript-drafts-evidence.json",
+    "scope": "Script-timed drafts retain up to 60 sentences and reject oversized input before replacement. Existing timed captions are checked during review and again on apply. Drafts are synthetic and do not analyze audio.",
+    "nextAction": "Check the studio-transcript-drafts receipt. Review remaining Studio and media requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

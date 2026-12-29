@@ -1088,3 +1088,40 @@ test("Review fixes: strict suggestion validation, sceneContentSignature, asrSour
   assert.notEqual(keyDefault, keyOffset);
   assert.notEqual(keyVol, keyOffset);
 });
+
+test("script timing retains every sentence or refuses an oversized draft without truncation", () => {
+  const options = {
+    audioAssetId: "22222222-2222-4222-8222-222222222222",
+    sceneDuration: 3.017,
+  };
+  const script = (n: number) =>
+    Array.from({ length: n }, (_, i) => "Line " + i + ".").join(" ");
+  const result = buildSyntheticAsrFixture({
+    ...options,
+    voiceoverScript: script(60),
+  });
+  assert.equal(result.segments.map((x) => x.text).join(" "), script(60));
+  assert.equal(result.segments.at(-1)?.end, options.sceneDuration);
+  assert.ok(
+    validateTranscriptForScene(result.segments, options.sceneDuration).ok,
+  );
+  assert.throws(
+    () => buildSyntheticAsrFixture({ ...options, voiceoverScript: script(61) }),
+    RangeError,
+  );
+  assert.throws(
+    () =>
+      buildSyntheticAsrFixture({
+        ...options,
+        voiceoverScript: "a".repeat(299) + "😀",
+      }),
+    RangeError,
+  );
+  assert.equal(
+    validateTranscriptForScene(
+      [...result.segments, { start: 3.017, end: 4, text: "Extra" }],
+      4,
+    ).ok,
+    false,
+  );
+});

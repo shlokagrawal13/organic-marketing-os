@@ -1,0 +1,100 @@
+{
+  "regression": "Before the fix the 60-sentence test returned only six. The browser check for caption edits passed on the prior build too. New coverage verifies an oversized sentence is refused and a seventh cue survives.",
+  "schemaVersion": 1,
+  "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "746d7261524464fbe33d0b7911cc0f2d6e5170da",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/asr-transcript-panel.tsx",
+    "apps/web/app/content-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/studio-transcript-drafts-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/asr.ts",
+    "tests/ui/video-studio-review-fixes.spec.ts",
+    "tests/video-studio-completion.test.ts"
+  ],
+  "evidence": "docs/qa/studio-transcript-drafts-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-transcript-drafts-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-transcript-drafts-final-ci-receipt.json",
+  "title": "Preserve complete script drafts and recheck timed captions before applying",
+  "scope": "Script-timed drafts retain up to 60 sentences and reject oversized input before replacement. Existing timed captions are checked during review and again on apply. Drafts are synthetic and do not analyze audio.",
+  "recordedLocalDate": "2026-12-29",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 21,
+    "httpPassed": 1,
+    "browserPassed": 7,
+    "flows": [
+      {
+        "spec": "video-studio-completion",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "video-studio-review-fixes",
+        "http": 0,
+        "browser": 3
+      },
+      {
+        "spec": "scene-subtitle-import",
+        "http": 0,
+        "browser": 2
+      }
+    ],
+    "httpSpecs": [
+      "video-studio-completion.test.ts"
+    ],
+    "unit": [
+      "video-studio-completion.test.ts",
+      "caption-editor-tools.test.ts",
+      "scene-subtitle-import.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the studio-transcript-drafts receipt. Review remaining Studio and media requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
+  "prior": [
+    {
+      "taskId": "INTEGRATION-95-99",
+      "commit": "746d7261524464fbe33d0b7911cc0f2d6e5170da",
+      "tree": "87e06d570984784b4f8a00de26ad36e0e4fef2c1",
+      "runId": 52488133384,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52488133384",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 935,
+        "http": 156,
+        "browser": 359,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration-95-99-final-ci-receipt.json",
+      "sourcePackageSha256": "ac82594528622fdc3817c0e38b4e84731d4ed87f399bab25d6bbbb9d3ee4b261"
+    }
+  ]
+}

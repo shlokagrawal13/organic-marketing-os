@@ -7,10 +7,14 @@ import {
   type AsrSegment,
 } from "../../../packages/core/asr";
 import { asrSourceKey } from "../../../packages/core/video-studio";
-import type { CaptionCue } from "../../../packages/core/captions";
+import {
+  MAX_CAPTION_CUES,
+  type CaptionCue,
+} from "../../../packages/core/captions";
 import styles from "./asr-transcript-panel.module.css";
 
 export type AsrExpectedSource = {
+  cuesSignature: string;
   workspaceScope: string;
   contentScopeKey: string;
   sceneId: string;
@@ -48,6 +52,7 @@ export function AsrTranscriptPanel({
   audioAssetId,
   sceneDuration,
   voiceoverScript,
+  cuesSignature,
   authorized = true,
   disabled = false,
   onApplyCues,
@@ -59,20 +64,24 @@ export function AsrTranscriptPanel({
   audioAssetId: string | null;
   sceneDuration: number;
   voiceoverScript: string;
+  cuesSignature: string;
   authorized?: boolean;
   disabled?: boolean;
   onApplyCues: (cues: CaptionCue[], expectedSource: AsrExpectedSource) => void;
 }) {
   const draftBtnRef = useRef<HTMLButtonElement>(null);
-  const currentSourceKey = asrSourceKey({
-    workspaceScope,
-    contentScopeKey,
-    sceneId,
-    audioAssetId,
-    sceneDuration,
-    voiceoverScript,
-    contentRevision,
-  });
+  const currentSourceKey = JSON.stringify([
+    cuesSignature,
+    asrSourceKey({
+      workspaceScope,
+      contentScopeKey,
+      sceneId,
+      audioAssetId,
+      sceneDuration,
+      voiceoverScript,
+      contentRevision,
+    }),
+  ]);
   const currentIdentityKey = JSON.stringify([
     workspaceScope,
     contentScopeKey,
@@ -109,6 +118,7 @@ export function AsrTranscriptPanel({
     !authorized ||
     !audioAssetId ||
     proposalIdentityKey !== currentIdentityKey;
+  if (hardCleared && proposal) setProposal(null);
   const visibleProposal = hardCleared ? null : proposal;
   const isStale = Boolean(
     visibleProposal &&
@@ -119,12 +129,22 @@ export function AsrTranscriptPanel({
 
   function loadFixtureDraft() {
     if (controlsDisabled || !audioAssetId) return;
-    const result = buildSyntheticAsrFixture({
-      audioAssetId,
-      sceneDuration,
-      voiceoverScript,
-    });
+    let result;
+    try {
+      result = buildSyntheticAsrFixture({
+        audioAssetId,
+        sceneDuration,
+        voiceoverScript,
+      });
+    } catch (err) {
+      if (!(err instanceof RangeError)) throw err;
+      setError(
+        `Use up to ${MAX_CAPTION_CUES} sentences of at most 300 characters each. Split longer text into shorter sentences or scenes. No captions were replaced.`,
+      );
+      return;
+    }
     const source: AsrExpectedSource = {
+      cuesSignature,
       workspaceScope,
       contentScopeKey,
       sceneId,
@@ -219,6 +239,11 @@ export function AsrTranscriptPanel({
               Attach narration audio to this scene to draft script-aligned cues.
             </p>
           )}
+          {error && authorized && audioAssetId && (
+            <p className="alert error" role="alert">
+              {error}
+            </p>
+          )}
           {visibleProposal && (
             <div role="group" aria-label="Transcript review">
               {visibleProposal.isFixture && (
@@ -229,9 +254,9 @@ export function AsrTranscriptPanel({
               )}
               {isStale && (
                 <p className="alert error" role="alert">
-                  Source inputs changed (audio, duration, script, or revision).
-                  This draft is stale and cannot replace captions. Generate a
-                  fresh draft for the current scene or discard it.
+                  Source inputs changed (audio, duration, script, captions, or
+                  revision). This draft is stale and cannot replace captions.
+                  Generate a fresh draft for the current scene or discard it.
                 </p>
               )}
               {!isStale &&
@@ -308,11 +333,6 @@ export function AsrTranscriptPanel({
                 I reviewed and edited these cues before replacing the scene
                 captions.
               </label>
-              {error && (
-                <p className="alert error" role="alert">
-                  {error}
-                </p>
-              )}
               <div className={styles.actions}>
                 <button
                   type="button"

@@ -127,6 +127,35 @@ test("B: ASR transcript confirmation clears on every edit, invalidates synchrono
   const cue1Start = card.getByLabel("Transcript cue 1 start");
   const cue1End = card.getByLabel("Transcript cue 1 end");
 
+  await draftBtn.click();
+  await reviewCheck.check();
+  const timed = card.getByText("Timed captions (1)", { exact: true });
+  await timed.click();
+  const existingCue = card.getByRole("textbox", {
+    name: "Caption text",
+    exact: true,
+  });
+  await existingCue.fill("Manual caption edit");
+  await expect(reviewCheck).not.toBeChecked();
+  await expect(applyBtn).toBeDisabled();
+  await existingCue.fill("Original cue");
+  await expect(applyBtn).toBeDisabled();
+  await timed.click();
+  await discardBtn.click();
+
+  const script = card.getByLabel("Voiceover");
+  await script.fill("a".repeat(301));
+  await draftBtn.click();
+  await expect(
+    card.locator("[data-asr-panel]").getByRole("alert"),
+  ).toContainText("No captions were replaced.");
+  await expect(applyBtn).toHaveCount(0);
+  await script.fill("One. Two. Three. Four. Five. Six. Seven.");
+  await draftBtn.click();
+  await expect(card.getByLabel("Transcript cue 7 text")).toHaveValue("Seven.");
+  await discardBtn.click();
+  await script.fill("Hello friends. Try this today!");
+
   // 1. Editing text after checking reviewed MUST clear checkbox and disable apply.
   await draftBtn.click();
   await expect(card).toContainText("NOT live speech transcription");

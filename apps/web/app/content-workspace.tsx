@@ -2435,6 +2435,10 @@ export default function ContentWorkspace({
                                 ? s.duration
                                 : 1
                             }
+                            cuesSignature={serializeCueState(
+                              s.duration,
+                              s.captionCues || [],
+                            )}
                             voiceoverScript={s.voiceover ?? ""}
                             authorized={
                               editable && detail.item.status !== "ARCHIVED"
@@ -2464,6 +2468,10 @@ export default function ContentWorkspace({
                                 expectedSource.contentRevision !==
                                   (liveDetail?.item?.revision ?? 0) ||
                                 !liveScene ||
+                                serializeCueState(
+                                  liveScene.duration,
+                                  liveScene.captionCues || [],
+                                ) !== expectedSource.cuesSignature ||
                                 (liveScene.audioAssetId ?? null) !==
                                   expectedSource.audioAssetId ||
                                 (Number.isFinite(liveScene.duration) &&

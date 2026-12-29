@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  MAX_CAPTION_CUES,
   captionCueSchema,
   captionTimingError,
   type CaptionCue,
@@ -29,7 +30,7 @@ export const asrTranscriptResultSchema = z
     syntheticFixture: z.boolean(),
     audioAssetId: z.string().uuid(),
     sceneDuration: z.number().finite().min(1).max(60),
-    segments: z.array(asrSegmentSchema).max(60),
+    segments: z.array(asrSegmentSchema).min(1).max(MAX_CAPTION_CUES),
   })
   .strict();
 
@@ -55,6 +56,20 @@ export function validateTranscriptForScene(
   segments: ReadonlyArray<AsrSegment>,
   sceneDuration: number,
 ): { ok: true; cues: CaptionCue[] } | { ok: false; error: string } {
+  if (
+    !Number.isFinite(sceneDuration) ||
+    sceneDuration < 1 ||
+    sceneDuration > 60
+  )
+    return {
+      ok: false,
+      error: "Use a scene duration between 1 and 60 seconds.",
+    };
+  if (segments.length > MAX_CAPTION_CUES)
+    return {
+      ok: false,
+      error: `Use at most ${MAX_CAPTION_CUES} transcript cues per scene.`,
+    };
   if (!segments.length) {
     return {
       ok: false,
@@ -108,19 +123,19 @@ export function buildSyntheticAsrFixture(input: {
         .map((part) => part.trim())
         .filter(Boolean)
     : ["[Sample cue — replace with verified transcript]"];
-  const maxParts = Math.max(1, Math.min(parts.length, 6));
-  const selected = parts.slice(0, maxParts);
-  const sliceMs = Math.floor((safeDuration * 1000) / selected.length);
-  const segments: AsrSegment[] = selected.map((text, idx) => {
-    const startMs = idx * sliceMs;
-    const endMs =
-      idx === selected.length - 1
-        ? Math.round(safeDuration * 1000)
-        : (idx + 1) * sliceMs;
+  if (
+    parts.length > MAX_CAPTION_CUES ||
+    parts.some((part) => part.length > 300)
+  )
+    throw new RangeError("Script exceeds the caption cue limits.");
+  const totalMs = Math.round(safeDuration * 1000);
+  const segments: AsrSegment[] = parts.map((text, idx) => {
+    const startMs = Math.round((idx * totalMs) / parts.length);
+    const endMs = Math.round(((idx + 1) * totalMs) / parts.length);
     return {
       start: startMs / 1000,
       end: endMs / 1000,
-      text: text.slice(0, 300),
+      text,
     };
   });
   return {
