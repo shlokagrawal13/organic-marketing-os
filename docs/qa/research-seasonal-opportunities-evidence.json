@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "taskId": "QUEUE-C-RESEARCH-SEASONAL-OPPORTUNITIES",
+  "branch": "research-seasonal-opportunities",
+  "baseSha": "38f20e895af8055f91b93ea6b76ab62aadd7e7e3",
+  "masterSections": [22, 23, 35, 74],
+  "ownedFiles": [
+    "packages/core/research-seasonal-opportunities.ts",
+    "apps/api/src/research-seasonal-opportunities.ts",
+    "apps/api/src/research.ts",
+    "apps/web/app/research-seasonal-opportunities.tsx",
+    "apps/web/app/research-seasonal-opportunities-helpers.ts",
+    "apps/web/app/research-seasonal-opportunities.module.css",
+    "apps/web/app/research-workspace.tsx",
+    "tests/research-seasonal-opportunities.test.ts",
+    "tests/integration/research-seasonal-opportunities.test.ts",
+    "tests/ui/research-seasonal-opportunities.spec.ts",
+    "docs/qa/research-seasonal-opportunities-evidence.json"
+  ],
+  "redBeforeImplementation": {
+    "unit": "MODULE_NOT_FOUND for ../packages/core/research-seasonal-opportunities"
+  },
+  "priorFailedAttempts": [
+    "apps/api/src/research.ts edit briefly dropped exportWorkspaceResearchReport import; restored before build",
+    "HTTP task-27369 (10/11): test called res.json() instead of res.body returned by actor().call(); fixed and rerun task-27382 passed 1/1",
+    "Playwright task-27387: killed after accessibility (4/4) and research-trends (1/1) passed because AI-worker-dependent tests inside research.spec.ts timed out locally without a running text worker; CI runs the full worker stack",
+    "Playwright task-27403: strict-mode getByRole('alert') matched Next.js #__next-route-announcer__ -> scoped to .research-workspace",
+    "Playwright task-27409 (1/2, research-explorer passed 1/1): mocked 404/403 envelope used { message } instead of API envelope { error: { message } } -> updated mocks and rerun task-27424 passed 1/1"
+  ],
+  "localVerification": {
+    "unit": {
+      "passed": 6,
+      "failed": 0,
+      "breakdown": {
+        "research-seasonal-opportunities.test.ts": "4/4",
+        "research-trends.test.ts": "2/2"
+      }
+    },
+    "httpIntegration": {
+      "passed": 11,
+      "failed": 0,
+      "breakdown": {
+        "research-seasonal-opportunities.test.ts": "1/1",
+        "research-explorer.test.ts": "1/1",
+        "research-trends.test.ts": "1/1",
+        "research.test.ts": "8/8"
+      }
+    },
+    "builds": [
+      "npm run build:api",
+      "npx tsc -p apps/web/tsconfig.json --noEmit",
+      "npm run build:web"
+    ],
+    "playwright": {
+      "passed": 7,
+      "failed": 0,
+      "breakdown": {
+        "research-seasonal-opportunities.spec.ts": "1/1",
+        "research-explorer.spec.ts": "1/1",
+        "research-trends.spec.ts": "1/1",
+        "accessibility.spec.ts": "4/4"
+      },
+      "note": "research.spec.ts non-worker tests passed locally; AI-worker tests are verified in hosted CI with the full worker stack."
+    },
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069455,
+      "sha256": "d88e9a4029e02228324470ce72330ee175b8f9281fd48022ea641e4cb62a4a7d"
+    },
+    "audits": { "production": 0, "full": 0 },
+    "formatting": "prettier --write and git diff --check clean"
+  },
+  "limitations": [
+    "Bounded single-query scan inspects up to 1,000 newest matching SEASONAL records; scanTruncated is disclosed explicitly rather than implying completeness.",
+    "No external network access, live demand forecasting, inferred festival dates, or automated content generation.",
+    "No physical mobile device or assistive-technology screen-reader acceptance performed."
+  ]
+}

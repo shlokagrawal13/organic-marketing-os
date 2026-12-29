@@ -52,6 +52,7 @@ import { ResearchCitations } from "./research-citations";
 import { ResearchCompetitorComparison } from "./research-competitor-comparison";
 import { ResearchQualityAssessment } from "./research-quality";
 import { ResearchReporting } from "./research-reporting";
+import { ResearchSeasonalOpportunities } from "./research-seasonal-opportunities";
 import {
   ResearchSearchPlanner,
   createInitialPlannerState,
@@ -76,7 +77,8 @@ type ResearchWorkspaceView =
   | "CITATIONS"
   | "BRIEFS"
   | "STRATEGY_INSIGHTS"
-  | "REPORTING";
+  | "REPORTING"
+  | "SEASONAL_OPPORTUNITIES";
 
 type ResearchRecord = ResearchRecordViewModel;
 type Draft = {
@@ -1169,6 +1171,14 @@ export default function ResearchWorkspace({
         >
           Reporting &amp; exports
         </button>
+        <button
+          type="button"
+          className={`button ${styles.subNavButton}`}
+          aria-pressed={activeView === "SEASONAL_OPPORTUNITIES"}
+          onClick={() => setActiveView("SEASONAL_OPPORTUNITIES")}
+        >
+          Seasonal opportunities
+        </button>
         {dirty && (
           <span className={styles.warningBadge}>
             Unsaved edits preserved in Evidence explorer
@@ -1425,6 +1435,15 @@ export default function ResearchWorkspace({
           )}
           {activeView === "REPORTING" && (
             <ResearchReporting
+              base={base}
+              dirty={dirty}
+              onOpenRecord={(id, listedRevision) =>
+                void openRecordFromSubView(id, listedRevision)
+              }
+            />
+          )}
+          {activeView === "SEASONAL_OPPORTUNITIES" && (
+            <ResearchSeasonalOpportunities
               base={base}
               dirty={dirty}
               onOpenRecord={(id, listedRevision) =>

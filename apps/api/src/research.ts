@@ -54,6 +54,7 @@ import {
   exportWorkspaceResearchReport,
   queryWorkspaceResearchReport,
 } from "./research-report-export";
+import { queryWorkspaceSeasonalOpportunities } from "./research-seasonal-opportunities";
 import { RESEARCH_EXPORT_CACHE_CONTROL } from "../../../packages/core/research-report-export";
 
 const editInput = researchInputSchema
@@ -219,6 +220,17 @@ export class ResearchController {
     @Query() query: unknown,
   ) {
     return queryWorkspaceAudienceCommunityQa(
+      this.db,
+      req.organizationId,
+      query,
+    );
+  }
+
+  @Get("seasonal-opportunities") async seasonalOpportunities(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+  ) {
+    return queryWorkspaceSeasonalOpportunities(
       this.db,
       req.organizationId,
       query,
