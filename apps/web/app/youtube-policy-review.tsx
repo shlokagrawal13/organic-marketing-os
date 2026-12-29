@@ -1,8 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { api } from "./api-client";
 import { readProtectedSnapshot } from "./protected-snapshot";
+import {
+  buildSocialDirectoryPath,
+  isInvalidChannelCursorError,
+  mergeUniqueChannels,
+  parseSocialChannelDirectoryPage,
+  SOCIAL_DIRECTORY_PAGE_SIZE,
+} from "./social-channel-directory-helpers";
 import {
   classifyChannelHealth,
   extractWorkspaceIdFromBase,
@@ -28,7 +42,6 @@ import {
   isUncertainWriteError,
   ManualGuidanceItem,
   parseAttemptState,
-  parseChannelList,
   parseIntentList,
   parseManualGuidance,
   parsePostingGuidance,
@@ -81,6 +94,17 @@ export default function YoutubePolicyReview({
   const [renders, setRenders] = useState<RenderItem[]>([]);
   const [intents, setIntents] = useState<IntentItem[]>([]);
   const [channels, setChannels] = useState<ChannelItem[]>([]);
+  const [extraChannels, setExtraChannels] = useState<ChannelItem[]>([]);
+  const [missingChannelIds, setMissingChannelIds] = useState<string[]>([]);
+  const [channelTotalCount, setChannelTotalCount] = useState<number | null>(
+    null,
+  );
+  const [channelNextCursor, setChannelNextCursor] = useState<string | null>(
+    null,
+  );
+  const [channelHasMore, setChannelHasMore] = useState(false);
+  const [loadingMoreChannels, setLoadingMoreChannels] = useState(false);
+  const [channelLoadError, setChannelLoadError] = useState("");
   const [renderId, setRenderId] = useState("");
   const [intent, setIntent] = useState<IntentItem | null>(null);
   const [preview, setPreview] = useState<PreviewItem | null>(null);
@@ -137,12 +161,21 @@ export default function YoutubePolicyReview({
   const scopeGenRef = useRef(0);
   const loadGenRef = useRef(0);
   const openGenRef = useRef(0);
+  const dirAbortRef = useRef<AbortController | null>(null);
+  const lookupAbortRef = useRef<AbortController | null>(null);
+  const loadMoreLockRef = useRef(false);
+  const channelsRef = useRef<ChannelItem[]>([]);
+  const extraChannelsRef = useRef<ChannelItem[]>([]);
+  const connectionIdRef = useRef("");
   const actionLockRef = useRef(false);
   const activeMutationCountRef = useRef(0);
   const activeScopeRef = useRef(scopeKey);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const detailHeadingRef = useRef<HTMLHeadingElement | null>(null);
   activeScopeRef.current = scopeKey;
+  channelsRef.current = channels;
+  extraChannelsRef.current = extraChannels;
+  connectionIdRef.current = connectionId;
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -156,7 +189,11 @@ export default function YoutubePolicyReview({
   }, []);
 
   useEffect(() => {
-    if (denied || (channels.length === 0 && !review)) return;
+    if (
+      denied ||
+      (channels.length === 0 && extraChannels.length === 0 && !review)
+    )
+      return;
     const syncClock = () => setNowMs(Date.now());
     const onVisibility = () => {
       if (document.visibilityState === "visible") syncClock();
@@ -164,7 +201,7 @@ export default function YoutubePolicyReview({
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("focus", syncClock);
     const timestamps: Array<string | null> = [];
-    for (const ch of channels) {
+    for (const ch of [...channels, ...extraChannels]) {
       if (!ch.revokedAt && isSupportedYoutubeProvider(ch.provider)) {
         timestamps.push(ch.tokenExpiresAt, ch.refreshTokenExpiresAt);
       }
@@ -178,7 +215,7 @@ export default function YoutubePolicyReview({
       window.removeEventListener("focus", syncClock);
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [channels, denied, nowMs, review]);
+  }, [channels, extraChannels, denied, nowMs, review]);
 
   useEffect(() => {
     if (!manualGuidance) return;
@@ -235,9 +272,23 @@ export default function YoutubePolicyReview({
   }, []);
 
   const clearProtectedState = useCallback(() => {
+    dirAbortRef.current?.abort();
+    dirAbortRef.current = null;
+    lookupAbortRef.current?.abort();
+    lookupAbortRef.current = null;
+    loadMoreLockRef.current = false;
+    channelsRef.current = [];
+    extraChannelsRef.current = [];
     setRenders([]);
     setIntents([]);
     setChannels([]);
+    setExtraChannels([]);
+    setMissingChannelIds([]);
+    setChannelTotalCount(null);
+    setChannelNextCursor(null);
+    setChannelHasMore(false);
+    setLoadingMoreChannels(false);
+    setChannelLoadError("");
     setRenderId("");
     clearSelection();
   }, [clearSelection]);
@@ -273,20 +324,47 @@ export default function YoutubePolicyReview({
       setError("Workspace identity is invalid. Reload and try again.");
       return;
     }
+    dirAbortRef.current?.abort();
+    const controller = new AbortController();
+    dirAbortRef.current = controller;
+    loadMoreLockRef.current = false;
+    const savedId = connectionIdRef.current;
+    const includeIds = savedId ? [savedId] : [];
     setLoading(true);
     setError("");
+    setChannelLoadError("");
+    setChannelNextCursor(null);
+    setChannelHasMore(false);
+    setLoadingMoreChannels(false);
     try {
       const [rawRenders, rawIntents, rawChannels] = await readProtectedSnapshot(
         [
-          api(base + `/renders?contentId=${encodeURIComponent(contentId)}`),
+          api(
+            base + `/renders?contentId=${encodeURIComponent(contentId)}`,
+            "GET",
+            undefined,
+            controller.signal,
+          ),
           api(
             base +
               `/publication-intents?contentId=${encodeURIComponent(contentId)}`,
+            "GET",
+            undefined,
+            controller.signal,
           ),
-          api(base + "/social-connections"),
+          api(
+            buildSocialDirectoryPath(base, {
+              take: SOCIAL_DIRECTORY_PAGE_SIZE,
+              includeIds,
+            }),
+            "GET",
+            undefined,
+            controller.signal,
+          ),
         ],
       );
       if (
+        controller.signal.aborted ||
         scopeGen !== scopeGenRef.current ||
         reqGen !== loadGenRef.current ||
         reqScope !== activeScopeRef.current
@@ -295,7 +373,14 @@ export default function YoutubePolicyReview({
       }
       const eligible = parseRenderList(rawRenders, revision);
       const parsedIntents = parseIntentList(rawIntents, contentId);
-      const parsedChannels = parseChannelList(rawChannels, reqOrgId);
+      const channelPage = parseSocialChannelDirectoryPage(
+        rawChannels,
+        reqOrgId,
+        {
+          expectedTake: SOCIAL_DIRECTORY_PAGE_SIZE,
+          requestedIncludeIds: includeIds,
+        },
+      );
       setNowMs(Date.now());
       setDenied(false);
       setRenders(eligible);
@@ -303,10 +388,19 @@ export default function YoutubePolicyReview({
         eligible.some((item) => item.id === old) ? old : eligible[0]?.id || "",
       );
       setIntents(parsedIntents);
-      setChannels(parsedChannels);
+      channelsRef.current = channelPage.items;
+      extraChannelsRef.current = channelPage.includedItems;
+      setChannels(channelPage.items);
+      setExtraChannels(channelPage.includedItems);
+      setMissingChannelIds(channelPage.missingIncludedIds);
+      setChannelTotalCount(channelPage.totalCount);
+      setChannelNextCursor(channelPage.nextCursor);
+      setChannelHasMore(channelPage.hasMore);
       setError("");
     } catch (err) {
       if (
+        controller.signal.aborted ||
+        (err as { name?: unknown })?.name === "AbortError" ||
         scopeGen !== scopeGenRef.current ||
         reqGen !== loadGenRef.current ||
         reqScope !== activeScopeRef.current
@@ -322,6 +416,9 @@ export default function YoutubePolicyReview({
         ),
       );
     } finally {
+      if (dirAbortRef.current === controller) {
+        dirAbortRef.current = null;
+      }
       if (
         scopeGen === scopeGenRef.current &&
         reqGen === loadGenRef.current &&
@@ -339,6 +436,185 @@ export default function YoutubePolicyReview({
     handleDenial,
     clearProtectedState,
   ]);
+
+  const loadMoreChannels = useCallback(async () => {
+    if (
+      denied ||
+      !expectedOrgId ||
+      !channelHasMore ||
+      !channelNextCursor ||
+      loading ||
+      busy ||
+      loadMoreLockRef.current
+    ) {
+      return;
+    }
+    loadMoreLockRef.current = true;
+    const scopeGen = scopeGenRef.current;
+    const reqGen = loadGenRef.current;
+    const reqScope = scopeKey;
+    const reqOrgId = expectedOrgId;
+    const cursorToUse = channelNextCursor;
+    const controller = new AbortController();
+    dirAbortRef.current = controller;
+    setLoadingMoreChannels(true);
+    setChannelLoadError("");
+    try {
+      const raw = await api(
+        buildSocialDirectoryPath(base, {
+          take: SOCIAL_DIRECTORY_PAGE_SIZE,
+          cursor: cursorToUse,
+        }),
+        "GET",
+        undefined,
+        controller.signal,
+      );
+      if (
+        controller.signal.aborted ||
+        scopeGen !== scopeGenRef.current ||
+        reqGen !== loadGenRef.current ||
+        reqScope !== activeScopeRef.current
+      ) {
+        return;
+      }
+      const page = parseSocialChannelDirectoryPage(raw, reqOrgId, {
+        expectedTake: SOCIAL_DIRECTORY_PAGE_SIZE,
+      });
+      let mergedRows: ChannelItem[];
+      try {
+        mergedRows = mergeUniqueChannels(
+          channelsRef.current,
+          page.items,
+          reqOrgId,
+          { requireNewRowWhenNonEmpty: true },
+        ).merged;
+      } catch {
+        setChannelNextCursor(null);
+        setChannelHasMore(false);
+        setChannelLoadError(
+          "Channel pagination returned invalid or repeated entries. Refresh to reload channels.",
+        );
+        return;
+      }
+      channelsRef.current = mergedRows;
+      setNowMs(Date.now());
+      setChannels(mergedRows);
+      setChannelTotalCount(page.totalCount);
+      setChannelNextCursor(page.nextCursor);
+      setChannelHasMore(page.hasMore);
+    } catch (err) {
+      if (
+        controller.signal.aborted ||
+        (err as { name?: unknown })?.name === "AbortError" ||
+        scopeGen !== scopeGenRef.current ||
+        reqGen !== loadGenRef.current ||
+        reqScope !== activeScopeRef.current
+      ) {
+        return;
+      }
+      if (handleDenial(err)) return;
+      if (isInvalidChannelCursorError(err)) {
+        setChannelNextCursor(null);
+        setChannelHasMore(false);
+        setChannelLoadError(
+          "The channel list changed while paging. Refresh to load the latest list.",
+        );
+      } else {
+        setChannelLoadError(
+          sanitizePublishingError(
+            (err as Error)?.message,
+            "Could not load more channels. Previously loaded channels remain available.",
+          ),
+        );
+      }
+    } finally {
+      if (dirAbortRef.current === controller) {
+        dirAbortRef.current = null;
+      }
+      if (
+        scopeGen === scopeGenRef.current &&
+        reqGen === loadGenRef.current &&
+        reqScope === activeScopeRef.current
+      ) {
+        loadMoreLockRef.current = false;
+        setLoadingMoreChannels(false);
+      }
+    }
+  }, [
+    base,
+    busy,
+    channelHasMore,
+    channelNextCursor,
+    denied,
+    expectedOrgId,
+    handleDenial,
+    loading,
+    scopeKey,
+  ]);
+
+  const lookupChannelsById = useCallback(
+    async (ids: string[], isCurrent: () => boolean) => {
+      const reqOrgId = expectedOrgId;
+      if (!reqOrgId) return;
+      const known = new Set([
+        ...channelsRef.current.map((c) => c.id),
+        ...extraChannelsRef.current.map((c) => c.id),
+      ]);
+      const needed = [...new Set(ids.filter((id) => id && !known.has(id)))];
+      if (needed.length === 0) return;
+      lookupAbortRef.current?.abort();
+      const controller = new AbortController();
+      lookupAbortRef.current = controller;
+      try {
+        const raw = await api(
+          buildSocialDirectoryPath(base, { take: 1, includeIds: needed }),
+          "GET",
+          undefined,
+          controller.signal,
+        );
+        if (controller.signal.aborted || !isCurrent()) return;
+        const page = parseSocialChannelDirectoryPage(raw, reqOrgId, {
+          expectedTake: 1,
+          requestedIncludeIds: needed,
+        });
+        if (page.includedItems.length > 0) {
+          const mergedExtras = mergeUniqueChannels(
+            extraChannelsRef.current,
+            page.includedItems,
+            reqOrgId,
+          ).merged;
+          extraChannelsRef.current = mergedExtras;
+          setExtraChannels(mergedExtras);
+        }
+        if (page.missingIncludedIds.length > 0) {
+          setMissingChannelIds((prev) => [
+            ...new Set([...prev, ...page.missingIncludedIds]),
+          ]);
+        }
+        setChannelTotalCount(page.totalCount);
+      } catch (err) {
+        if (
+          controller.signal.aborted ||
+          (err as { name?: unknown })?.name === "AbortError" ||
+          !isCurrent()
+        ) {
+          return;
+        }
+        if (handleDenial(err)) return;
+        setChannelLoadError(
+          sanitizePublishingError(
+            (err as Error)?.message,
+            "Could not verify the saved channel details due to a temporary error.",
+          ),
+        );
+      } finally {
+        if (lookupAbortRef.current === controller) {
+          lookupAbortRef.current = null;
+        }
+      }
+    },
+    [base, expectedOrgId, handleDenial],
+  );
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -469,6 +745,14 @@ export default function YoutubePolicyReview({
       setCanSchedule(scheduleState.canSchedule);
       setCanPublish(attemptState.canPublish);
       setCanReconcile(attemptState.canReconcile);
+      const referencedIds = [
+        reviewRes.kind === "ok" ? reviewRes.data.connectionId : "",
+        scheduleState.schedule?.connectionId ?? "",
+      ].filter(Boolean);
+      if (referencedIds.length > 0) {
+        await lookupChannelsById(referencedIds, currentSelection);
+      }
+      if (!currentSelection()) return;
       requestAnimationFrame(() => detailHeadingRef.current?.focus());
     } catch (err) {
       if (!currentSelection()) return;
@@ -606,7 +890,7 @@ export default function YoutubePolicyReview({
     }
     const clickNowMs = Date.now();
     setNowMs(clickNowMs);
-    const chosenChannel = channels.find((c) => c.id === connectionId);
+    const chosenChannel = allKnownChannels.find((c) => c.id === connectionId);
     if (!chosenChannel || !isChannelEligible(chosenChannel, clickNowMs)) {
       setError(
         "The selected channel is no longer locally eligible or available in this workspace. Choose an eligible YouTube channel before saving.",
@@ -788,7 +1072,9 @@ export default function YoutubePolicyReview({
     }
     const clickNowMs = Date.now();
     setNowMs(clickNowMs);
-    const reviewedChannel = channels.find((c) => c.id === review.connectionId);
+    const reviewedChannel = allKnownChannels.find(
+      (c) => c.id === review.connectionId,
+    );
     if (!reviewedChannel || !isChannelEligible(reviewedChannel, clickNowMs)) {
       setError(
         "The reviewed YouTube channel is no longer locally eligible or available in this workspace. Reconnect or review an eligible channel before publishing.",
@@ -900,7 +1186,9 @@ export default function YoutubePolicyReview({
       return;
     const clickNowMs = Date.now();
     setNowMs(clickNowMs);
-    const reviewedChannel = channels.find((c) => c.id === review.connectionId);
+    const reviewedChannel = allKnownChannels.find(
+      (c) => c.id === review.connectionId,
+    );
     if (!reviewedChannel || !isChannelEligible(reviewedChannel, clickNowMs)) {
       setError(
         "The reviewed YouTube channel is no longer locally eligible or available in this workspace. Reconnect or review an eligible channel before checking guidance.",
@@ -970,7 +1258,9 @@ export default function YoutubePolicyReview({
     }
     const clickNowMs = Date.now();
     setNowMs(clickNowMs);
-    const reviewedChannel = channels.find((c) => c.id === review.connectionId);
+    const reviewedChannel = allKnownChannels.find(
+      (c) => c.id === review.connectionId,
+    );
     if (!reviewedChannel || !isChannelEligible(reviewedChannel, clickNowMs)) {
       setError(
         "The reviewed YouTube channel is no longer locally eligible or available in this workspace. Reconnect or review an eligible channel before scheduling.",
@@ -1085,7 +1375,9 @@ export default function YoutubePolicyReview({
     }
     const clickNowMs = Date.now();
     setNowMs(clickNowMs);
-    const reviewedChannel = channels.find((c) => c.id === review.connectionId);
+    const reviewedChannel = allKnownChannels.find(
+      (c) => c.id === review.connectionId,
+    );
     if (!reviewedChannel || !isChannelEligible(reviewedChannel, clickNowMs)) {
       setError(
         "The reviewed YouTube channel is no longer locally eligible or available in this workspace. Reconnect or review an eligible channel before checking guidance.",
@@ -1352,11 +1644,19 @@ export default function YoutubePolicyReview({
     }
   }
 
-  const activeChannels = channels.filter((channel) =>
+  const allKnownChannels = useMemo(() => {
+    const byId = new Map<string, ChannelItem>();
+    for (const ch of channels) byId.set(ch.id, ch);
+    for (const ch of extraChannels) {
+      if (!byId.has(ch.id)) byId.set(ch.id, ch);
+    }
+    return [...byId.values()];
+  }, [channels, extraChannels]);
+  const activeChannels = allKnownChannels.filter((channel) =>
     isChannelEligible(channel, nowMs),
   );
   const selectedChannel = connectionId
-    ? (channels.find((channel) => channel.id === connectionId) ?? null)
+    ? (allKnownChannels.find((channel) => channel.id === connectionId) ?? null)
     : null;
   const selectedChannelHealth = selectedChannel
     ? classifyChannelHealth(selectedChannel, nowMs)
@@ -1371,7 +1671,7 @@ export default function YoutubePolicyReview({
         intent,
         revision,
         renders,
-        channels,
+        channels: allKnownChannels,
         preview,
         review,
         attempt,
@@ -1605,8 +1905,11 @@ export default function YoutubePolicyReview({
                   <div className="alert" role="status">
                     <b>{reviewExpired ? "Review expired" : "Review saved"}</b>{" "}
                     for{" "}
-                    {channels.find((c) => c.id === review.connectionId)
-                      ?.accountLabel || "selected channel"}
+                    {allKnownChannels.find((c) => c.id === review.connectionId)
+                      ?.accountLabel ||
+                      (missingChannelIds.includes(review.connectionId)
+                        ? "unavailable channel (removed or not in this workspace)"
+                        : "selected channel")}
                     .<br />
                     Privacy: {review.metadata.status.privacyStatus}; made for
                     kids:{" "}
@@ -1665,7 +1968,9 @@ export default function YoutubePolicyReview({
                     )}
                     {activeChannels.length === 0 && (
                       <p>
-                        No eligible channel is connected.{" "}
+                        {channelHasMore
+                          ? "No eligible channel is on the loaded page(s). Load more channels below or open Connections."
+                          : "No eligible channel is connected."}{" "}
                         <button
                           className="text-button"
                           onClick={() => onNavigate("integrations")}
@@ -1673,6 +1978,40 @@ export default function YoutubePolicyReview({
                           Open Connections
                         </button>
                       </p>
+                    )}
+                    {channelHasMore && channelTotalCount !== null && (
+                      <div role="status">
+                        <p>
+                          Loaded {channels.length} of {channelTotalCount}{" "}
+                          channels. Older eligible channels may be on later
+                          pages.
+                        </p>
+                        <button
+                          className="button"
+                          type="button"
+                          disabled={busy || loadingMoreChannels}
+                          onClick={() => void loadMoreChannels()}
+                        >
+                          {loadingMoreChannels
+                            ? "Loading more channels…"
+                            : "Load more channels"}
+                        </button>
+                      </div>
+                    )}
+                    {channelLoadError && (
+                      <div role="alert">
+                        <p>{channelLoadError}</p>
+                        {channelHasMore && channelNextCursor && (
+                          <button
+                            className="button"
+                            type="button"
+                            disabled={busy || loadingMoreChannels}
+                            onClick={() => void loadMoreChannels()}
+                          >
+                            Retry loading more channels
+                          </button>
+                        )}
+                      </div>
                     )}
                     <label>
                       Visibility
@@ -1912,11 +2251,13 @@ export default function YoutubePolicyReview({
                       <>
                         <p>
                           This sends the approved render to{" "}
-                          {channels.find((c) => c.id === review.connectionId)
-                            ?.accountLabel || "the reviewed channel"}{" "}
+                          {allKnownChannels.find(
+                            (c) => c.id === review.connectionId,
+                          )?.accountLabel || "the reviewed channel"}{" "}
                           (
-                          {channels.find((c) => c.id === review.connectionId)
-                            ?.externalAccountId || "channel unavailable"}
+                          {allKnownChannels.find(
+                            (c) => c.id === review.connectionId,
+                          )?.externalAccountId || "channel unavailable"}
                           ) with the visibility and declarations shown above.
                           YouTube publishing cannot be undone here.
                         </p>

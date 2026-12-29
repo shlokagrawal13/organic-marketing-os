@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "taskId": "SOCIAL-CHANNEL-DIRECTORY-PAGES",
+  "branch": "social-channel-directory-pages",
+  "stackedParentBranch": "social-channel-readiness",
+  "baseSha": "74ce8caffec46bfafc6f79d6993cc9106bac5f26",
+  "latestObservedMain": "1a2d3f1e739a8fbece4c4616d7c3bdafce2948c8",
+  "mergeOrder": "Merge PR #103 (social-channel-readiness) into main first, then retarget this stacked PR to main (Codex owns retargeting and integration).",
+  "ownedFiles": [
+    "apps/api/src/social-channel-directory.ts",
+    "apps/api/src/social-connections.ts",
+    "apps/web/app/social-channel-directory-helpers.ts",
+    "apps/web/app/social-connections-panel.tsx",
+    "apps/web/app/social-connections-panel.module.css",
+    "apps/web/app/youtube-policy-review.tsx",
+    "tests/social-channel-directory.test.ts",
+    "tests/integration/social-channel-directory.test.ts",
+    "tests/ui/social-channel-directory.spec.ts",
+    "tests/ui/social-channel-readiness.spec.ts",
+    "tests/ui/publishing-connections-policy.spec.ts",
+    "tests/ui/workspace-switch-media-social.spec.ts",
+    "docs/qa/social-channel-directory-pages.json"
+  ],
+  "redBeforeImplementation": {
+    "http": "0/1 passed: GET /workspaces/:org/social-connections?paged=1&take=50 returned a bare array (zeroRes.body.totalCount === undefined !== 0) on unmodified 74ce8caf"
+  },
+  "localVerification": {
+    "unit": { "passed": 28, "failed": 0 },
+    "httpIntegration": {
+      "passed": 9,
+      "failed": 0,
+      "coverage": "0, 50, 51, 100, and 101 tied createdAt rows; mixed eligibility; legacy array compat; includeIds exact lookup + missingIncludedIds; cross-tenant 404; foreign cursor 400; deleted anchor 400; invalid query params 400; plus existing readiness/OAuth/attempts/dispatch tests"
+    },
+    "builds": [
+      "npm run build:api",
+      "npx tsc --noEmit -p apps/web/tsconfig.json",
+      "npm run build:web (inside Playwright runner)"
+    ],
+    "playwright": {
+      "passed": 28,
+      "failed": 0,
+      "breakdown": {
+        "social-channel-directory.spec.ts": "1/1 (51 tied DB rows, partial notice, 503 retry, repeated page guard, filter reset, 320px dark overflow, YouTube Policy Review page-2 selection + reload includeIds saved review + missingIncludedIds unavailable state)",
+        "social-channel-readiness.spec.ts": "2/2",
+        "publishing-connections-policy.spec.ts": "5/5",
+        "social-policy-review.spec.ts": "1/1",
+        "workspace-switch-media-social.spec.ts": "12/12",
+        "youtube-policy-review-safety.spec.ts": "3/3",
+        "youtube-policy-dispatch-safety.spec.ts": "4/4"
+      }
+    },
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069697,
+      "sha256": "9e52d0931e3de88cfbc228076dad23a7b96929aca99dde18b6038de1426d2d9c"
+    },
+    "audits": { "production": 0, "full": 0 },
+    "formatting": "prettier --write on owned modified/new files (untouched lines of apps/api/src/social-connections.ts preserved); git diff --check clean"
+  },
+  "limitations": [
+    "All checks use synthetic local fixtures and offline mock/stubbed providers; no live Google/YouTube consent, revocation, upload, or physical device tests ran.",
+    "Unrelated counters in Alerts, Value, Analytics, Attribution, Platform Admin, Platform Support, and Webhooks were intentionally left unchanged and mapped read-only in external Social-Connections-50-Row-Cap-and-Metrics-Followup.md.",
+    "locallyEligibleCount reflects local DB metadata evaluated at evaluatedAt only; never confirms live provider availability."
+  ]
+}

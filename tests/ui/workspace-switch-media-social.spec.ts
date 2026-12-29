@@ -820,7 +820,7 @@ test("Task C: SocialConnectionsPanel locks switching only during authorize/revok
   let listGate = makeGate();
   let gateNextList = false;
   await page.route(
-    `**/workspaces/${orgA.id}/social-connections`,
+    new RegExp(`/workspaces/${orgA.id}/social-connections(?:\\?|$)`),
     async (route) => {
       if (gateNextList) {
         gateNextList = false;
@@ -828,23 +828,37 @@ test("Task C: SocialConnectionsPanel locks switching only during authorize/revok
         await listGate.held;
       }
       try {
+        const items = [
+          {
+            id: connId,
+            organizationId: orgA.id,
+            provider: "YOUTUBE",
+            accountLabel: "Synthetic Alpha Channel",
+            externalAccountId: "UC-SYNTH-001",
+            scopes: ["https://www.googleapis.com/auth/youtube.upload"],
+            tokenExpiresAt: null,
+            refreshTokenExpiresAt: null,
+            refreshPendingAt: null,
+            revokedAt: null,
+          },
+        ];
         await route.fulfill({
           status: 200,
           contentType: "application/json",
-          body: JSON.stringify([
-            {
-              id: connId,
-              organizationId: orgA.id,
-              provider: "YOUTUBE",
-              accountLabel: "Synthetic Alpha Channel",
-              externalAccountId: "UC-SYNTH-001",
-              scopes: ["https://www.googleapis.com/auth/youtube.upload"],
-              tokenExpiresAt: null,
-              refreshTokenExpiresAt: null,
-              refreshPendingAt: null,
-              revokedAt: null,
-            },
-          ]),
+          body: JSON.stringify({
+            organizationId: orgA.id,
+            items,
+            includedItems: [],
+            missingIncludedIds: [],
+            totalCount: 1,
+            nonRevokedCount: 1,
+            locallyEligibleCount: 0,
+            take: 50,
+            nextCursor: null,
+            hasMore: false,
+            truncated: false,
+            evaluatedAt: new Date().toISOString(),
+          }),
         });
       } finally {
         listGate.finish();
@@ -1631,25 +1645,40 @@ test("Task C2: SocialConnectionsPanel enforces read/manage roles and hides conne
   // EDITOR can view connections, cannot connect or disconnect.
   const editor = await actor(org.id, "EDITOR");
   users.push(editor.id);
-  await page.route(`**/workspaces/${org.id}/social-connections`, (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify([
-        {
-          id: "66666666-6666-4666-8666-666666666667",
+  await page.route(
+    new RegExp(`/workspaces/${org.id}/social-connections(?:\\?|$)`),
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
           organizationId: org.id,
-          provider: "YOUTUBE",
-          accountLabel: "Editor Visible Channel",
-          externalAccountId: "UC-EDITOR-1",
-          scopes: ["https://www.googleapis.com/auth/youtube.upload"],
-          tokenExpiresAt: null,
-          refreshTokenExpiresAt: null,
-          refreshPendingAt: null,
-          revokedAt: null,
-        },
-      ]),
-    }),
+          items: [
+            {
+              id: "66666666-6666-4666-8666-666666666667",
+              organizationId: org.id,
+              provider: "YOUTUBE",
+              accountLabel: "Editor Visible Channel",
+              externalAccountId: "UC-EDITOR-1",
+              scopes: ["https://www.googleapis.com/auth/youtube.upload"],
+              tokenExpiresAt: null,
+              refreshTokenExpiresAt: null,
+              refreshPendingAt: null,
+              revokedAt: null,
+            },
+          ],
+          includedItems: [],
+          missingIncludedIds: [],
+          totalCount: 1,
+          nonRevokedCount: 1,
+          locallyEligibleCount: 0,
+          take: 50,
+          nextCursor: null,
+          hasMore: false,
+          truncated: false,
+          evaluatedAt: new Date().toISOString(),
+        }),
+      }),
   );
   await signInSession(page, editor.headers.cookie);
   await page.goto("/");
@@ -2239,25 +2268,41 @@ for (const action of ["authorize", "disconnect", "refresh"] as const) {
       status: action === "authorize" ? 401 : 403,
       json: { error: { message: "private-denial-detail" } },
     };
+    const listRe = new RegExp(
+      `/workspaces/${org.id}/social-connections(?:\\?|$)`,
+    );
     let reads = 0;
-    await page.route(path, (route) =>
+    await page.route(listRe, (route) =>
       route.fulfill(
         ++reads === 1
           ? {
-              json: [
-                {
-                  id: "channel",
-                  organizationId: org.id,
-                  provider: "YOUTUBE",
-                  accountLabel: "Private channel",
-                  externalAccountId: "private-id",
-                  scopes: [],
-                  tokenExpiresAt: null,
-                  refreshTokenExpiresAt: null,
-                  refreshPendingAt: null,
-                  revokedAt: null,
-                },
-              ],
+              json: {
+                organizationId: org.id,
+                items: [
+                  {
+                    id: "channel",
+                    organizationId: org.id,
+                    provider: "YOUTUBE",
+                    accountLabel: "Private channel",
+                    externalAccountId: "private-id",
+                    scopes: [],
+                    tokenExpiresAt: null,
+                    refreshTokenExpiresAt: null,
+                    refreshPendingAt: null,
+                    revokedAt: null,
+                  },
+                ],
+                includedItems: [],
+                missingIncludedIds: [],
+                totalCount: 1,
+                nonRevokedCount: 1,
+                locallyEligibleCount: 0,
+                take: 50,
+                nextCursor: null,
+                hasMore: false,
+                truncated: false,
+                evaluatedAt: new Date().toISOString(),
+              },
             }
           : denial,
       ),
