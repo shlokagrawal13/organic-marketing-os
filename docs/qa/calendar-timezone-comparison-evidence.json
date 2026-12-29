@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "taskId": "QUEUE-B-CALENDAR-TIMEZONE-COMPARISON",
+  "branch": "calendar-timezone-comparison",
+  "baseSha": "666b21964cce089e8eb99fc43f03d3c58fd214cb",
+  "masterSections": [23, 35, 74],
+  "ownedFiles": [
+    "apps/web/app/calendar-timezone-helpers.ts",
+    "apps/web/app/calendar-timezone-panel.tsx",
+    "apps/web/app/calendar-timezone-panel.module.css",
+    "apps/web/app/content-calendar-panel.tsx",
+    "tests/calendar-timezone-comparison.test.ts",
+    "tests/ui/calendar-timezone-comparison.spec.ts",
+    "docs/qa/calendar-timezone-comparison-evidence.json"
+  ],
+  "redBeforeImplementation": {
+    "unit": "MODULE_NOT_FOUND for ../apps/web/app/calendar-timezone-helpers"
+  },
+  "priorFailedAttempts": [
+    "tsc caught non-existent scheduleId on ContentCalendarScheduleEvidence -> keyed by scheduleStatus + normalized ISO",
+    "Playwright task-27192 (25/26): test seed omitted provider/externalAccountId/accountLabel/requestKey/requestHash -> matched Prisma schema",
+    "Playwright task-27209: test locator used 'Content calendar' instead of 'Calendar'",
+    "Playwright task-27220: strict-mode match on Workspace timezone note + heading -> scoped to article heading",
+    "Playwright task-27226: REAL accessibility bug — <select> wrapped inside <label htmlFor> inflated accessible name with option text; changed both selects to sibling <label> + <select>",
+    "Playwright task-27236 (25/26): strict-mode match on UTC-04:00 badge + DST fallback notice -> added exact: true"
+  ],
+  "localVerification": {
+    "unitAndPglite": { "passed": 30, "failed": 0 },
+    "httpIntegration": { "passed": 2, "failed": 0 },
+    "builds": [
+      "npm run build:api",
+      "npx tsc -p apps/web/tsconfig.json --noEmit",
+      "npm run build:web"
+    ],
+    "playwright": {
+      "passed": 26,
+      "failed": 0,
+      "breakdown": {
+        "accessibility.spec.ts": "4/4",
+        "calendar-schedule-overlap.spec.ts": "2/2",
+        "calendar-timezone-comparison.spec.ts": "1/1",
+        "content-calendar.spec.ts": "19/19"
+      }
+    },
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069562,
+      "sha256": "de7e498dcb99a2bde95ca308f401a7e7b6a8fd905212fad27182a5e1650dff2c"
+    },
+    "audits": { "production": 0, "full": 0 },
+    "formatting": "prettier --write and git diff --check clean"
+  },
+  "limitations": [
+    "ContentCalendarPanel is not currently passed workspaceTimezone from workspace.tsx (out of scope for B); optional workspaceTimezone prop is wired and explicitly displays 'Unavailable — not provided by this view' without inferring from locale or browser zone.",
+    "Compares loaded page items only; no per-item fetches or schedule/publish mutations.",
+    "No physical mobile device or assistive-technology screen-reader acceptance performed."
+  ]
+}
