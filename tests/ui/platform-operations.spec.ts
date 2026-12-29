@@ -3222,12 +3222,13 @@ suite(
       .getByRole("table", { name: /Credit usage:/ })
       .getByRole("row", { name: /Total/ })
       .getByRole("cell");
-    await expect(total).toHaveCount(2);
+    await expect(total).toHaveCount(4);
     const before = (await total.allTextContents()).map((value) =>
       Number(value.replaceAll(",", "")),
     );
     await db.$transaction(async (tx) => {
       await grantCredits(tx, id, 50, randomUUID(), secret, platformId);
+      await grantCredits(tx, id, -8, randomUUID(), secret, platformId);
       const hold = await reserveCredits(
         tx,
         id,
@@ -3250,6 +3251,8 @@ suite(
     await expect(total).toHaveText([
       (before[0] + 6).toLocaleString("en-US"),
       (before[1] + 9).toLocaleString("en-US"),
+      (before[2] + 50).toLocaleString("en-US"),
+      (before[3] + 8).toLocaleString("en-US"),
     ]);
     await expect(page.getByRole("main")).not.toContainText(secret);
     const comparison = page.getByRole("region", {
@@ -3259,14 +3262,19 @@ suite(
       .getByRole("button", { name: "Compare previous period" })
       .click();
     const applied = await total.allTextContents();
-    for (const [index, label] of ["Consumed", "Released"].entries()) {
+    for (const [index, label] of [
+      "Consumed",
+      "Released",
+      "Granted",
+      "Removed",
+    ].entries()) {
       const cells = comparison
         .getByRole("row", { name: new RegExp(label) })
         .getByRole("cell");
       await expect(cells.nth(1)).toHaveText(applied[index]);
     }
     expect(await db.creditEntry.count({ where: { organizationId: id } })).toBe(
-      5,
+      6,
     );
   },
 );

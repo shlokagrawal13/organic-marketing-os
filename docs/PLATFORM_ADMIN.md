@@ -320,7 +320,7 @@ Platform Activity now charts settled credit consumption and releases, failed job
 
 The endpoints under GET /api/platform/overview require platform access and start and end dates. Each includes empty days and excludes future dates.
 
-- credit-activity sums consumed and released amounts from immutable settlement entries. Consumption is the amount removed from reserved less the portion returned to available. Prior grants, open holds and negative adjustments are excluded.
+- credit-activity sums consumed and released amounts from immutable settlement entries. Consumption is the amount removed from reserved less the portion returned to available. Granted and Removed show grants and negative adjustments separately in daily rows, period comparisons and CSV totals. Removed includes manual reductions, expiry and refund adjustments. It does not measure cash refunds. Open holds are excluded. A contradictory ledger movement blocks the report to avoid silently offsetting a valid entry.
 - failure-activity groups text AI, media and render jobs currently marked FAILED by creation date. Job retries share a row. Recovery may revise older counts. Publishing attempts remain separate.
 - user-activity counts current user IDs found on audit events. The range total deduplicates across UTC days and workspaces. This measures recorded actions only. It cannot measure visits without events. Deleted users and system labels are excluded.
 

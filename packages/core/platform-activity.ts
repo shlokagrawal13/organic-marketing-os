@@ -433,7 +433,15 @@ function checkedSeries<T extends { day: string }>(
 const creditSeries = z.strictObject({
   readOnly: z.literal(true),
   days: z
-    .array(z.strictObject({ day, consumed: count, released: count }))
+    .array(
+      z.strictObject({
+        day,
+        consumed: count,
+        released: count,
+        granted: count,
+        removed: count,
+      }),
+    )
     .min(1)
     .max(90),
 });
@@ -441,6 +449,8 @@ export function parseCreditActivity(raw: unknown, range: ActivityRange) {
   return checkedSeries(creditSeries.parse(raw).days, range, (row) => [
     row.consumed,
     row.released,
+    row.granted,
+    row.removed,
   ]);
 }
 

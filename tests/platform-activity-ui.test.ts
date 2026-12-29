@@ -280,11 +280,18 @@ test("credit settlement totals preserve zero and reject unsafe, negative or extr
     day,
     consumed: 0,
     released: 3,
+    granted: 12,
+    removed: 2,
   }));
   assert.deepEqual(parseCreditActivity({ readOnly: true, days }, range), days);
   for (const extra of [
     { consumed: -1 },
     { released: 0.5 },
+    { granted: -1 },
+    { removed: 0.5 },
+    { removed: undefined },
+    { granted: Number.MAX_SAFE_INTEGER },
+    { removed: Number.MAX_SAFE_INTEGER },
     { reference: "private" },
     { day: range.end },
   ])
@@ -431,10 +438,10 @@ test("ADMIN-01AD: export UTC activity with distinct totals, churn cohort and exc
   );
   assert.ok(
     dailyActivityCsv(
-      series({ consumed: 3, released: 4 }),
+      series({ consumed: 3, released: 4, granted: 9, removed: 1 }),
       range,
       "credit-activity",
-    ).endsWith("range,,6,8\r\n"),
+    ).endsWith("range,,6,8,18,2\r\n"),
   );
   assert.ok(
     dailyActivityCsv(

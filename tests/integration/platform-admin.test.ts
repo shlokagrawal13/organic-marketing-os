@@ -2445,6 +2445,9 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     ["CONSUME", 0, -3, lastTime],
     ["RESERVE", -4, 4, lastTime],
     ["CONSUME", 0, -4, afterTime],
+    // Contradictory adjustments cannot cancel each other out in the report.
+    ["ADJUSTMENT", -3, 0, afterTime],
+    ["ADJUSTMENT", 2, 0, afterTime],
   ];
   let availableBalance = 0,
     reservedBalance = 0;
@@ -2466,15 +2469,21 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       }),
     ),
   });
+  const inconsistent = await statsRead(
+    "credit",
+    "start=2009-01-04&end=2009-01-04",
+  );
+  assert.equal(inconsistent.status, 500);
+  assert.ok(!inconsistent.raw.includes(marker));
   const spend = await statsRead("credit");
   assert.equal(spend.status, 200);
   assert.equal(spend.cacheControl, "private, no-store");
   assert.deepEqual(spend.json, {
     readOnly: true,
     days: [
-      { day: "2009-01-01", consumed: 7, released: 3 },
-      { day: "2009-01-02", consumed: 0, released: 0 },
-      { day: "2009-01-03", consumed: 3, released: 5 },
+      { day: "2009-01-01", consumed: 7, released: 3, granted: 30, removed: 1 },
+      { day: "2009-01-02", consumed: 0, released: 0, granted: 0, removed: 0 },
+      { day: "2009-01-03", consumed: 3, released: 5, granted: 0, removed: 0 },
     ],
   });
   assert.equal(

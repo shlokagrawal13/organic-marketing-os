@@ -1,0 +1,99 @@
+{
+  "regression": "The credit parser and CSV tests failed before implementation. Coverage includes partial settlement, grant and reduction, UTC boundaries, contradictory adjustments and unsafe totals. The browser verifies four totals and a read-only comparison.",
+  "schemaVersion": 1,
+  "taskId": "ADMIN-CREDIT-MOVEMENTS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "08c3ea18be2ba17e54e473cefd63459b3eaa8b8a",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-admin.ts",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin-credit-movements-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-activity.ts",
+    "packages/core/platform-report-csv.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/admin-credit-movements-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-credit-movements-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-credit-movements-final-ci-receipt.json",
+  "title": "Separate grants and removals from settled credit usage",
+  "scope": "Admin Activity separates granted and removed credits from consumed and released amounts in daily totals, comparisons and CSV. Invalid ledger movements block reporting. Removed credits include manual reductions and cannot establish cash refunds.",
+  "recordedLocalDate": "2026-12-29",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 50,
+    "httpPassed": 2,
+    "browserPassed": 40,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 40
+      },
+      {
+        "spec": "billing.test.ts",
+        "http": 1,
+        "browser": 0
+      }
+    ],
+    "httpSpecs": [
+      "platform-admin.test.ts",
+      "billing.test.ts"
+    ],
+    "unit": [
+      "platform-billing-ui.test.ts",
+      "platform-admin.test.ts",
+      "platform-activity-ui.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events and invoices.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the admin-credit-movements receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check queue depth and historical storage coverage against master section 55. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
+  "prior": [
+    {
+      "taskId": "ADMIN-REVERSAL-FILTER",
+      "commit": "08c3ea18be2ba17e54e473cefd63459b3eaa8b8a",
+      "tree": "0e76c54c2cd4afb213cbc47ef6bb197275c0bbd2",
+      "runId": 52425043078,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52425043078",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 908,
+        "http": 156,
+        "browser": 350,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-reversal-filter-final-ci-receipt.json",
+      "sourcePackageSha256": "d80e933e7aa546aa9b5c255fa1244b814da8e7a0fe452b8b7a442decf4b9420e"
+    }
+  ]
+}

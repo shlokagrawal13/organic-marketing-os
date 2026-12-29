@@ -103,14 +103,31 @@ export class PlatformAdminService {
     // On partial settlement the unused part of the hold returns to available.
     // Count that amount as released, never as spend or a new grant.
     const rows = await this.db.$queryRaw<
-      { day: string; consumed: bigint; released: bigint }[]
+      {
+        day: string;
+        consumed: bigint;
+        released: bigint;
+        granted: bigint;
+        removed: bigint;
+        valid: boolean;
+      }[]
     >`
 SELECT to_char("createdAt",'YYYY-MM-DD') AS day,
 sum(CASE WHEN kind='CONSUME' THEN -"reservedDelta"::bigint-"availableDelta" ELSE 0 END)::bigint AS consumed,
-sum("availableDelta") AS released
-FROM "CreditEntry" WHERE kind IN ('CONSUME','RELEASE')
+coalesce(sum("availableDelta") FILTER (WHERE kind IN ('CONSUME','RELEASE')),0) AS released,
+coalesce(sum("availableDelta") FILTER (WHERE kind='GRANT'),0) AS granted,
+-coalesce(sum("availableDelta") FILTER (WHERE kind='ADJUSTMENT'),0) AS removed,
+bool_and(CASE kind
+  WHEN 'GRANT' THEN "reservedDelta"=0 AND "availableDelta">0
+  WHEN 'ADJUSTMENT' THEN "reservedDelta"=0 AND "availableDelta"<0
+  WHEN 'RELEASE' THEN "availableDelta">0 AND "availableDelta"=-"reservedDelta"::bigint
+  WHEN 'CONSUME' THEN "availableDelta">=0 AND "availableDelta"< -"reservedDelta"::bigint
+  ELSE false END) AS valid
+FROM "CreditEntry" WHERE kind IN ('CONSUME','RELEASE','GRANT','ADJUSTMENT')
 AND "createdAt">=${range.start}::date AND "createdAt"<${range.end}::date+1
 GROUP BY 1`;
+    if (rows.some((row) => !row.valid))
+      throw Error("Invalid credit activity evidence.");
     const byDay = new Map(rows.map((row) => [row.day, row]));
     const days = activityDates(range).map((day) => {
       const row = byDay.get(day);
@@ -118,6 +135,8 @@ GROUP BY 1`;
         day,
         consumed: Number(row?.consumed ?? 0),
         released: Number(row?.released ?? 0),
+        granted: Number(row?.granted ?? 0),
+        removed: Number(row?.removed ?? 0),
       };
     });
     return {

@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "ADMIN-REVERSAL-FILTER",
+    "taskId": "ADMIN-CREDIT-MOVEMENTS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-reversal-filter-evidence.json",
-    "scope": "Admin Billing filters credit reversals by refund adjustment or expiry. The cursor and results use the same filter. Page totals cover verified product credits only. These signed test events cannot confirm a cash refund.",
-    "nextAction": "Check the admin-reversal-filter receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Admin credit removal activity and transaction scope. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
+    "evidence": "docs/qa/admin-credit-movements-evidence.json",
+    "scope": "Admin Activity separates granted and removed credits from consumed and released amounts in daily totals, comparisons and CSV. Invalid ledger movements block reporting. Removed credits include manual reductions and cannot establish cash refunds.",
+    "nextAction": "Check the admin-credit-movements receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check queue depth and historical storage coverage against master section 55. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,7 +841,7 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "ADMIN-REVERSAL-FILTER",
+    "taskId": "ADMIN-CREDIT-MOVEMENTS",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 50,
@@ -873,7 +873,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/admin-reversal-filter-evidence.json"
+    "evidence": "docs/qa/admin-credit-movements-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7622,13 +7622,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/admin-reversal-filter-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/admin-credit-movements-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "ADMIN-REVERSAL-FILTER",
+    "taskId": "ADMIN-CREDIT-MOVEMENTS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-reversal-filter-evidence.json",
-    "scope": "Admin Billing filters credit reversals by refund adjustment or expiry. The cursor and results use the same filter. Page totals cover verified product credits only. These signed test events cannot confirm a cash refund.",
-    "nextAction": "Check the admin-reversal-filter receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Admin credit removal activity and transaction scope. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
+    "evidence": "docs/qa/admin-credit-movements-evidence.json",
+    "scope": "Admin Activity separates granted and removed credits from consumed and released amounts in daily totals, comparisons and CSV. Invalid ledger movements block reporting. Removed credits include manual reductions and cannot establish cash refunds.",
+    "nextAction": "Check the admin-credit-movements receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check queue depth and historical storage coverage against master section 55. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13327,13 +13327,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "ADMIN-REVERSAL-FILTER",
+  "taskId": "ADMIN-CREDIT-MOVEMENTS",
   "currentWork": {
-    "taskId": "ADMIN-REVERSAL-FILTER",
+    "taskId": "ADMIN-CREDIT-MOVEMENTS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-reversal-filter-evidence.json",
-    "scope": "Admin Billing filters credit reversals by refund adjustment or expiry. The cursor and results use the same filter. Page totals cover verified product credits only. These signed test events cannot confirm a cash refund.",
-    "nextAction": "Check the admin-reversal-filter receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Admin credit removal activity and transaction scope. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
+    "evidence": "docs/qa/admin-credit-movements-evidence.json",
+    "scope": "Admin Activity separates granted and removed credits from consumed and released amounts in daily totals, comparisons and CSV. Invalid ledger movements block reporting. Removed credits include manual reductions and cannot establish cash refunds.",
+    "nextAction": "Check the admin-credit-movements receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check queue depth and historical storage coverage against master section 55. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13988,7 +13988,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused credit reversal checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused credit movement checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15286,7 +15286,7 @@
     }
   },
   "currentLocal": {
-    "taskId": "ADMIN-REVERSAL-FILTER",
+    "taskId": "ADMIN-CREDIT-MOVEMENTS",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 50,
@@ -15318,14 +15318,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/admin-reversal-filter-evidence.json"
+    "evidence": "docs/qa/admin-credit-movements-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "ADMIN-REVERSAL-FILTER",
+    "taskId": "ADMIN-CREDIT-MOVEMENTS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-reversal-filter-evidence.json",
-    "scope": "Admin Billing filters credit reversals by refund adjustment or expiry. The cursor and results use the same filter. Page totals cover verified product credits only. These signed test events cannot confirm a cash refund.",
-    "nextAction": "Check the admin-reversal-filter receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Admin credit removal activity and transaction scope. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
+    "evidence": "docs/qa/admin-credit-movements-evidence.json",
+    "scope": "Admin Activity separates granted and removed credits from consumed and released amounts in daily totals, comparisons and CSV. Invalid ledger movements block reporting. Removed credits include manual reductions and cannot establish cash refunds.",
+    "nextAction": "Check the admin-credit-movements receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check queue depth and historical storage coverage against master section 55. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

@@ -140,6 +140,8 @@ export function dailyActivityCsv(
       return report(parseCreditActivity(raw, range), {
         consumed: (r) => r.consumed,
         released: (r) => r.released,
+        granted: (r) => r.granted,
+        removed: (r) => r.removed,
       });
     case "failure-activity":
       return report(parseFailureActivity(raw, range), {

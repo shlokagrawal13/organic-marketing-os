@@ -75,12 +75,12 @@ function chart(
 ) {
   if (metric === "credit-activity") {
     return {
-      headers: ["Consumed", "Released"],
+      headers: ["Consumed", "Released", "Granted", "Removed"],
       undatedAllTime: null,
       rows: parseCreditActivity(raw, range).map(
-        ({ day, consumed, released }) => ({
+        ({ day, consumed, released, granted, removed }) => ({
           day,
-          values: [consumed, released],
+          values: [consumed, released, granted, removed],
         }),
       ),
     };
@@ -1158,8 +1158,10 @@ export function PlatformActivity({
       ) : metric === "credit-activity" ? (
         <p>
           Credits by UTC ledger date. Consumed is the final charge. Released
-          includes unused credits returned after a partial charge. Open holds,
-          grants and adjustments are excluded. Today is incomplete.
+          includes unused credits returned after a partial charge. Granted
+          counts new credits. Removed counts negative adjustments, including
+          expiry and refund adjustments, separately from consumption. These are
+          product credits. Open holds are excluded. Today is incomplete.
         </p>
       ) : metric === "provider-activity" ? (
         <p>
