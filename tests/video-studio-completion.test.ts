@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   activeSceneAtPlayhead,
+  activeCueForScene,
   asrSourceKey,
   captionReadabilityHint,
   createBlankScene,
@@ -1124,4 +1125,50 @@ test("script timing retains every sentence or refuses an oversized draft without
     ).ok,
     false,
   );
+});
+
+test("draft preview does not revive captions in the final silent gap or drift at decimal boundaries", () => {
+  const scene = {
+    ...createBlankScene("last"),
+    duration: 4,
+    captionCues: [{ start: 0, end: 1, text: "Opening" }],
+  };
+  assert.equal(activeCueForScene(scene, 4), null);
+  assert.equal(activeCueForScene(scene, 1), null);
+  assert.equal(activeCueForScene(scene, 0.999)?.text, "Opening");
+  const scenes = [
+    { ...scene, duration: 1.1 },
+    { ...scene, duration: 1.2 },
+    scene,
+  ];
+  assert.equal(
+    activeSceneAtPlayhead(
+      [{ duration: 1.1 }, { duration: 2.2 }, { duration: 1 }],
+      3.3,
+    )?.index,
+    2,
+  );
+  assert.equal(
+    activeSceneAtPlayhead(
+      [{ duration: 1.1 }, { duration: 2.2 }, { duration: 1 }],
+      3.29999,
+    )?.index,
+    1,
+  );
+  const hit = activeSceneAtPlayhead(scenes, 3.3)!;
+  assert.equal(hit.localTime, 1);
+  assert.equal(activeCueForScene(scene, hit.localTime), null);
+  assert.equal(
+    activeCueForScene({ ...scene, captionCues: [], caption: "Full scene" }, 4)
+      ?.text,
+    "Full scene",
+  );
+});
+test("caption shifts reject incomplete, invalid and overlapping draft timings", () => {
+  const cue = { start: 0, end: 1, text: "Caption" };
+  for (const start of [NaN, Infinity, -0.1, 0.0001])
+    assert.equal(shiftCaptionCues([{ ...cue, start }], 0.2, 4).ok, false);
+  assert.equal(shiftCaptionCues([cue, cue], 0.2, 4).ok, false);
+  assert.equal(shiftCaptionCues([cue], 0.2, NaN).ok, false);
+  assert.equal(shiftCaptionCues([cue], 1e-14, 4).ok, false);
 });

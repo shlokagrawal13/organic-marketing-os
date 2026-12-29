@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "studio-transcript-drafts-20261229",
-  "savedAtUtc": "2026-12-29T10:32:46.425Z",
+  "checkpointRevision": "studio-preview-timing-20261229",
+  "savedAtUtc": "2026-12-29T11:08:35.124Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "STUDIO-TRANSCRIPT-DRAFTS",
+  "activeTaskId": "STUDIO-PREVIEW-TIMING",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "STUDIO-TRANSCRIPT-DRAFTS",
-  "nextAction": "Check the studio-transcript-drafts receipt. Review remaining Studio and media requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
+  "nextTaskId": "STUDIO-PREVIEW-TIMING",
+  "nextAction": "Check the studio-preview-timing receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,8 +91,6 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/asr-transcript-panel.tsx",
-    "apps/web/app/content-workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -102,10 +100,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/studio-transcript-drafts-evidence.json",
+    "docs/qa/studio-preview-timing-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/asr.ts",
-    "tests/ui/video-studio-review-fixes.spec.ts",
+    "packages/core/video-studio.ts",
+    "tests/ui/video-studio-completion.spec.ts",
     "tests/video-studio-completion.test.ts"
   ],
   "sourceOfTruth": {
@@ -6831,8 +6829,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "746d7261524464fbe33d0b7911cc0f2d6e5170da",
-    "status": "INTEGRATION_95_99_VERIFIED_STUDIO_TRANSCRIPT_DRAFTS_AWAITING_EXACT_CI",
+    "commit": "666b21964cce089e8eb99fc43f03d3c58fd214cb",
+    "status": "STUDIO_TRANSCRIPT_DRAFTS_VERIFIED_STUDIO_PREVIEW_TIMING_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6847,9 +6845,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for STUDIO-TRANSCRIPT-DRAFTS. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for STUDIO-PREVIEW-TIMING. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "746d7261524464fbe33d0b7911cc0f2d6e5170da",
+    "lastLocalCheckpointCommit": "666b21964cce089e8eb99fc43f03d3c58fd214cb",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7156,7 +7154,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for STUDIO-TRANSCRIPT-DRAFTS. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for STUDIO-PREVIEW-TIMING. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7874,20 +7872,20 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "746d7261524464fbe33d0b7911cc0f2d6e5170da",
+    "latestApplicationSourceCommit": "666b21964cce089e8eb99fc43f03d3c58fd214cb",
     "localBranch": "main",
     "publication": {
-      "taskId": "INTEGRATION-95-99",
-      "commit": "746d7261524464fbe33d0b7911cc0f2d6e5170da",
-      "tree": "87e06d570984784b4f8a00de26ad36e0e4fef2c1",
-      "runId": 52488133384,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52488133384",
+      "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
+      "commit": "666b21964cce089e8eb99fc43f03d3c58fd214cb",
+      "tree": "2d795235a73a7b2bfe38a445fa814b1d604d8e80",
+      "runId": 52501913078,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52501913078",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 935,
+        "unit": 936,
         "http": 156,
         "browser": 359,
         "recovery": 5,
@@ -7895,21 +7893,21 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration-95-99-final-ci-receipt.json",
-      "sourcePackageSha256": "ac82594528622fdc3817c0e38b4e84731d4ed87f399bab25d6bbbb9d3ee4b261"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-transcript-drafts-final-ci-receipt.json",
+      "sourcePackageSha256": "11de91a7f89a838b69b3e31d7dffebc0bb3b6f80a75b12da8a1b48af5ba29660"
     },
     "latestPublication": {
-      "taskId": "INTEGRATION-95-99",
-      "commit": "746d7261524464fbe33d0b7911cc0f2d6e5170da",
-      "tree": "87e06d570984784b4f8a00de26ad36e0e4fef2c1",
-      "runId": 52488133384,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52488133384",
+      "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
+      "commit": "666b21964cce089e8eb99fc43f03d3c58fd214cb",
+      "tree": "2d795235a73a7b2bfe38a445fa814b1d604d8e80",
+      "runId": 52501913078,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52501913078",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 935,
+        "unit": 936,
         "http": 156,
         "browser": 359,
         "recovery": 5,
@@ -7917,13 +7915,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration-95-99-final-ci-receipt.json",
-      "sourcePackageSha256": "ac82594528622fdc3817c0e38b4e84731d4ed87f399bab25d6bbbb9d3ee4b261"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-transcript-drafts-final-ci-receipt.json",
+      "sourcePackageSha256": "11de91a7f89a838b69b3e31d7dffebc0bb3b6f80a75b12da8a1b48af5ba29660"
     },
     "currentUploadGate": {
-      "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
+      "taskId": "STUDIO-PREVIEW-TIMING",
       "status": "awaiting_exact_ci",
-      "baseCommit": "746d7261524464fbe33d0b7911cc0f2d6e5170da",
+      "baseCommit": "666b21964cce089e8eb99fc43f03d3c58fd214cb",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7932,8 +7930,6 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/asr-transcript-panel.tsx",
-        "apps/web/app/content-workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7943,20 +7939,20 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/studio-transcript-drafts-evidence.json",
+        "docs/qa/studio-preview-timing-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/asr.ts",
-        "tests/ui/video-studio-review-fixes.spec.ts",
+        "packages/core/video-studio.ts",
+        "tests/ui/video-studio-completion.spec.ts",
         "tests/video-studio-completion.test.ts"
       ],
-      "evidence": "docs/qa/studio-transcript-drafts-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-transcript-drafts-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-transcript-drafts-final-ci-receipt.json"
+      "evidence": "docs/qa/studio-preview-timing-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-preview-timing-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-preview-timing-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
+      "taskId": "STUDIO-PREVIEW-TIMING",
       "status": "awaiting_exact_ci",
-      "baseCommit": "746d7261524464fbe33d0b7911cc0f2d6e5170da",
+      "baseCommit": "666b21964cce089e8eb99fc43f03d3c58fd214cb",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7965,8 +7961,6 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/asr-transcript-panel.tsx",
-        "apps/web/app/content-workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7976,25 +7970,32 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/studio-transcript-drafts-evidence.json",
+        "docs/qa/studio-preview-timing-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/asr.ts",
-        "tests/ui/video-studio-review-fixes.spec.ts",
+        "packages/core/video-studio.ts",
+        "tests/ui/video-studio-completion.spec.ts",
         "tests/video-studio-completion.test.ts"
       ],
-      "evidence": "docs/qa/studio-transcript-drafts-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-transcript-drafts-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-transcript-drafts-final-ci-receipt.json"
+      "evidence": "docs/qa/studio-preview-timing-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-preview-timing-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-preview-timing-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "STUDIO-TRANSCRIPT-DRAFTS",
+      "id": "STUDIO-PREVIEW-TIMING",
       "state": "awaiting_exact_ci",
+      "title": "Respect silent endings and validate draft caption shifts",
+      "nextAction": "Check the studio-preview-timing receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
+      "currentEvidence": "docs/qa/studio-preview-timing-evidence.json"
+    },
+    {
+      "id": "STUDIO-TRANSCRIPT-DRAFTS",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Preserve complete script drafts and recheck timed captions before applying",
-      "nextAction": "Check the studio-transcript-drafts receipt. Review remaining Studio and media requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/studio-transcript-drafts-evidence.json"
     },
     {
@@ -9826,6 +9827,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-29 STUDIO-PREVIEW-TIMING. The preview keeps the final scene visible without reviving expired cues. Decimal scene boundaries tolerate floating point noise. Shifts reject malformed, overlapping and sub-millisecond inputs before editing captions.",
     "2026-12-29 STUDIO-TRANSCRIPT-DRAFTS. Script-timed drafts retain up to 60 sentences and reject oversized input before replacement. Existing timed captions are checked during review and again on apply. Drafts are synthetic and do not analyze audio.",
     "2026-12-29 INTEGRATION-95-99. PRs #95 through #99 add scene subtitle transfer, caption navigation, revision comparison, calendar overlap review and localization comparison. History checks item and revision identity before offering Compare and Restore. Historical snapshots may omit identity when the version row binds them to the item.",
     "2026-12-29 ADMIN-HEALTH-TOTALS. Admin Health checks totals for publishing attempts, schedules, credit reservations, subscriptions and events against their status counts. Inconsistent reports stay hidden until a fresh read succeeds. Current subscriptions and open credits remain separate from date-filtered activity.",
@@ -10203,10 +10205,38 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/studio-transcript-drafts-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/studio-preview-timing-evidence.json",
   "latestStatus": {
-    "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
+    "taskId": "STUDIO-PREVIEW-TIMING",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/studio-preview-timing-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/video-studio.ts",
+      "tests/ui/video-studio-completion.spec.ts",
+      "tests/video-studio-completion.test.ts"
+    ],
+    "nextAction": "Check the studio-preview-timing receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+  },
+  "previousLatestStatus": {
+    "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10232,79 +10262,16 @@
       "tests/ui/video-studio-review-fixes.spec.ts",
       "tests/video-studio-completion.test.ts"
     ],
-    "nextAction": "Check the studio-transcript-drafts receipt. Review remaining Studio and media requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
-  },
-  "previousLatestStatus": {
-    "taskId": "INTEGRATION-95-99",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/web/app/calendar-schedule-overlap-helpers.ts",
-      "apps/web/app/calendar-schedule-overlap-panel.module.css",
-      "apps/web/app/calendar-schedule-overlap-panel.tsx",
-      "apps/web/app/caption-editor.tsx",
-      "apps/web/app/content-calendar-panel.tsx",
-      "apps/web/app/content-workspace.tsx",
-      "apps/web/app/localization-copy-comparison-helpers.ts",
-      "apps/web/app/localization-copy-comparison-panel.module.css",
-      "apps/web/app/localization-copy-comparison-panel.tsx",
-      "apps/web/app/localization-panel.module.css",
-      "apps/web/app/localization-panel.tsx",
-      "apps/web/app/render-caption-helpers.ts",
-      "apps/web/app/render-caption-summary.module.css",
-      "apps/web/app/render-caption-summary.tsx",
-      "apps/web/app/render-review.module.css",
-      "apps/web/app/render-review.tsx",
-      "apps/web/app/revision-comparison-helpers.ts",
-      "apps/web/app/revision-comparison-view.module.css",
-      "apps/web/app/revision-comparison-view.tsx",
-      "apps/web/app/revision-history-panel.tsx",
-      "apps/web/app/scene-subtitle-helpers.ts",
-      "apps/web/app/scene-subtitle-panel.module.css",
-      "apps/web/app/scene-subtitle-panel.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/calendar-schedule-overlap-evidence.json",
-      "docs/qa/integration-95-99-evidence.json",
-      "docs/qa/localization-copy-comparison-evidence.json",
-      "docs/qa/render-caption-review-evidence.json",
-      "docs/qa/revision-comparison-evidence.json",
-      "docs/qa/scene-subtitle-import-evidence.json",
-      "docs/qa/verification-summary.json",
-      "tests/calendar-schedule-overlap.test.ts",
-      "tests/localization-copy-comparison.test.ts",
-      "tests/render-caption-review.test.ts",
-      "tests/revision-comparison.test.ts",
-      "tests/scene-subtitle-import.test.ts",
-      "tests/ui/calendar-schedule-overlap.spec.ts",
-      "tests/ui/localization-copy-comparison.spec.ts",
-      "tests/ui/render-caption-review.spec.ts",
-      "tests/ui/revision-comparison.spec.ts",
-      "tests/ui/scene-subtitle-import.spec.ts"
-    ],
-    "nextAction": "Closed by #815",
-    "commit": "746d7261524464fbe33d0b7911cc0f2d6e5170da",
-    "tree": "87e06d570984784b4f8a00de26ad36e0e4fef2c1",
-    "runId": 52488133384,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52488133384",
+    "nextAction": "Closed by #816",
+    "commit": "666b21964cce089e8eb99fc43f03d3c58fd214cb",
+    "tree": "2d795235a73a7b2bfe38a445fa814b1d604d8e80",
+    "runId": 52501913078,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52501913078",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 935,
+      "unit": 936,
       "http": 156,
       "browser": 359,
       "recovery": 5,
@@ -10312,12 +10279,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration-95-99-final-ci-receipt.json",
-    "sourcePackageSha256": "ac82594528622fdc3817c0e38b4e84731d4ed87f399bab25d6bbbb9d3ee4b261"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-transcript-drafts-final-ci-receipt.json",
+    "sourcePackageSha256": "11de91a7f89a838b69b3e31d7dffebc0bb3b6f80a75b12da8a1b48af5ba29660"
   },
   "activeTask": {
-    "id": "STUDIO-TRANSCRIPT-DRAFTS",
-    "title": "Preserve complete script drafts and recheck timed captions before applying",
+    "id": "STUDIO-PREVIEW-TIMING",
+    "title": "Respect silent endings and validate draft caption shifts",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10331,9 +10298,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
+    "taskId": "STUDIO-PREVIEW-TIMING",
     "status": "awaiting_exact_ci",
-    "baseCommit": "746d7261524464fbe33d0b7911cc0f2d6e5170da",
+    "baseCommit": "666b21964cce089e8eb99fc43f03d3c58fd214cb",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10342,8 +10309,6 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/asr-transcript-panel.tsx",
-      "apps/web/app/content-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10353,15 +10318,15 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/studio-transcript-drafts-evidence.json",
+      "docs/qa/studio-preview-timing-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/asr.ts",
-      "tests/ui/video-studio-review-fixes.spec.ts",
+      "packages/core/video-studio.ts",
+      "tests/ui/video-studio-completion.spec.ts",
       "tests/video-studio-completion.test.ts"
     ],
-    "evidence": "docs/qa/studio-transcript-drafts-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-transcript-drafts-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-transcript-drafts-final-ci-receipt.json"
+    "evidence": "docs/qa/studio-preview-timing-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-preview-timing-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-preview-timing-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10992,11 +10957,11 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "regression": "Before the fix the 60-sentence test returned only six. The browser check for caption edits passed on the prior build too. New coverage verifies an oversized sentence is refused and a seventh cue survives.",
+    "regression": "Before the change the draft preview showed one expired cue at End instead of zero. Two unit regressions failed on the expired cue and invalid shift source. The browser seeks into a closing scene and verifies that its brief cue disappears at End.",
     "schemaVersion": 1,
-    "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
+    "taskId": "STUDIO-PREVIEW-TIMING",
     "status": "awaiting_exact_ci",
-    "baseCommit": "746d7261524464fbe33d0b7911cc0f2d6e5170da",
+    "baseCommit": "666b21964cce089e8eb99fc43f03d3c58fd214cb",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -11005,8 +10970,6 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/asr-transcript-panel.tsx",
-      "apps/web/app/content-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -11016,22 +10979,22 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/studio-transcript-drafts-evidence.json",
+      "docs/qa/studio-preview-timing-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/asr.ts",
-      "tests/ui/video-studio-review-fixes.spec.ts",
+      "packages/core/video-studio.ts",
+      "tests/ui/video-studio-completion.spec.ts",
       "tests/video-studio-completion.test.ts"
     ],
-    "evidence": "docs/qa/studio-transcript-drafts-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-transcript-drafts-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-transcript-drafts-final-ci-receipt.json",
-    "title": "Preserve complete script drafts and recheck timed captions before applying",
-    "scope": "Script-timed drafts retain up to 60 sentences and reject oversized input before replacement. Existing timed captions are checked during review and again on apply. Drafts are synthetic and do not analyze audio.",
+    "evidence": "docs/qa/studio-preview-timing-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-preview-timing-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-preview-timing-final-ci-receipt.json",
+    "title": "Respect silent endings and validate draft caption shifts",
+    "scope": "The preview keeps the final scene visible without reviving expired cues. Decimal scene boundaries tolerate floating point noise. Shifts reject malformed, overlapping and sub-millisecond inputs before editing captions.",
     "recordedLocalDate": "2026-12-29",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 21,
+      "unitPassed": 23,
       "httpPassed": 1,
       "browserPassed": 7,
       "flows": [
@@ -11046,7 +11009,7 @@
           "browser": 3
         },
         {
-          "spec": "scene-subtitle-import",
+          "spec": "caption-editor-tools",
           "http": 0,
           "browser": 2
         }
@@ -11065,20 +11028,20 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the studio-transcript-drafts receipt. Review remaining Studio and media requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
+    "nextAction": "Check the studio-preview-timing receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
     "prior": [
       {
-        "taskId": "INTEGRATION-95-99",
-        "commit": "746d7261524464fbe33d0b7911cc0f2d6e5170da",
-        "tree": "87e06d570984784b4f8a00de26ad36e0e4fef2c1",
-        "runId": 52488133384,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52488133384",
+        "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
+        "commit": "666b21964cce089e8eb99fc43f03d3c58fd214cb",
+        "tree": "2d795235a73a7b2bfe38a445fa814b1d604d8e80",
+        "runId": 52501913078,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52501913078",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 935,
+          "unit": 936,
           "http": 156,
           "browser": 359,
           "recovery": 5,
@@ -11086,8 +11049,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration-95-99-final-ci-receipt.json",
-        "sourcePackageSha256": "ac82594528622fdc3817c0e38b4e84731d4ed87f399bab25d6bbbb9d3ee4b261"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-transcript-drafts-final-ci-receipt.json",
+        "sourcePackageSha256": "11de91a7f89a838b69b3e31d7dffebc0bb3b6f80a75b12da8a1b48af5ba29660"
       }
     ]
   },
@@ -24521,8 +24484,6 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/asr-transcript-panel.tsx",
-    "apps/web/app/content-workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -24532,10 +24493,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/studio-transcript-drafts-evidence.json",
+    "docs/qa/studio-preview-timing-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/asr.ts",
-    "tests/ui/video-studio-review-fixes.spec.ts",
+    "packages/core/video-studio.ts",
+    "tests/ui/video-studio-completion.spec.ts",
     "tests/video-studio-completion.test.ts"
   ],
   "secondUx01bPublication": {
@@ -29409,12 +29370,12 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
+    "taskId": "STUDIO-PREVIEW-TIMING",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 21,
+      "unitPassed": 23,
       "httpPassed": 1,
       "browserPassed": 7,
       "flows": [
@@ -29429,7 +29390,7 @@
           "browser": 3
         },
         {
-          "spec": "scene-subtitle-import",
+          "spec": "caption-editor-tools",
           "http": 0,
           "browser": 2
         }
@@ -29448,7 +29409,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/studio-transcript-drafts-evidence.json"
+    "evidence": "docs/qa/studio-preview-timing-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

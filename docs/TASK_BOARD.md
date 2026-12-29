@@ -1,3 +1,9 @@
+## STUDIO-PREVIEW-TIMING - 2026-12-29
+
+The preview keeps the final scene visible without reviving expired cues. Decimal scene boundaries tolerate floating point noise. Shifts reject malformed, overlapping and sub-millisecond inputs before editing captions.
+
+Production builds, 23 focused tests, 1 HTTP test, 7 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/studio-preview-timing-evidence.json. STUDIO-TRANSCRIPT-DRAFTS at 666b2196 passed all 41 steps of #816 with a paired receipt. Check the studio-preview-timing receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership. Live providers, devices, deployment and full acceptance remain open.
+
 ## STUDIO-TRANSCRIPT-DRAFTS - 2026-12-29
 
 Script-timed drafts retain up to 60 sentences and reject oversized input before replacement. Existing timed captions are checked during review and again on apply. Drafts are synthetic and do not analyze audio.
@@ -1741,7 +1747,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| STUDIO-TRANSCRIPT-DRAFTS | awaiting_exact_ci | Video Studio | Script draft integrity | Check exact CI | docs/qa/studio-transcript-drafts-evidence.json |
+| STUDIO-PREVIEW-TIMING | awaiting_exact_ci | Video Studio | Draft caption timing | Check exact CI | docs/qa/studio-preview-timing-evidence.json |
+| STUDIO-TRANSCRIPT-DRAFTS | completed_published_exact_ci_verified_package_receipt_paired | Video Studio | Script draft integrity | Closed by #816 | docs/qa/studio-transcript-drafts-evidence.json |
 | INTEGRATION-95-99 | completed_published_exact_ci_verified_package_receipt_paired | Studio, Calendar and Localization | Integrate #95 through #99 | Closed by #815 | docs/qa/integration-95-99-evidence.json |
 | ADMIN-HEALTH-TOTALS | completed_published_exact_ci_verified_package_receipt_paired | Admin | Health status totals | Closed by #814 | docs/qa/admin-health-totals-evidence.json |
 | ADMIN-QUEUE-SNAPSHOT | completed_published_exact_ci_verified_package_receipt_paired | Admin | Queue snapshot checks | Closed by #813 | docs/qa/admin-queue-snapshot-evidence.json |

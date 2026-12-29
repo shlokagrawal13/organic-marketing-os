@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
+    "taskId": "STUDIO-PREVIEW-TIMING",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/studio-transcript-drafts-evidence.json",
-    "scope": "Script-timed drafts retain up to 60 sentences and reject oversized input before replacement. Existing timed captions are checked during review and again on apply. Drafts are synthetic and do not analyze audio.",
-    "nextAction": "Check the studio-transcript-drafts receipt. Review remaining Studio and media requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/studio-preview-timing-evidence.json",
+    "scope": "The preview keeps the final scene visible without reviving expired cues. Decimal scene boundaries tolerate floating point noise. Shifts reject malformed, overlapping and sub-millisecond inputs before editing captions.",
+    "nextAction": "Check the studio-preview-timing receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,10 +841,10 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
+    "taskId": "STUDIO-PREVIEW-TIMING",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 21,
+    "unitPassed": 23,
     "httpPassed": 1,
     "browserPassed": 7,
     "flows": [
@@ -859,7 +859,7 @@
         "browser": 3
       },
       {
-        "spec": "scene-subtitle-import",
+        "spec": "caption-editor-tools",
         "http": 0,
         "browser": 2
       }
@@ -877,7 +877,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/studio-transcript-drafts-evidence.json"
+    "evidence": "docs/qa/studio-preview-timing-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7626,13 +7626,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/studio-transcript-drafts-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/studio-preview-timing-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
+    "taskId": "STUDIO-PREVIEW-TIMING",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/studio-transcript-drafts-evidence.json",
-    "scope": "Script-timed drafts retain up to 60 sentences and reject oversized input before replacement. Existing timed captions are checked during review and again on apply. Drafts are synthetic and do not analyze audio.",
-    "nextAction": "Check the studio-transcript-drafts receipt. Review remaining Studio and media requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/studio-preview-timing-evidence.json",
+    "scope": "The preview keeps the final scene visible without reviving expired cues. Decimal scene boundaries tolerate floating point noise. Shifts reject malformed, overlapping and sub-millisecond inputs before editing captions.",
+    "nextAction": "Check the studio-preview-timing receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13331,13 +13331,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
+  "taskId": "STUDIO-PREVIEW-TIMING",
   "currentWork": {
-    "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
+    "taskId": "STUDIO-PREVIEW-TIMING",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/studio-transcript-drafts-evidence.json",
-    "scope": "Script-timed drafts retain up to 60 sentences and reject oversized input before replacement. Existing timed captions are checked during review and again on apply. Drafts are synthetic and do not analyze audio.",
-    "nextAction": "Check the studio-transcript-drafts receipt. Review remaining Studio and media requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/studio-preview-timing-evidence.json",
+    "scope": "The preview keeps the final scene visible without reviving expired cues. Decimal scene boundaries tolerate floating point noise. Shifts reject malformed, overlapping and sub-millisecond inputs before editing captions.",
+    "nextAction": "Check the studio-preview-timing receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -15290,10 +15290,10 @@
     }
   },
   "currentLocal": {
-    "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
+    "taskId": "STUDIO-PREVIEW-TIMING",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 21,
+    "unitPassed": 23,
     "httpPassed": 1,
     "browserPassed": 7,
     "flows": [
@@ -15308,7 +15308,7 @@
         "browser": 3
       },
       {
-        "spec": "scene-subtitle-import",
+        "spec": "caption-editor-tools",
         "http": 0,
         "browser": 2
       }
@@ -15326,14 +15326,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/studio-transcript-drafts-evidence.json"
+    "evidence": "docs/qa/studio-preview-timing-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "STUDIO-TRANSCRIPT-DRAFTS",
+    "taskId": "STUDIO-PREVIEW-TIMING",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/studio-transcript-drafts-evidence.json",
-    "scope": "Script-timed drafts retain up to 60 sentences and reject oversized input before replacement. Existing timed captions are checked during review and again on apply. Drafts are synthetic and do not analyze audio.",
-    "nextAction": "Check the studio-transcript-drafts receipt. Review remaining Studio and media requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/studio-preview-timing-evidence.json",
+    "scope": "The preview keeps the final scene visible without reviving expired cues. Decimal scene boundaries tolerate floating point noise. Shifts reject malformed, overlapping and sub-millisecond inputs before editing captions.",
+    "nextAction": "Check the studio-preview-timing receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

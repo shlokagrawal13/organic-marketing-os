@@ -1,4 +1,11 @@
-import { sceneCaptionCues, sceneTimeline, type CaptionCue } from "./captions";
+import {
+  captionCueSchema,
+  captionTimingError,
+  MAX_CAPTION_CUES,
+  sceneCaptionCues,
+  sceneTimeline,
+  type CaptionCue,
+} from "./captions";
 
 export const MIN_SCENE_DURATION = 1;
 export const MAX_SCENE_DURATION = 60;
@@ -333,7 +340,31 @@ export function shiftCaptionCues(
   deltaSeconds: number,
   sceneDuration: number,
 ): { ok: true; nextCues: CaptionCue[] } | { ok: false; error: string } {
-  if (!Number.isFinite(deltaSeconds) || deltaSeconds === 0) {
+  if (
+    !Number.isFinite(sceneDuration) ||
+    sceneDuration < MIN_SCENE_DURATION ||
+    sceneDuration > MAX_SCENE_DURATION
+  )
+    return {
+      ok: false,
+      error: "Fix the scene duration before shifting captions.",
+    };
+  if (
+    !cues.length ||
+    cues.length > MAX_CAPTION_CUES ||
+    cues.some((cue) => !captionCueSchema.safeParse(cue).success) ||
+    captionTimingError({
+      duration: sceneDuration,
+      caption: "",
+      captionCues: [...cues],
+    })
+  )
+    return {
+      ok: false,
+      error:
+        "Fix the caption text, timing and overlaps before shifting. No cues were changed.",
+    };
+  if (!Number.isFinite(deltaSeconds) || Math.round(deltaSeconds * 1000) === 0) {
     return {
       ok: false,
       error: "Enter a non-zero shift in seconds (for example 0.5 or -0.25).",
@@ -425,6 +456,11 @@ export function captionReadabilityHint(cue: CaptionCue): {
   return { chars, durationSeconds, charsPerSecond, warning: null };
 }
 
+function snapPreviewBoundary(seconds: number) {
+  const nearest = roundMs(seconds);
+  return Math.abs(nearest - seconds) < 1e-10 ? nearest : seconds;
+}
+
 export function activeSceneAtPlayhead<T extends { duration: number }>(
   scenes: T[],
   playheadSeconds: number,
@@ -438,10 +474,16 @@ export function activeSceneAtPlayhead<T extends { duration: number }>(
     const last = entries[entries.length - 1]!;
     return { ...last, localTime: Math.max(0, last.scene.duration) };
   }
+  // Snap only floating-point noise around millisecond boundaries. A frame
+  // just before a cue or cut still belongs to the previous interval.
+  const position = snapPreviewBoundary(clamped);
   const hit =
-    entries.find((entry) => clamped >= entry.start && clamped < entry.end) ??
-    entries[0]!;
-  return { ...hit, localTime: Math.max(0, clamped - hit.start) };
+    entries.find((entry) => position < snapPreviewBoundary(entry.end)) ??
+    entries[entries.length - 1]!;
+  return {
+    ...hit,
+    localTime: Math.max(0, snapPreviewBoundary(position - hit.start)),
+  };
 }
 
 export function activeCueForScene(scene: StudioScene, localTime: number) {
@@ -450,9 +492,14 @@ export function activeCueForScene(scene: StudioScene, localTime: number) {
     caption: scene.caption ?? "",
     captionCues: scene.captionCues,
   });
+  // Review the last frame at the endpoint, including any deliberate silence.
   return (
-    cues.find((cue) => localTime >= cue.start && localTime < cue.end) ??
-    (localTime >= scene.duration && cues.length ? cues[cues.length - 1]! : null)
+    cues.find(
+      (cue) =>
+        localTime >= cue.start &&
+        (localTime < cue.end ||
+          (localTime === scene.duration && cue.end === scene.duration)),
+    ) ?? null
   );
 }
 

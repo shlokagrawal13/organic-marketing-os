@@ -111,7 +111,7 @@ test("EDITOR-01 round trip: timeline, deep duplicate, duration safety, undo/redo
       cameraMotion: "static",
       onScreenText: "Try Now",
       caption: "Closing caption",
-      captionCues: [],
+      captionCues: [{ start: 0, end: 1, text: "Brief closing cue" }],
       transition: "Cut",
       music: "",
       sfx: "",
@@ -150,6 +150,18 @@ test("EDITOR-01 round trip: timeline, deep duplicate, duration safety, undo/redo
   await expect(page.locator('[data-check-id="voice-energy"]')).toContainText(
     "AI unavailable",
   );
+
+  const seek = page.getByRole("slider", { name: "Draft preview seek" });
+  const nextScene = page.getByRole("button", { name: "Next scene in preview" });
+  await nextScene.click();
+  await nextScene.click();
+  const closingCue = page
+    .getByRole("region", { name: "Playable draft preview" })
+    .getByText("Brief closing cue", { exact: true });
+  await expect(closingCue).toBeVisible();
+  await seek.press("End");
+  await expect(closingCue).toHaveCount(0);
+  await seek.press("Home");
 
   // Pointer movement previews time on the timeline only. The inspector and
   // autosave must see the committed duration until pointerup.
