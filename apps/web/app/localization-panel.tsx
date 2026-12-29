@@ -17,11 +17,26 @@ import {
   isCsvContentType,
   isLocalizationAccessLossStatus,
   isScopedLocalizationReport,
-  matchesLocalizationScope,
-  isValidLocalizationCheckResponse,
   isValidLocalizationExportJson,
   type LocalizationAccessLossStatus,
 } from "./localization-panel-helpers";
+import {
+  DEFAULT_LOCALIZATION_PLATFORM,
+  LOCALIZATION_EXPORT_SEPARATION_NOTE,
+  LOCALIZATION_PLATFORM_CONTEXT_NOTE,
+  LOCALIZATION_SUPPORTED_PLATFORMS,
+  buildComparisonSnapshotKey,
+  buildEvaluatedFieldsSummary,
+  buildSingleCheckSnapshotKey,
+  canReusePrimaryCheckResult,
+  getDistinctComparisonLocales,
+  isDistinctComparisonLocale,
+  validateScopedLocalizationCheckResponse,
+  type ScopedLocalizationCheckResult,
+} from "./localization-copy-comparison-helpers";
+import LocalizationCopyComparisonPanel, {
+  type ComparisonRunState,
+} from "./localization-copy-comparison-panel";
 import styles from "./localization-panel.module.css";
 import type {
   ContentLocalizationEvaluation,
@@ -34,16 +49,21 @@ const PAGE_TAKE = 10;
 export default function LocalizationPanel({
   base,
   savedRevision,
+  role = "",
 }: {
   base: string;
   savedRevision: number;
+  role?: string;
 }) {
   const headingId = useId();
   const localeSelectId = useId();
+  const platformSelectId = useId();
   const titleInputId = useId();
   const hookInputId = useId();
   const bodyInputId = useId();
   const ctaInputId = useId();
+  const compareToggleId = useId();
+  const secondLocaleSelectId = useId();
 
   const [targetLocale, setTargetLocale] = useState<TargetLocale | "">("");
   const [skip, setSkip] = useState(0);
@@ -64,19 +84,38 @@ export default function LocalizationPanel({
   const [draftHook, setDraftHook] = useState("");
   const [draftBody, setDraftBody] = useState("");
   const [draftCta, setDraftCta] = useState("");
+  const [draftPlatform, setDraftPlatform] = useState<string>(
+    DEFAULT_LOCALIZATION_PLATFORM,
+  );
   const [previewEval, setPreviewEval] =
     useState<ContentLocalizationEvaluation | null>(null);
+  const [previewResult, setPreviewResult] =
+    useState<ScopedLocalizationCheckResult | null>(null);
+  const [previewResultKey, setPreviewResultKey] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [checkError, setCheckError] = useState("");
+
+  const [compareEnabled, setCompareEnabled] = useState(false);
+  const [secondLocale, setSecondLocale] = useState<TargetLocale | "">("");
+  const [differencesOnly, setDifferencesOnly] = useState(false);
+  const [comparison, setComparison] = useState<ComparisonRunState | null>(null);
 
   const panelRef = useRef<HTMLElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const prevBtnRef = useRef<HTMLButtonElement | null>(null);
   const nextBtnRef = useRef<HTMLButtonElement | null>(null);
   const refreshBtnRef = useRef<HTMLButtonElement | null>(null);
-  const pendingFocusRef = useRef<"prev" | "next" | "refresh" | "denied" | null>(
-    null,
-  );
+  const comparePrimaryHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const compareSecondaryHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const pendingFocusRef = useRef<
+    | "prev"
+    | "next"
+    | "refresh"
+    | "denied"
+    | "cmp-primary"
+    | "cmp-secondary"
+    | null
+  >(null);
 
   const mountedRef = useRef(true);
   const deniedRef = useRef(denied);
@@ -84,6 +123,7 @@ export default function LocalizationPanel({
   const activeBaseRef = useRef(base);
   activeBaseRef.current = base;
   const prevBaseRef = useRef(base);
+  const prevRoleRef = useRef(role);
   const abortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
   const exportAbortRef = useRef<AbortController | null>(null);
@@ -91,34 +131,77 @@ export default function LocalizationPanel({
   const exportLockRef = useRef(false);
   const checkAbortRef = useRef<AbortController | null>(null);
   const checkSeqRef = useRef(0);
+  const checkLockRef = useRef(false);
+  const compareGenRef = useRef(0);
+  const compareAbortRefs = useRef<{
+    primary: AbortController | null;
+    secondary: AbortController | null;
+  }>({ primary: null, secondary: null });
+  const compareLockRefs = useRef<{ primary: boolean; secondary: boolean }>({
+    primary: false,
+    secondary: false,
+  });
 
-  const activeScopeKey = `${base}|${targetLocale}|${skip}|${savedRevision}|${reloadNonce}`;
+  const activeScopeKey = `${base}|${role}|${targetLocale}|${skip}|${savedRevision}|${reloadNonce}`;
   const latestScopeRef = useRef(activeScopeKey);
   latestScopeRef.current = activeScopeKey;
 
   const previewTargetLocale = report?.targetLocale ?? targetLocale;
-  const draftContextKey = JSON.stringify([
+  const singleContext = {
     base,
-    previewTargetLocale,
+    role,
     savedRevision,
-    draftTitle,
-    draftHook,
-    draftBody,
-    draftCta,
-  ]);
+    reloadNonce,
+    primaryLocale: previewTargetLocale,
+    platform: draftPlatform,
+    title: draftTitle,
+    hook: draftHook,
+    body: draftBody,
+    cta: draftCta,
+  };
+  const draftContextKey = buildSingleCheckSnapshotKey(singleContext);
   const latestDraftContextRef = useRef(draftContextKey);
   latestDraftContextRef.current = draftContextKey;
 
+  const comparisonSnapshotKey = buildComparisonSnapshotKey({
+    ...singleContext,
+    secondaryLocale: secondLocale,
+  });
+  const latestComparisonKeyRef = useRef(comparisonSnapshotKey);
+  latestComparisonKeyRef.current = comparisonSnapshotKey;
+
+  const abortComparisonRequests = useCallback(() => {
+    compareGenRef.current += 1;
+    compareAbortRefs.current.primary?.abort();
+    compareAbortRefs.current.primary = null;
+    compareAbortRefs.current.secondary?.abort();
+    compareAbortRefs.current.secondary = null;
+    compareLockRefs.current.primary = false;
+    compareLockRefs.current.secondary = false;
+  }, []);
+
+  const invalidateComparison = useCallback(() => {
+    abortComparisonRequests();
+    if (mountedRef.current) {
+      setComparison(null);
+    }
+  }, [abortComparisonRequests]);
+
   const invalidatePreviewCheck = useCallback(() => {
     checkSeqRef.current += 1;
+    checkLockRef.current = false;
     checkAbortRef.current?.abort();
     checkAbortRef.current = null;
+    abortComparisonRequests();
     if (mountedRef.current) {
       setChecking(false);
       setPreviewEval(null);
+      setPreviewResult(null);
+      setPreviewResultKey(null);
       setCheckError("");
+      setComparison(null);
     }
-  }, []);
+  }, [abortComparisonRequests]);
 
   const enterAccessLost = useCallback(
     (status: LocalizationAccessLossStatus, reqBase: string) => {
@@ -133,7 +216,9 @@ export default function LocalizationPanel({
       exportAbortRef.current = null;
       checkAbortRef.current?.abort();
       checkAbortRef.current = null;
+      abortComparisonRequests();
       exportLockRef.current = false;
+      checkLockRef.current = false;
 
       const active = document.activeElement;
       if (
@@ -155,15 +240,22 @@ export default function LocalizationPanel({
       setExportError("");
       setExportNotice("");
       setPreviewEval(null);
+      setPreviewResult(null);
+      setPreviewResultKey(null);
       setCheckError("");
+      setComparison(null);
+      setCompareEnabled(false);
+      setSecondLocale("");
+      setDifferencesOnly(false);
       setDraftTitle("");
       setDraftHook("");
       setDraftBody("");
       setDraftCta("");
+      setDraftPlatform(DEFAULT_LOCALIZATION_PLATFORM);
       setTargetLocale("");
       setSkip(0);
     },
-    [],
+    [abortComparisonRequests],
   );
 
   useLayoutEffect(() => {
@@ -174,18 +266,22 @@ export default function LocalizationPanel({
       exportSeqRef.current += 1;
       checkSeqRef.current += 1;
       exportLockRef.current = false;
+      checkLockRef.current = false;
       abortRef.current?.abort();
       exportAbortRef.current?.abort();
       checkAbortRef.current?.abort();
+      abortComparisonRequests();
     };
-  }, []);
+  }, [abortComparisonRequests]);
 
   useEffect(() => {
     const baseChanged = prevBaseRef.current !== base;
+    const roleChanged = prevRoleRef.current !== role;
     // Resetting pagination and locale on denial must not reload the same tenant.
-    if (!baseChanged && deniedRef.current) return;
-    if (baseChanged) {
+    if (!baseChanged && !roleChanged && deniedRef.current) return;
+    if (baseChanged || roleChanged) {
       prevBaseRef.current = base;
+      prevRoleRef.current = role;
       deniedRef.current = false;
       setDenied(false);
       setDeniedStatus(null);
@@ -193,11 +289,20 @@ export default function LocalizationPanel({
       setDraftHook("");
       setDraftBody("");
       setDraftCta("");
+      setDraftPlatform(DEFAULT_LOCALIZATION_PLATFORM);
+      setCompareEnabled(false);
+      setSecondLocale("");
+      setDifferencesOnly(false);
+      setComparison(null);
+      setPreviewResult(null);
+      setPreviewResultKey(null);
+      abortComparisonRequests();
       if (targetLocale !== "" || skip !== 0) {
         seqRef.current += 1;
         exportSeqRef.current += 1;
         checkSeqRef.current += 1;
         exportLockRef.current = false;
+        checkLockRef.current = false;
         abortRef.current?.abort();
         exportAbortRef.current?.abort();
         checkAbortRef.current?.abort();
@@ -222,9 +327,11 @@ export default function LocalizationPanel({
     exportLockRef.current = false;
     setExporting(false);
     checkSeqRef.current += 1;
+    checkLockRef.current = false;
     checkAbortRef.current?.abort();
     checkAbortRef.current = null;
     setChecking(false);
+    abortComparisonRequests();
 
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -242,7 +349,10 @@ export default function LocalizationPanel({
     setExportError("");
     setExportNotice("");
     setPreviewEval(null);
+    setPreviewResult(null);
+    setPreviewResultKey(null);
     setCheckError("");
+    setComparison(null);
     setLoading(true);
 
     const params = new URLSearchParams();
@@ -301,11 +411,13 @@ export default function LocalizationPanel({
   }, [
     activeScopeKey,
     base,
+    role,
     targetLocale,
     skip,
     savedRevision,
     reloadNonce,
     enterAccessLost,
+    abortComparisonRequests,
   ]);
 
   useLayoutEffect(() => {
@@ -315,6 +427,18 @@ export default function LocalizationPanel({
       if (!denied) return;
       pendingFocusRef.current = null;
       headingRef.current?.focus();
+      return;
+    }
+    if (target === "cmp-primary") {
+      if (comparison?.primary.status === "loading") return;
+      pendingFocusRef.current = null;
+      comparePrimaryHeadingRef.current?.focus();
+      return;
+    }
+    if (target === "cmp-secondary") {
+      if (comparison?.secondary.status === "loading") return;
+      pendingFocusRef.current = null;
+      compareSecondaryHeadingRef.current?.focus();
       return;
     }
     if (loading) return;
@@ -346,7 +470,7 @@ export default function LocalizationPanel({
         headingRef.current?.focus();
       }
     }
-  }, [denied, loading, report, error]);
+  }, [denied, loading, report, error, comparison]);
 
   const canExport =
     !denied &&
@@ -514,7 +638,14 @@ export default function LocalizationPanel({
   const runPreviewCheck = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
-      if (!report || !draftTitle.trim() || deniedRef.current) return;
+      if (
+        !report ||
+        !draftTitle.trim() ||
+        deniedRef.current ||
+        checkLockRef.current
+      )
+        return;
+      checkLockRef.current = true;
       checkAbortRef.current?.abort();
       const controller = new AbortController();
       checkAbortRef.current = controller;
@@ -522,16 +653,20 @@ export default function LocalizationPanel({
       const reqBase = base;
       const scopeSnapshot = activeScopeKey;
       const draftSnapshot = draftContextKey;
+      const platformSnapshot = draftPlatform;
+      const targetLocaleSnapshot = report.targetLocale;
       setChecking(true);
       setPreviewEval(null);
+      setPreviewResult(null);
+      setPreviewResultKey(null);
       setCheckError("");
       try {
         const res = await api(
           `${reqBase}/localization/check`,
           "POST",
           {
-            targetLocale: report.targetLocale,
-            platform: "Instagram",
+            targetLocale: targetLocaleSnapshot,
+            platform: platformSnapshot,
             title: draftTitle,
             hook: draftHook,
             body: draftBody,
@@ -549,14 +684,17 @@ export default function LocalizationPanel({
           draftSnapshot !== latestDraftContextRef.current
         )
           return;
-        if (
-          !isValidLocalizationCheckResponse(res) ||
-          !matchesLocalizationScope(res, reqBase, "") ||
-          res.evaluation.targetLocale !== report.targetLocale
-        ) {
+        const validated = validateScopedLocalizationCheckResponse(res, {
+          base: reqBase,
+          targetLocale: targetLocaleSnapshot,
+          platform: platformSnapshot,
+        });
+        if (!validated) {
           throw new Error("Invalid localization check response.");
         }
-        setPreviewEval(res.evaluation);
+        setPreviewEval(validated.evaluation);
+        setPreviewResult(validated);
+        setPreviewResultKey(draftSnapshot);
       } catch (err: unknown) {
         if (
           !mountedRef.current ||
@@ -574,6 +712,8 @@ export default function LocalizationPanel({
           return;
         }
         setPreviewEval(null);
+        setPreviewResult(null);
+        setPreviewResultKey(null);
         setCheckError(
           formatLocalizationError(
             err,
@@ -583,6 +723,9 @@ export default function LocalizationPanel({
       } finally {
         if (checkAbortRef.current === controller) {
           checkAbortRef.current = null;
+        }
+        if (seq === checkSeqRef.current) {
+          checkLockRef.current = false;
         }
         if (
           mountedRef.current &&
@@ -600,11 +743,304 @@ export default function LocalizationPanel({
       activeScopeKey,
       draftContextKey,
       base,
+      draftPlatform,
       draftTitle,
       draftHook,
       draftBody,
       draftCta,
       enterAccessLost,
+    ],
+  );
+
+  const fetchComparisonSide = useCallback(
+    async (
+      side: "primary" | "secondary",
+      locale: TargetLocale,
+      snapshot: {
+        gen: number;
+        reqBase: string;
+        scopeSnapshot: string;
+        cmpKey: string;
+        platform: string;
+        title: string;
+        hook: string;
+        body: string;
+        cta: string;
+      },
+    ) => {
+      if (compareLockRefs.current[side] || deniedRef.current) return;
+      compareLockRefs.current[side] = true;
+      compareAbortRefs.current[side]?.abort();
+      const controller = new AbortController();
+      compareAbortRefs.current[side] = controller;
+      try {
+        const res = await api(
+          `${snapshot.reqBase}/localization/check`,
+          "POST",
+          {
+            targetLocale: locale,
+            platform: snapshot.platform,
+            title: snapshot.title,
+            hook: snapshot.hook,
+            body: snapshot.body,
+            cta: snapshot.cta,
+          },
+          controller.signal,
+        );
+        if (
+          !mountedRef.current ||
+          deniedRef.current ||
+          controller.signal.aborted ||
+          snapshot.gen !== compareGenRef.current ||
+          snapshot.reqBase !== activeBaseRef.current ||
+          snapshot.scopeSnapshot !== latestScopeRef.current ||
+          snapshot.cmpKey !== latestComparisonKeyRef.current
+        )
+          return;
+        const validated = validateScopedLocalizationCheckResponse(res, {
+          base: snapshot.reqBase,
+          targetLocale: locale,
+          platform: snapshot.platform,
+        });
+        if (!validated) {
+          throw new Error("Invalid localization check response.");
+        }
+        setComparison((prev) => {
+          if (!prev || prev.snapshotKey !== snapshot.cmpKey) return prev;
+          return {
+            ...prev,
+            [side]: {
+              ...prev[side],
+              status: "success",
+              result: validated,
+              error: "",
+              reusedFromSingleCheck: false,
+            },
+          };
+        });
+      } catch (err: unknown) {
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          snapshot.gen !== compareGenRef.current ||
+          snapshot.reqBase !== activeBaseRef.current ||
+          snapshot.scopeSnapshot !== latestScopeRef.current ||
+          snapshot.cmpKey !== latestComparisonKeyRef.current
+        )
+          return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        const status = (err as Error & { status?: number })?.status;
+        if (accessDenied(err) && isLocalizationAccessLossStatus(status)) {
+          enterAccessLost(status, snapshot.reqBase);
+          return;
+        }
+        const safeErr = formatLocalizationError(
+          err,
+          "Could not evaluate localization readiness.",
+        );
+        setComparison((prev) => {
+          if (!prev || prev.snapshotKey !== snapshot.cmpKey) return prev;
+          return {
+            ...prev,
+            [side]: {
+              ...prev[side],
+              status: "error",
+              result: null,
+              error: safeErr,
+            },
+          };
+        });
+      } finally {
+        if (compareAbortRefs.current[side] === controller) {
+          compareAbortRefs.current[side] = null;
+        }
+        if (snapshot.gen === compareGenRef.current) {
+          compareLockRefs.current[side] = false;
+        }
+      }
+    },
+    [enterAccessLost],
+  );
+
+  const distinctLocales = getDistinctComparisonLocales(
+    report?.availableLocales ?? [],
+    report?.targetLocale ?? "",
+  );
+  const canCompare =
+    Boolean(report) &&
+    compareEnabled &&
+    Boolean(draftTitle.trim()) &&
+    !checking &&
+    !denied &&
+    Boolean(secondLocale) &&
+    isDistinctComparisonLocale(report?.targetLocale ?? "", secondLocale);
+  const comparisonBusy =
+    comparison?.primary.status === "loading" ||
+    comparison?.secondary.status === "loading";
+
+  const runComparison = useCallback(() => {
+    if (
+      !report ||
+      !canCompare ||
+      !secondLocale ||
+      deniedRef.current ||
+      compareLockRefs.current.primary ||
+      compareLockRefs.current.secondary
+    )
+      return;
+    const primaryLocale = report.targetLocale;
+    const secondaryLocale = secondLocale;
+    const primaryLabel = report.profileGuide.label;
+    const secondaryLabel =
+      report.availableLocales.find((l) => l.code === secondaryLocale)?.label ??
+      secondaryLocale;
+    const gen = ++compareGenRef.current;
+    compareAbortRefs.current.primary?.abort();
+    compareAbortRefs.current.secondary?.abort();
+    compareLockRefs.current.primary = false;
+    compareLockRefs.current.secondary = false;
+
+    const reusePrimary =
+      previewResult !== null &&
+      canReusePrimaryCheckResult(previewResultKey, {
+        base,
+        role,
+        savedRevision,
+        reloadNonce,
+        primaryLocale,
+        platform: draftPlatform,
+        title: draftTitle,
+        hook: draftHook,
+        body: draftBody,
+        cta: draftCta,
+      }) &&
+      base === `/workspaces/${previewResult.organizationId}` &&
+      previewResult.evaluation.targetLocale === primaryLocale &&
+      previewResult.evaluation.platform === draftPlatform;
+
+    const snapshot = {
+      gen,
+      reqBase: base,
+      scopeSnapshot: activeScopeKey,
+      cmpKey: comparisonSnapshotKey,
+      platform: draftPlatform,
+      title: draftTitle,
+      hook: draftHook,
+      body: draftBody,
+      cta: draftCta,
+    };
+
+    setComparison({
+      snapshotKey: comparisonSnapshotKey,
+      platform: draftPlatform,
+      titleSnapshot: draftTitle.trim(),
+      evaluatedFields: buildEvaluatedFieldsSummary({
+        title: draftTitle,
+        hook: draftHook,
+        body: draftBody,
+        cta: draftCta,
+      }),
+      primary: reusePrimary
+        ? {
+            locale: primaryLocale,
+            label: primaryLabel,
+            status: "success",
+            result: previewResult,
+            error: "",
+            reusedFromSingleCheck: true,
+          }
+        : {
+            locale: primaryLocale,
+            label: primaryLabel,
+            status: "loading",
+            result: null,
+            error: "",
+            reusedFromSingleCheck: false,
+          },
+      secondary: {
+        locale: secondaryLocale,
+        label: secondaryLabel,
+        status: "loading",
+        result: null,
+        error: "",
+        reusedFromSingleCheck: false,
+      },
+    });
+
+    if (!reusePrimary) {
+      void fetchComparisonSide("primary", primaryLocale, snapshot);
+    }
+    void fetchComparisonSide("secondary", secondaryLocale, snapshot);
+  }, [
+    report,
+    canCompare,
+    secondLocale,
+    previewResult,
+    previewResultKey,
+    base,
+    role,
+    savedRevision,
+    reloadNonce,
+    activeScopeKey,
+    comparisonSnapshotKey,
+    draftPlatform,
+    draftTitle,
+    draftHook,
+    draftBody,
+    draftCta,
+    fetchComparisonSide,
+  ]);
+
+  const retryComparisonSide = useCallback(
+    (side: "primary" | "secondary") => {
+      if (
+        !report ||
+        !comparison ||
+        deniedRef.current ||
+        comparison.snapshotKey !== latestComparisonKeyRef.current ||
+        comparison[side].status !== "error" ||
+        compareLockRefs.current[side]
+      )
+        return;
+      const locale = comparison[side].locale;
+      pendingFocusRef.current =
+        side === "primary" ? "cmp-primary" : "cmp-secondary";
+      const snapshot = {
+        gen: compareGenRef.current,
+        reqBase: base,
+        scopeSnapshot: activeScopeKey,
+        cmpKey: comparison.snapshotKey,
+        platform: draftPlatform,
+        title: draftTitle,
+        hook: draftHook,
+        body: draftBody,
+        cta: draftCta,
+      };
+      setComparison((prev) => {
+        if (!prev || prev.snapshotKey !== snapshot.cmpKey) return prev;
+        return {
+          ...prev,
+          [side]: {
+            ...prev[side],
+            status: "loading",
+            result: null,
+            error: "",
+          },
+        };
+      });
+      void fetchComparisonSide(side, locale, snapshot);
+    },
+    [
+      report,
+      comparison,
+      base,
+      activeScopeKey,
+      draftPlatform,
+      draftTitle,
+      draftHook,
+      draftBody,
+      draftCta,
+      fetchComparisonSide,
     ],
   );
 
@@ -685,7 +1121,12 @@ export default function LocalizationPanel({
           id={localeSelectId}
           value={targetLocale || report?.targetLocale || "IN_EN_HINGLISH"}
           onChange={(e) => {
-            setTargetLocale(e.target.value as TargetLocale);
+            const next = e.target.value as TargetLocale;
+            setTargetLocale(next);
+            if (secondLocale === next) {
+              setSecondLocale("");
+            }
+            invalidateComparison();
             setSkip(0);
           }}
         >
@@ -843,11 +1284,35 @@ export default function LocalizationPanel({
             onSubmit={(e) => void runPreviewCheck(e)}
           >
             <h4>Test copy adaptation for {report.profileGuide.label}</h4>
+            <p className={styles.noteLine}>
+              {LOCALIZATION_EXPORT_SEPARATION_NOTE}
+            </p>
+            <div className={styles.fieldGroup}>
+              <label htmlFor={platformSelectId}>Platform context</label>
+              <select
+                id={platformSelectId}
+                value={draftPlatform}
+                onChange={(e) => {
+                  setDraftPlatform(e.target.value);
+                  invalidatePreviewCheck();
+                }}
+              >
+                {LOCALIZATION_SUPPORTED_PLATFORMS.map((platform) => (
+                  <option key={platform} value={platform}>
+                    {platform}
+                  </option>
+                ))}
+              </select>
+              <span className={styles.noteLine}>
+                {LOCALIZATION_PLATFORM_CONTEXT_NOTE}
+              </span>
+            </div>
             <div className={styles.fieldGroup}>
               <label htmlFor={titleInputId}>Draft title</label>
               <input
                 id={titleInputId}
                 type="text"
+                dir="auto"
                 required
                 value={draftTitle}
                 onChange={(e) => {
@@ -863,6 +1328,7 @@ export default function LocalizationPanel({
               <input
                 id={hookInputId}
                 type="text"
+                dir="auto"
                 value={draftHook}
                 onChange={(e) => {
                   setDraftHook(e.target.value);
@@ -877,6 +1343,7 @@ export default function LocalizationPanel({
               <textarea
                 id={bodyInputId}
                 rows={2}
+                dir="auto"
                 value={draftBody}
                 onChange={(e) => {
                   setDraftBody(e.target.value);
@@ -891,6 +1358,7 @@ export default function LocalizationPanel({
               <input
                 id={ctaInputId}
                 type="text"
+                dir="auto"
                 value={draftCta}
                 onChange={(e) => {
                   setDraftCta(e.target.value);
@@ -909,7 +1377,55 @@ export default function LocalizationPanel({
                 <Globe2 size={15} aria-hidden="true" />
                 Analyze localization fit
               </button>
+              <label htmlFor={compareToggleId} className={styles.inlineToggle}>
+                <input
+                  id={compareToggleId}
+                  type="checkbox"
+                  checked={compareEnabled}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setCompareEnabled(checked);
+                    if (!checked) {
+                      setDifferencesOnly(false);
+                      invalidateComparison();
+                    }
+                  }}
+                />
+                Compare with a second market
+              </label>
             </div>
+            {compareEnabled && (
+              <div className={styles.fieldGroup}>
+                <label htmlFor={secondLocaleSelectId}>
+                  Second market locale
+                </label>
+                <select
+                  id={secondLocaleSelectId}
+                  value={secondLocale}
+                  onChange={(e) => {
+                    setSecondLocale(e.target.value as TargetLocale | "");
+                    invalidateComparison();
+                  }}
+                >
+                  <option value="">Select a second market</option>
+                  {distinctLocales.map((loc) => (
+                    <option key={loc.code} value={loc.code}>
+                      {loc.label}
+                    </option>
+                  ))}
+                </select>
+                <div className={styles.chipRow}>
+                  <button
+                    type="button"
+                    className="button"
+                    disabled={!canCompare || comparisonBusy}
+                    onClick={runComparison}
+                  >
+                    Compare two markets
+                  </button>
+                </div>
+              </div>
+            )}
             {checkError && (
               <div className="alert error">
                 <span role="alert">{checkError}</span>
@@ -921,12 +1437,17 @@ export default function LocalizationPanel({
                   Preview score: {previewEval.readinessScore}% (
                   {previewEval.readinessTier})
                 </strong>
+                <div className={styles.noteLine}>
+                  Platform context: {previewEval.platform} (echoed only; scoring
+                  rules do not vary by platform)
+                </div>
                 {previewEval.issues.length > 0 ? (
                   <ul>
                     {previewEval.issues.map((iss, idx) => (
                       <li key={idx}>
-                        <strong>{iss.dimension}:</strong> {iss.message}{" "}
-                        <em>{iss.suggestion}</em>
+                        <strong>{iss.dimension}:</strong>{" "}
+                        <span dir="auto">{iss.message}</span>{" "}
+                        <em dir="auto">{iss.suggestion}</em>
                       </li>
                     ))}
                   </ul>
@@ -936,6 +1457,16 @@ export default function LocalizationPanel({
                   </p>
                 )}
               </div>
+            )}
+            {compareEnabled && comparison && (
+              <LocalizationCopyComparisonPanel
+                state={comparison}
+                differencesOnly={differencesOnly}
+                onDifferencesOnlyChange={setDifferencesOnly}
+                onRetrySide={retryComparisonSide}
+                primaryHeadingRef={comparePrimaryHeadingRef}
+                secondaryHeadingRef={compareSecondaryHeadingRef}
+              />
             )}
           </form>
 
