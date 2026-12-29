@@ -834,6 +834,7 @@ test("Task C: SocialConnectionsPanel locks switching only during authorize/revok
           body: JSON.stringify([
             {
               id: connId,
+              organizationId: orgA.id,
               provider: "YOUTUBE",
               accountLabel: "Synthetic Alpha Channel",
               externalAccountId: "UC-SYNTH-001",
@@ -1637,6 +1638,7 @@ test("Task C2: SocialConnectionsPanel enforces read/manage roles and hides conne
       body: JSON.stringify([
         {
           id: "66666666-6666-4666-8666-666666666667",
+          organizationId: org.id,
           provider: "YOUTUBE",
           accountLabel: "Editor Visible Channel",
           externalAccountId: "UC-EDITOR-1",
@@ -2245,9 +2247,15 @@ for (const action of ["authorize", "disconnect", "refresh"] as const) {
               json: [
                 {
                   id: "channel",
+                  organizationId: org.id,
+                  provider: "YOUTUBE",
                   accountLabel: "Private channel",
                   externalAccountId: "private-id",
                   scopes: [],
+                  tokenExpiresAt: null,
+                  refreshTokenExpiresAt: null,
+                  refreshPendingAt: null,
+                  revokedAt: null,
                 },
               ],
             }

@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "taskId": "YOUTUBE-GRANT-EXPIRY-GUARD",
+  "branch": "youtube-grant-expiry-guard",
+  "baseSha": "1a2d3f1e739a8fbece4c4616d7c3bdafce2948c8",
+  "ownedFiles": [
+    "apps/api/src/publication-attempts.ts",
+    "tests/youtube-grant-expiry-guard.test.ts",
+    "tests/integration/youtube-grant-expiry-guard.test.ts",
+    "docs/qa/youtube-grant-expiry-guard.json"
+  ],
+  "policyConfirmed": {
+    "schemaField": "SocialConnection.refreshTokenExpiresAt DateTime? (prisma/schema.prisma:315)",
+    "oauthContract": "packages/core/youtube-oauth.ts:88 marks refresh_token_expires_in optional; null means provider did not supply a refresh-grant expiry, NOT expired",
+    "existingPeers": [
+      "apps/api/src/social-connections.ts:401",
+      "apps/api/src/alerts.ts:107"
+    ]
+  },
+  "callersVerified": [
+    "apps/api/src/publication-attempts.ts (lines 179, 319, 401, 431 — full findFirst, no partial select)",
+    "apps/api/src/publication-scheduler.ts (lines 61, 208 — full findFirst, no partial select)",
+    "apps/api/src/publications.ts (lines 280, 458 — full findFirst, no partial select)",
+    "apps/api/src/youtube-dispatch.ts (line 40 — full findFirst, no partial select)"
+  ],
+  "redBeforeImplementation": {
+    "unit": "1/5 passed (4 failed): activeConnection accepted exact-expiry and expired refreshTokenExpiresAt, omitted/malformed metadata, and lacked a deterministic single-instant clock parameter",
+    "http": "0/1 passed: POST /workspaces/:org/publication-intents/:id/youtube-policy-review returned 201 instead of 409 for valid access token + expired refreshTokenExpiresAt"
+  },
+  "fix": "Required refreshTokenExpiresAt: Date | null on activeConnection, added optional now: Date = new Date() so tokenExpiresAt and refreshTokenExpiresAt evaluate against one instant, rejected expired/exact-boundary/omitted/malformed expiry dates, rejected non-null/undefined revokedAt/refreshPendingAt and non-array scopes, kept null refreshTokenExpiresAt distinct from expired, and preserved the existing ConflictException message.",
+  "localVerification": {
+    "unit": {
+      "passed": 38,
+      "failed": 0,
+      "files": [
+        "tests/youtube-grant-expiry-guard.test.ts",
+        "tests/social-tokens.test.ts",
+        "tests/youtube-policy.test.ts",
+        "tests/youtube-oauth.test.ts",
+        "tests/youtube-dispatch-controls.test.ts",
+        "tests/youtube-resumable.test.ts",
+        "tests/youtube-policy-maintenance.test.ts",
+        "tests/youtube-policy-review-helpers.test.ts",
+        "tests/youtube-policy-action-confirmations.test.ts",
+        "tests/youtube-policy-dispatch-safety.test.ts"
+      ]
+    },
+    "httpIntegration": {
+      "passed": 8,
+      "failed": 0,
+      "files": [
+        "tests/integration/youtube-grant-expiry-guard.test.ts",
+        "tests/integration/social-attempts.test.ts",
+        "tests/integration/social-dispatch.test.ts",
+        "tests/integration/social-oauth.test.ts"
+      ]
+    },
+    "builds": [
+      "npm run build:api",
+      "npx tsc --noEmit -p apps/web/tsconfig.json",
+      "npm run build:web (inside Playwright runner)"
+    ],
+    "playwright": {
+      "passed": 13,
+      "failed": 0,
+      "files": [
+        "tests/ui/publishing-connections-policy.spec.ts (5/5)",
+        "tests/ui/social-policy-review.spec.ts (1/1)",
+        "tests/ui/youtube-policy-dispatch-safety.spec.ts (4/4)",
+        "tests/ui/youtube-policy-review-safety.spec.ts (3/3)"
+      ]
+    },
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069548,
+      "sha256": "148c346828693801964ced7d9c2d3316f3ccca8440ff835a3a04d6f61289d906"
+    },
+    "audits": { "production": 0, "full": 0 },
+    "formatting": "prettier --write on new test/JSON files and git diff --check clean; untouched lines of apps/api/src/publication-attempts.ts left unmodified"
+  },
+  "limitations": [
+    "All checks use disposable local synthetic fixtures and stubbed fetch providers; live Google OAuth token expiry, upload dispatch, and external revocation are not exercised.",
+    "apps/api/src/publication-scheduler.ts:62-64 still checks future tokenExpiresAt <= dueAt + minFutureMs without a matching future refreshTokenExpiresAt <= dueAt pre-check (out of scope here; runDuePublicationSchedules blocks expired grants via activeConnection before claim/dispatch).",
+    "API server harness keeps YOUTUBE_LIVE_DISPATCH_ENABLED and YOUTUBE_SCHEDULED_DISPATCH_ENABLED disabled by default, so dispatch/schedule paths were exercised in-process against PostgreSQL while youtube-policy-review exercised live HTTP."
+  ]
+}

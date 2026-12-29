@@ -71,6 +71,7 @@ export class YoutubeOAuthProvider {
 
 const metadata = {
   id: true,
+  organizationId: true,
   provider: true,
   externalAccountId: true,
   accountLabel: true,

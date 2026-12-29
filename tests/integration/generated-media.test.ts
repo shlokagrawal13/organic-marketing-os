@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createWriteStream } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { Queue } from "bullmq";
+import IORedis from "ioredis";
 import { actor, db, draft, scene, until } from "../support/http";
 import { grantCredits } from "../../packages/core/credits";
 
@@ -33,7 +35,6 @@ test(
     const log = createWriteStream(".local/media-credit-api.log");
     api.stdout.pipe(log);
     api.stderr.pipe(log);
-    let stopped = false;
     try {
       await until(async () => {
         try {
@@ -407,31 +408,76 @@ test(
         notices[0].body,
         /DROP|ambiguous provider acceptance/,
       );
-      // Stop only the isolated media worker so the cancellation is definitely pre-submit.
-      process.kill(Number(process.env.TEST_MEDIA_WORKER_PID), "SIGSTOP");
-      stopped = true;
-      const queued = await call(
-        path,
-        "POST",
-        envelope("image", "Must never reach provider"),
-      );
-      const canceled = await call(
-        `${path}/${queued.body.id}/cancel`,
-        "POST",
-        {},
-      );
-      assert.equal(canceled.body.state, "CANCELED");
-      assert.equal(canceled.body.actualCostUsd, 0);
-      assert.equal(
-        (
-          await db.creditReservation.findUniqueOrThrow({
-            where: { id: canceled.body.creditReservationId },
-          })
-        ).state,
-        "RELEASED",
-      );
-      process.kill(Number(process.env.TEST_MEDIA_WORKER_PID), "SIGCONT");
-      stopped = false;
+      // Windows has no SIGSTOP. Only pause a queue on the Redis child started
+      // by this harness. Native verification keeps its worker-only signal.
+      const redisPid = process.env.TEST_DISPOSABLE_REDIS_PID;
+      let queue: Queue | undefined;
+      let redis: IORedis | undefined;
+      let paused = false;
+      try {
+        if (redisPid) {
+          assert.equal(process.env.MOS_ISOLATED_TEST_HARNESS, "true");
+          assert.match(redisPid, /^[1-9]\d*$/);
+          const url = new URL(process.env.REDIS_URL!);
+          assert.equal(url.hostname, "127.0.0.1");
+          redis = new IORedis(url.href, { retryStrategy: () => null });
+          const info = await redis.info("server");
+          assert.equal(info.match(/^process_id:(\d+)/m)?.[1], redisPid);
+          queue = new Queue("marketing-media-generation", {
+            connection: redis as any,
+          });
+          assert.equal(await queue.isPaused(), false);
+          await queue.pause();
+        } else {
+          process.kill(Number(process.env.TEST_MEDIA_WORKER_PID), "SIGSTOP");
+        }
+        paused = true;
+        const queued = await call(
+          path,
+          "POST",
+          envelope("image", "Must never reach provider"),
+        );
+        assert.equal(queued.body.state, "QUEUED");
+        const mediaQueue = queue;
+        const job = mediaQueue
+          ? await until(() => mediaQueue.getJob(queued.body.id), Boolean)
+          : undefined;
+        const canceled = await call(
+          `${path}/${queued.body.id}/cancel`,
+          "POST",
+          {},
+        );
+        assert.equal(canceled.body.state, "CANCELED");
+        assert.equal(canceled.body.actualCostUsd, 0);
+        assert.equal(
+          (
+            await db.creditReservation.findUniqueOrThrow({
+              where: { id: canceled.body.creditReservationId },
+            })
+          ).state,
+          "RELEASED",
+        );
+        if (queue && job) {
+          await queue.resume();
+          paused = false;
+          await until(
+            () => job.getState(),
+            (state) => state === "completed",
+          );
+        }
+      } finally {
+        if (queue) {
+          try {
+            if (paused) await queue.resume();
+          } finally {
+            await queue.close().finally(() => redis?.disconnect());
+          }
+        } else if (paused) {
+          process.kill(Number(process.env.TEST_MEDIA_WORKER_PID), "SIGCONT");
+        } else {
+          redis?.disconnect();
+        }
+      }
       const calls = await (await fetch("http://127.0.0.1:4998/stats")).json();
       for (const prompt of [
         "Synthetic image",
@@ -475,8 +521,6 @@ test(
         ),
       );
     } finally {
-      if (stopped)
-        process.kill(Number(process.env.TEST_MEDIA_WORKER_PID), "SIGCONT");
       api.kill("SIGTERM");
       await new Promise<void>((resolve) => {
         if (api.exitCode !== null) return resolve();

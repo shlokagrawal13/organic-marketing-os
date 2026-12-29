@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { api } from "./api-client";
 import {
   accessDenialMessage,
@@ -11,11 +18,26 @@ import {
   SocialConnectionItem,
 } from "./publishing-settings-helpers";
 import {
+  classifyChannelHealth,
+  extractWorkspaceIdFromBase,
+  isSupportedYoutubeProvider,
+  matchesChannelHealthFilter,
+  nextChannelExpiryDelayMs,
+  summarizeChannelHealth,
+  type ChannelHealthFilter,
+} from "./social-channel-helpers";
+import {
   createWriteTracker,
   SOCIAL_SAFE_ERRORS,
   validateYoutubeAuthorizationUrl,
 } from "./workspace-switch-guards";
 import styles from "./social-connections-panel.module.css";
+
+function isUncertainRevokeError(err: unknown): boolean {
+  const status = (err as { status?: unknown })?.status;
+  if (typeof status !== "number") return true;
+  return status >= 500 || status === 408 || status === 429;
+}
 
 export default function SocialConnectionsPanel({
   base,
@@ -33,14 +55,19 @@ export default function SocialConnectionsPanel({
   const [notice, setNotice] = useState("");
   const [denied, setDenied] = useState(false);
   const [staleAfterWrite, setStaleAfterWrite] = useState(false);
+  const [healthFilter, setHealthFilter] = useState<ChannelHealthFilter>("ALL");
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const canRead = ["OWNER", "ADMIN", "EDITOR", "CREATOR"].includes(role);
   const canManage = ["OWNER", "ADMIN"].includes(role);
+  const expectedOrgId = extractWorkspaceIdFromBase(base);
   const scopeGenRef = useRef(0);
   const loadGenRef = useRef(0);
   const activeBaseRef = useRef(base);
   const activeRoleRef = useRef(role);
   const actionLockRef = useRef(false);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const filterSelectRef = useRef<HTMLSelectElement | null>(null);
+  const filterSelectId = useId();
   activeBaseRef.current = base;
   activeRoleRef.current = role;
   const writePendingCbRef = useRef(onWritePendingChange);
@@ -60,10 +87,12 @@ export default function SocialConnectionsPanel({
     actionLockRef.current = false;
     setDenied(false);
     setStaleAfterWrite(false);
+    setHealthFilter("ALL");
     setConnections([]);
     setError("");
     setNotice("");
     setBusy(false);
+    setNowMs(Date.now());
     const tracker = writeTrackerRef.current;
     return () => {
       scopeGenRef.current += 1;
@@ -73,6 +102,24 @@ export default function SocialConnectionsPanel({
     };
   }, [base, role]);
 
+  useEffect(() => {
+    if (denied || !canRead || connections.length === 0) return;
+    const syncClock = () => setNowMs(Date.now());
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") syncClock();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", syncClock);
+    const delay = nextChannelExpiryDelayMs(connections, nowMs, 60_000);
+    const timer =
+      delay !== null ? window.setTimeout(syncClock, delay) : undefined;
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", syncClock);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [connections, denied, canRead, nowMs]);
+
   const handleDenial = useCallback((err: unknown) => {
     if (!isWorkspaceAccessDenial(err)) return false;
     // Invalidate overlapping reads and writes, including pending OAuth redirects.
@@ -81,6 +128,7 @@ export default function SocialConnectionsPanel({
     actionLockRef.current = false;
     setConnections([]);
     setStaleAfterWrite(false);
+    setHealthFilter("ALL");
     setNotice("");
     setDenied(true);
     setLoading(false);
@@ -91,17 +139,30 @@ export default function SocialConnectionsPanel({
   }, []);
 
   const load = useCallback(
-    async (options?: { hideOnError?: boolean }): Promise<boolean> => {
+    async (options?: {
+      hideOnError?: boolean;
+      fromRetry?: boolean;
+    }): Promise<boolean> => {
       const scopeGen = scopeGenRef.current;
       const reqGen = ++loadGenRef.current;
       const reqBase = base;
       const reqRole = role;
+      const reqOrgId = expectedOrgId;
+      const isManualRetry = Boolean(options?.fromRetry);
       if (!canRead) {
         setConnections([]);
         setStaleAfterWrite(false);
         setLoading(false);
         return false;
       }
+      if (!reqOrgId) {
+        setConnections([]);
+        setStaleAfterWrite(false);
+        setLoading(false);
+        setError("Workspace identity is invalid. Reload and try again.");
+        return false;
+      }
+      setError("");
       setLoading(true);
       try {
         const next = await api(reqBase + "/social-connections");
@@ -113,10 +174,14 @@ export default function SocialConnectionsPanel({
         ) {
           return false;
         }
-        const parsed = parseSocialConnections(next);
+        const parsed = parseSocialConnections(next, reqOrgId);
+        setNowMs(Date.now());
         setConnections(parsed);
         setStaleAfterWrite(false);
         setError("");
+        if (isManualRetry) {
+          requestAnimationFrame(() => headingRef.current?.focus());
+        }
         return true;
       } catch (err) {
         if (
@@ -128,10 +193,11 @@ export default function SocialConnectionsPanel({
           return false;
         }
         if (handleDenial(err)) return false;
+        setConnections([]);
         if (options?.hideOnError) {
-          // After a confirmed revocation, never leave stale pre-revocation rows
-          // or actionable revoke buttons on screen if the refresh fails.
-          setConnections([]);
+          // After a confirmed or uncertain revocation, never leave stale
+          // pre-revocation rows or actionable revoke buttons on screen if the
+          // refresh fails.
           setStaleAfterWrite(true);
         }
         setError(
@@ -153,7 +219,7 @@ export default function SocialConnectionsPanel({
         }
       }
     },
-    [base, role, canRead, handleDenial],
+    [base, role, canRead, expectedOrgId, handleDenial],
   );
 
   useEffect(() => {
@@ -235,6 +301,7 @@ export default function SocialConnectionsPanel({
     setNotice("");
     let failure = "";
     let confirmedRevoke = false;
+    let uncertainRevoke = false;
     try {
       const result = await api(
         reqBase + `/social-connections/${connection.id}/revoke-provider`,
@@ -268,6 +335,7 @@ export default function SocialConnectionsPanel({
         failure =
           "This channel connection is no longer available. The list has been refreshed.";
       } else {
+        uncertainRevoke = isUncertainRevokeError(err);
         failure = sanitizeSocialMessage(
           (err as Error).message,
           "Could not revoke this connection. Please try again.",
@@ -281,14 +349,20 @@ export default function SocialConnectionsPanel({
         reqBase === activeBaseRef.current &&
         reqRole === activeRoleRef.current
       ) {
-        const refreshed = await load({ hideOnError: confirmedRevoke });
+        const refreshed = await load({
+          hideOnError: confirmedRevoke || uncertainRevoke,
+        });
         if (
           scopeGen === scopeGenRef.current &&
           reqBase === activeBaseRef.current &&
           reqRole === activeRoleRef.current
         ) {
           if (failure) {
-            setError(failure);
+            setError(
+              uncertainRevoke && !refreshed
+                ? "Revocation outcome could not be confirmed and the channel list could not be refreshed. Retry loading before taking another action."
+                : failure,
+            );
           } else if (confirmedRevoke && !refreshed) {
             setError(
               "Connection state changed, but the channel list could not be refreshed. Retry loading before taking another action.",
@@ -299,6 +373,31 @@ export default function SocialConnectionsPanel({
         }
       }
     }
+  }
+
+  const classified = useMemo(
+    () =>
+      connections.map((connection) => ({
+        connection,
+        health: classifyChannelHealth(connection, nowMs),
+      })),
+    [connections, nowMs],
+  );
+  const summary = useMemo(
+    () => summarizeChannelHealth(connections, nowMs),
+    [connections, nowMs],
+  );
+  const visibleEntries = useMemo(
+    () =>
+      classified.filter((entry) =>
+        matchesChannelHealthFilter(entry.health, healthFilter),
+      ),
+    [classified, healthFilter],
+  );
+
+  function resetFilter() {
+    setHealthFilter("ALL");
+    requestAnimationFrame(() => filterSelectRef.current?.focus());
   }
 
   return (
@@ -356,7 +455,7 @@ export default function SocialConnectionsPanel({
                 className="button"
                 type="button"
                 disabled={busy || loading}
-                onClick={() => void load()}
+                onClick={() => void load({ fromRetry: true })}
               >
                 Retry loading channels
               </button>
@@ -383,70 +482,162 @@ export default function SocialConnectionsPanel({
           <p>No YouTube channel is connected to this workspace.</p>
         )
       ) : (
-        connections.map((connection) => {
-          const revoked = Boolean(connection.revokedAt);
-          const uncertain = Boolean(connection.refreshPendingAt);
-          const expired = Boolean(
-            connection.tokenExpiresAt &&
-            Date.parse(connection.tokenExpiresAt) <= Date.now(),
-          );
-          const grantExpired = Boolean(
-            connection.refreshTokenExpiresAt &&
-            Date.parse(connection.refreshTokenExpiresAt) <= Date.now(),
-          );
-          const uploadScope = connection.scopes.includes(
-            "https://www.googleapis.com/auth/youtube.upload",
-          );
-          const state = revoked
-            ? "Disconnected"
-            : uncertain
-              ? "Refresh uncertain — reconnect required"
-              : grantExpired
-                ? "Grant expired — reconnect required"
-                : expired
-                  ? "Access token expired"
-                  : uploadScope
-                    ? "Connected for review"
-                    : "Upload permission missing";
-          return (
-            <div
-              className={`social-account ${styles.accountRow}`}
-              key={connection.id}
-            >
-              <div className={styles.accountInfo}>
-                <b className={styles.accountLabel}>{connection.accountLabel}</b>
-                <small className={styles.accountMeta}>
-                  YouTube channel {connection.externalAccountId}
-                </small>
-                <span className={`pill ${styles.statusPill}`}>{state}</span>
-                {uncertain && !revoked && (
-                  <p>
-                    A previous token refresh has an uncertain outcome. Reconnect
-                    the same channel; the old grant will not be retried.
-                  </p>
-                )}
-                {expired && !uncertain && !revoked && (
-                  <p>
-                    The access token has expired. An owner or admin can
-                    reconnect the channel before a future upload.
-                  </p>
-                )}
+        <>
+          <div
+            className={styles.summaryBar}
+            role="region"
+            aria-label="Channel health summary"
+          >
+            <ul className={styles.summaryCounts}>
+              <li className="pill">Total: {summary.total}</li>
+              <li className="pill">
+                Needs attention: {summary.needsAttention}
+              </li>
+              <li className="pill">
+                Locally eligible: {summary.locallyEligible}
+              </li>
+              {summary.byState.REVOKED > 0 && (
+                <li className="pill">
+                  Disconnected: {summary.byState.REVOKED}
+                </li>
+              )}
+              {summary.byState.REFRESH_UNCERTAIN > 0 && (
+                <li className="pill">
+                  Refresh uncertain: {summary.byState.REFRESH_UNCERTAIN}
+                </li>
+              )}
+              {summary.byState.GRANT_EXPIRED > 0 && (
+                <li className="pill">
+                  Grant expired: {summary.byState.GRANT_EXPIRED}
+                </li>
+              )}
+              {summary.byState.ACCESS_TOKEN_EXPIRED > 0 && (
+                <li className="pill">
+                  Access token expired: {summary.byState.ACCESS_TOKEN_EXPIRED}
+                </li>
+              )}
+              {summary.byState.MISSING_UPLOAD_SCOPE > 0 && (
+                <li className="pill">
+                  Missing upload permission:{" "}
+                  {summary.byState.MISSING_UPLOAD_SCOPE}
+                </li>
+              )}
+              {summary.byState.UNSUPPORTED_PROVIDER > 0 && (
+                <li className="pill">
+                  Unsupported provider: {summary.byState.UNSUPPORTED_PROVIDER}
+                </li>
+              )}
+            </ul>
+            <p className={styles.summaryDisclaimer}>
+              Read-only local metadata check. Never confirms live provider
+              availability, active grant validity, or successful upload.
+            </p>
+            <div className={styles.filterRow}>
+              <div className={styles.filterField}>
+                <label htmlFor={filterSelectId}>Health status filter</label>
+                <select
+                  id={filterSelectId}
+                  ref={filterSelectRef}
+                  value={healthFilter}
+                  disabled={busy}
+                  onChange={(event) =>
+                    setHealthFilter(event.target.value as ChannelHealthFilter)
+                  }
+                >
+                  <option value="ALL">All channels ({summary.total})</option>
+                  <option value="NEEDS_ATTENTION">
+                    Needs attention ({summary.needsAttention})
+                  </option>
+                  <option value="LOCALLY_ELIGIBLE">
+                    Locally eligible for review ({summary.locallyEligible})
+                  </option>
+                  <option value="REVOKED">
+                    Disconnected ({summary.byState.REVOKED})
+                  </option>
+                  <option value="REFRESH_UNCERTAIN">
+                    Refresh uncertain ({summary.byState.REFRESH_UNCERTAIN})
+                  </option>
+                  <option value="GRANT_EXPIRED">
+                    Grant expired ({summary.byState.GRANT_EXPIRED})
+                  </option>
+                  <option value="ACCESS_TOKEN_EXPIRED">
+                    Access token expired ({summary.byState.ACCESS_TOKEN_EXPIRED}
+                    )
+                  </option>
+                  <option value="MISSING_UPLOAD_SCOPE">
+                    Upload permission missing (
+                    {summary.byState.MISSING_UPLOAD_SCOPE})
+                  </option>
+                  <option value="UNSUPPORTED_PROVIDER">
+                    Unsupported provider ({summary.byState.UNSUPPORTED_PROVIDER}
+                    )
+                  </option>
+                </select>
               </div>
-              {canManage && (
+              {healthFilter !== "ALL" && (
                 <button
                   className="button"
                   type="button"
                   disabled={busy}
-                  onClick={() => void revoke(connection)}
+                  onClick={resetFilter}
                 >
-                  {revoked
-                    ? "Confirm provider revocation"
-                    : "Disconnect and revoke"}
+                  Reset filter
                 </button>
               )}
             </div>
-          );
-        })
+          </div>
+
+          {visibleEntries.length === 0 ? (
+            <div className={styles.emptyFilterBox} role="status">
+              <p>No connected channels match the selected health filter.</p>
+              <div className={styles.retryRow}>
+                <button className="button" type="button" onClick={resetFilter}>
+                  Show all channels
+                </button>
+              </div>
+            </div>
+          ) : (
+            visibleEntries.map(({ connection, health }) => {
+              const youtubeProvider = isSupportedYoutubeProvider(
+                connection.provider,
+              );
+              const revoked = health.state === "REVOKED";
+              return (
+                <div
+                  className={`social-account ${styles.accountRow}`}
+                  key={connection.id}
+                >
+                  <div className={styles.accountInfo}>
+                    <b className={styles.accountLabel}>
+                      {connection.accountLabel}
+                    </b>
+                    <small className={styles.accountMeta}>
+                      {youtubeProvider
+                        ? `YouTube channel ${connection.externalAccountId}`
+                        : `${connection.provider} account ${connection.externalAccountId}`}
+                    </small>
+                    <span className={`pill ${styles.statusPill}`}>
+                      {health.label}
+                    </span>
+                    <p className={styles.reasonText}>{health.reason}</p>
+                  </div>
+                  {canManage && youtubeProvider && (
+                    <button
+                      className="button"
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void revoke(connection)}
+                    >
+                      {revoked
+                        ? "Confirm provider revocation"
+                        : "Disconnect and revoke"}
+                    </button>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </>
       )}
     </section>
   );

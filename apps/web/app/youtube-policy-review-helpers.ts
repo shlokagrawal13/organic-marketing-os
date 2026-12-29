@@ -1,7 +1,15 @@
 import {
+  isYoutubeChannelEligible,
+  parseSocialChannelList,
+  YOUTUBE_UPLOAD_SCOPE,
+  type SocialChannelItem,
+} from "./social-channel-helpers";
+import {
   COMMON_SAFE_UI_ERRORS,
   sanitizeUserFacingError,
 } from "./workspace-switch-guards";
+
+export { YOUTUBE_UPLOAD_SCOPE };
 
 export type RenderItem = {
   id: string;
@@ -23,17 +31,7 @@ export type IntentItem = {
   externallySubmitted: false;
 };
 
-export type ChannelItem = {
-  id: string;
-  provider: string;
-  accountLabel: string;
-  externalAccountId: string;
-  scopes: string[];
-  revokedAt: string | null;
-  refreshPendingAt: string | null;
-  tokenExpiresAt: string | null;
-  refreshTokenExpiresAt: string | null;
-};
+export type ChannelItem = SocialChannelItem;
 
 export type PreviewItem = {
   intentId: string;
@@ -110,9 +108,6 @@ export type PostingGuidanceItem = {
 };
 
 export type ManualGuidanceItem = PostingGuidanceItem & { checkedAt: string };
-
-export const YOUTUBE_UPLOAD_SCOPE =
-  "https://www.googleapis.com/auth/youtube.upload";
 
 export const VALID_PRIVACY_STATUSES = [
   "private",
@@ -402,42 +397,11 @@ export function parseIntentList(
   return results;
 }
 
-export function parseChannelList(raw: unknown): ChannelItem[] {
-  if (!Array.isArray(raw) || hasForbiddenPrivateFields(raw)) {
-    throw new Error("Channel list response was invalid.");
-  }
-  const results: ChannelItem[] = [];
-  for (const item of raw) {
-    if (!isPlainObject(item)) {
-      throw new Error("Channel list response was invalid.");
-    }
-    if (
-      !isNonEmptyString(item.id) ||
-      !isNonEmptyString(item.provider) ||
-      typeof item.accountLabel !== "string" ||
-      typeof item.externalAccountId !== "string" ||
-      !Array.isArray(item.scopes) ||
-      !item.scopes.every((s) => typeof s === "string") ||
-      !isNullableIsoDate(item.revokedAt) ||
-      !isNullableIsoDate(item.refreshPendingAt) ||
-      !isNullableIsoDate(item.tokenExpiresAt) ||
-      !isNullableIsoDate(item.refreshTokenExpiresAt)
-    ) {
-      throw new Error("Channel list response was invalid.");
-    }
-    results.push({
-      id: item.id,
-      provider: item.provider,
-      accountLabel: item.accountLabel,
-      externalAccountId: item.externalAccountId,
-      scopes: item.scopes,
-      revokedAt: item.revokedAt ?? null,
-      refreshPendingAt: item.refreshPendingAt ?? null,
-      tokenExpiresAt: item.tokenExpiresAt ?? null,
-      refreshTokenExpiresAt: item.refreshTokenExpiresAt ?? null,
-    });
-  }
-  return results;
+export function parseChannelList(
+  raw: unknown,
+  expectedOrganizationId: string,
+): ChannelItem[] {
+  return parseSocialChannelList(raw, expectedOrganizationId);
 }
 
 export function parsePreview(
@@ -697,17 +661,7 @@ export function isChannelEligible(
   channel: ChannelItem,
   nowMs = Date.now(),
 ): boolean {
-  if (channel.provider !== "YOUTUBE") return false;
-  if (channel.revokedAt || channel.refreshPendingAt) return false;
-  const tokenExp = channel.tokenExpiresAt
-    ? Date.parse(channel.tokenExpiresAt)
-    : Number.NaN;
-  if (!Number.isFinite(tokenExp) || tokenExp <= nowMs) return false;
-  if (channel.refreshTokenExpiresAt) {
-    const refreshExp = Date.parse(channel.refreshTokenExpiresAt);
-    if (!Number.isFinite(refreshExp) || refreshExp <= nowMs) return false;
-  }
-  return channel.scopes.includes(YOUTUBE_UPLOAD_SCOPE);
+  return isYoutubeChannelEligible(channel, nowMs);
 }
 
 export function isReviewExpired(

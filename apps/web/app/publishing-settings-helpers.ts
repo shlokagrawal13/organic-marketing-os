@@ -1,19 +1,13 @@
 import {
+  parseSocialChannelList,
+  type SocialChannelItem,
+} from "./social-channel-helpers";
+import {
   COMMON_SAFE_UI_ERRORS,
   sanitizeUserFacingError,
 } from "./workspace-switch-guards";
 
-export type SocialConnectionItem = {
-  id: string;
-  provider: string;
-  accountLabel: string;
-  externalAccountId: string;
-  scopes: string[];
-  tokenExpiresAt: string | null;
-  refreshTokenExpiresAt: string | null;
-  refreshPendingAt: string | null;
-  revokedAt: string | null;
-};
+export type SocialConnectionItem = SocialChannelItem;
 
 export type YoutubeRulesConfig = {
   revision: string;
@@ -147,42 +141,11 @@ export function sanitizeSocialMessage(
   return sanitizeUserFacingError(message, fallback, allowlist);
 }
 
-export function parseSocialConnections(raw: unknown): SocialConnectionItem[] {
-  if (!Array.isArray(raw) || hasForbiddenKeys(raw, FORBIDDEN_SOCIAL_KEYS)) {
-    throw new Error("Channel list response was invalid.");
-  }
-  const rows: SocialConnectionItem[] = [];
-  for (const item of raw) {
-    if (!isPlainObject(item)) {
-      throw new Error("Channel list response was invalid.");
-    }
-    if (
-      !isNonEmptyString(item.id) ||
-      (item.provider !== undefined && !isNonEmptyString(item.provider)) ||
-      typeof item.accountLabel !== "string" ||
-      typeof item.externalAccountId !== "string" ||
-      !Array.isArray(item.scopes) ||
-      !item.scopes.every((s) => typeof s === "string") ||
-      !isNullableIsoDate(item.tokenExpiresAt) ||
-      !isNullableIsoDate(item.refreshTokenExpiresAt) ||
-      !isNullableIsoDate(item.refreshPendingAt) ||
-      !isNullableIsoDate(item.revokedAt)
-    ) {
-      throw new Error("Channel list response was invalid.");
-    }
-    rows.push({
-      id: item.id,
-      provider: typeof item.provider === "string" ? item.provider : "YOUTUBE",
-      accountLabel: item.accountLabel,
-      externalAccountId: item.externalAccountId,
-      scopes: item.scopes,
-      tokenExpiresAt: item.tokenExpiresAt ?? null,
-      refreshTokenExpiresAt: item.refreshTokenExpiresAt ?? null,
-      refreshPendingAt: item.refreshPendingAt ?? null,
-      revokedAt: item.revokedAt ?? null,
-    });
-  }
-  return rows;
+export function parseSocialConnections(
+  raw: unknown,
+  expectedOrganizationId: string,
+): SocialConnectionItem[] {
+  return parseSocialChannelList(raw, expectedOrganizationId);
 }
 
 function isValidRules(raw: unknown): raw is YoutubeRulesConfig {

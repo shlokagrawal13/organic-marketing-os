@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "studio-caption-pace-20261229",
-  "savedAtUtc": "2026-12-29T17:55:21.047Z",
+  "checkpointRevision": "integration103-104-20261230",
+  "savedAtUtc": "2026-12-29T20:25:46.212Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "STUDIO-CAPTION-PACE",
+  "activeTaskId": "INTEGRATION103-104",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "STUDIO-CAPTION-PACE",
-  "nextAction": "Check the studio-caption-pace receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel and grant expiry work.",
+  "nextTaskId": "INTEGRATION103-104",
+  "nextAction": "Check the integration103-104 receipt. Coordinate the Social directory and scheduling follow-up with Antigravity. Review remaining AI media and Studio requirements. Preserve #69, #91 and #92.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,8 +91,14 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/caption-editor-helpers.ts",
-    "apps/web/app/caption-editor.tsx",
+    "apps/api/src/publication-attempts.ts",
+    "apps/api/src/social-connections.ts",
+    "apps/web/app/publishing-settings-helpers.ts",
+    "apps/web/app/social-channel-helpers.ts",
+    "apps/web/app/social-connections-panel.module.css",
+    "apps/web/app/social-connections-panel.tsx",
+    "apps/web/app/youtube-policy-review-helpers.ts",
+    "apps/web/app/youtube-policy-review.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -102,10 +108,20 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/studio-caption-pace-evidence.json",
+    "docs/qa/integration103-104-evidence.json",
+    "docs/qa/social-channel-readiness-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/caption-editor-tools.test.ts",
-    "tests/ui/caption-editor-tools.spec.ts"
+    "docs/qa/youtube-grant-expiry-guard.json",
+    "scripts/verify-local.mjs",
+    "tests/integration/generated-media.test.ts",
+    "tests/integration/social-channel-readiness.test.ts",
+    "tests/integration/youtube-grant-expiry-guard.test.ts",
+    "tests/publishing-settings-helpers.test.ts",
+    "tests/social-channel-readiness.test.ts",
+    "tests/ui/social-channel-readiness.spec.ts",
+    "tests/ui/workspace-switch-media-social.spec.ts",
+    "tests/youtube-grant-expiry-guard.test.ts",
+    "tests/youtube-policy-review-helpers.test.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6830,8 +6846,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
-    "status": "INTEGRATION100_102_VERIFIED_STUDIO_CAPTION_PACE_AWAITING_EXACT_CI",
+    "commit": "1a2d3f1e739a8fbece4c4616d7c3bdafce2948c8",
+    "status": "STUDIO_CAPTION_PACE_VERIFIED_INTEGRATION103_104_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6846,9 +6862,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for STUDIO-CAPTION-PACE. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for INTEGRATION103-104. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
+    "lastLocalCheckpointCommit": "1a2d3f1e739a8fbece4c4616d7c3bdafce2948c8",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7155,7 +7171,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for STUDIO-CAPTION-PACE. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for INTEGRATION103-104. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7873,20 +7889,20 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
+    "latestApplicationSourceCommit": "1a2d3f1e739a8fbece4c4616d7c3bdafce2948c8",
     "localBranch": "main",
     "publication": {
-      "taskId": "INTEGRATION100-102",
-      "commit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
-      "tree": "1be166cdf7736351c91fae9f21802ae32069bcd6",
-      "runId": 52568353211,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52568353211",
+      "taskId": "STUDIO-CAPTION-PACE",
+      "commit": "1a2d3f1e739a8fbece4c4616d7c3bdafce2948c8",
+      "tree": "e07f36ecdc9b476a4adc937e05a603e7c631da77",
+      "runId": 52580009153,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52580009153",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 955,
+        "unit": 956,
         "http": 158,
         "browser": 362,
         "recovery": 5,
@@ -7894,21 +7910,21 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration100-102-final-ci-receipt.json",
-      "sourcePackageSha256": "ddbb4bb13947f9c92c4ffc08b54f7cf44f8b8a7794b4534749f9b8cb7dbc6786"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-caption-pace-final-ci-receipt.json",
+      "sourcePackageSha256": "125ae96b13fbbe11a0818941114c200f8b9e82af90a705897b19dbf67b540a2b"
     },
     "latestPublication": {
-      "taskId": "INTEGRATION100-102",
-      "commit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
-      "tree": "1be166cdf7736351c91fae9f21802ae32069bcd6",
-      "runId": 52568353211,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52568353211",
+      "taskId": "STUDIO-CAPTION-PACE",
+      "commit": "1a2d3f1e739a8fbece4c4616d7c3bdafce2948c8",
+      "tree": "e07f36ecdc9b476a4adc937e05a603e7c631da77",
+      "runId": 52580009153,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52580009153",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 955,
+        "unit": 956,
         "http": 158,
         "browser": 362,
         "recovery": 5,
@@ -7916,13 +7932,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration100-102-final-ci-receipt.json",
-      "sourcePackageSha256": "ddbb4bb13947f9c92c4ffc08b54f7cf44f8b8a7794b4534749f9b8cb7dbc6786"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-caption-pace-final-ci-receipt.json",
+      "sourcePackageSha256": "125ae96b13fbbe11a0818941114c200f8b9e82af90a705897b19dbf67b540a2b"
     },
     "currentUploadGate": {
-      "taskId": "STUDIO-CAPTION-PACE",
+      "taskId": "INTEGRATION103-104",
       "status": "awaiting_exact_ci",
-      "baseCommit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
+      "baseCommit": "1a2d3f1e739a8fbece4c4616d7c3bdafce2948c8",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7931,8 +7947,14 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/caption-editor-helpers.ts",
-        "apps/web/app/caption-editor.tsx",
+        "apps/api/src/publication-attempts.ts",
+        "apps/api/src/social-connections.ts",
+        "apps/web/app/publishing-settings-helpers.ts",
+        "apps/web/app/social-channel-helpers.ts",
+        "apps/web/app/social-connections-panel.module.css",
+        "apps/web/app/social-connections-panel.tsx",
+        "apps/web/app/youtube-policy-review-helpers.ts",
+        "apps/web/app/youtube-policy-review.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7942,19 +7964,29 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/studio-caption-pace-evidence.json",
+        "docs/qa/integration103-104-evidence.json",
+        "docs/qa/social-channel-readiness-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/caption-editor-tools.test.ts",
-        "tests/ui/caption-editor-tools.spec.ts"
+        "docs/qa/youtube-grant-expiry-guard.json",
+        "scripts/verify-local.mjs",
+        "tests/integration/generated-media.test.ts",
+        "tests/integration/social-channel-readiness.test.ts",
+        "tests/integration/youtube-grant-expiry-guard.test.ts",
+        "tests/publishing-settings-helpers.test.ts",
+        "tests/social-channel-readiness.test.ts",
+        "tests/ui/social-channel-readiness.spec.ts",
+        "tests/ui/workspace-switch-media-social.spec.ts",
+        "tests/youtube-grant-expiry-guard.test.ts",
+        "tests/youtube-policy-review-helpers.test.ts"
       ],
-      "evidence": "docs/qa/studio-caption-pace-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-caption-pace-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-caption-pace-final-ci-receipt.json"
+      "evidence": "docs/qa/integration103-104-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration103-104-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration103-104-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "STUDIO-CAPTION-PACE",
+      "taskId": "INTEGRATION103-104",
       "status": "awaiting_exact_ci",
-      "baseCommit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
+      "baseCommit": "1a2d3f1e739a8fbece4c4616d7c3bdafce2948c8",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7963,8 +7995,14 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/caption-editor-helpers.ts",
-        "apps/web/app/caption-editor.tsx",
+        "apps/api/src/publication-attempts.ts",
+        "apps/api/src/social-connections.ts",
+        "apps/web/app/publishing-settings-helpers.ts",
+        "apps/web/app/social-channel-helpers.ts",
+        "apps/web/app/social-connections-panel.module.css",
+        "apps/web/app/social-connections-panel.tsx",
+        "apps/web/app/youtube-policy-review-helpers.ts",
+        "apps/web/app/youtube-policy-review.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7974,24 +8012,41 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/studio-caption-pace-evidence.json",
+        "docs/qa/integration103-104-evidence.json",
+        "docs/qa/social-channel-readiness-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/caption-editor-tools.test.ts",
-        "tests/ui/caption-editor-tools.spec.ts"
+        "docs/qa/youtube-grant-expiry-guard.json",
+        "scripts/verify-local.mjs",
+        "tests/integration/generated-media.test.ts",
+        "tests/integration/social-channel-readiness.test.ts",
+        "tests/integration/youtube-grant-expiry-guard.test.ts",
+        "tests/publishing-settings-helpers.test.ts",
+        "tests/social-channel-readiness.test.ts",
+        "tests/ui/social-channel-readiness.spec.ts",
+        "tests/ui/workspace-switch-media-social.spec.ts",
+        "tests/youtube-grant-expiry-guard.test.ts",
+        "tests/youtube-policy-review-helpers.test.ts"
       ],
-      "evidence": "docs/qa/studio-caption-pace-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-caption-pace-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-caption-pace-final-ci-receipt.json"
+      "evidence": "docs/qa/integration103-104-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration103-104-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration103-104-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "STUDIO-CAPTION-PACE",
+      "id": "INTEGRATION103-104",
       "state": "awaiting_exact_ci",
+      "title": "Integrate Social channel readiness and YouTube grant expiry checks",
+      "nextAction": "Check the integration103-104 receipt. Coordinate the Social directory and scheduling follow-up with Antigravity. Review remaining AI media and Studio requirements. Preserve #69, #91 and #92.",
+      "currentEvidence": "docs/qa/integration103-104-evidence.json"
+    },
+    {
+      "id": "STUDIO-CAPTION-PACE",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Offer a one-click reading pace adjustment for fast captions",
-      "nextAction": "Check the studio-caption-pace receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel and grant expiry work.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/studio-caption-pace-evidence.json"
     },
     {
@@ -9872,6 +9927,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-30 INTEGRATION103-104. Social Connections and YouTube policy review check workspace metadata, upload permissions, access and grant expiry. Keyboard retry waits for the latest read. The API blocks a known expired refresh grant before review or dispatch. Local eligibility cannot prove live provider access.",
     "2026-12-29 STUDIO-CAPTION-PACE. The caption editor offers an optional end-time extension to 20 characters per second for rapid cues with enough free time. It preserves text, starts, adjacent cues and the scene boundary. Changes remain local until the user saves.",
     "2026-12-29 INTEGRATION100-102. PRs #100, #101 and #102 bind localization reads to the authenticated actor, show the saved workspace timezone in Calendar and surface seasonal research. Seasonal counts and results share one repeatable-read snapshot. The shortlist inspects up to 1000 matching records and does not measure live demand.",
     "2026-12-29 STUDIO-FRACTIONAL-CUES. Script-timed drafts use the last whole millisecond within the scene. Exact millisecond durations stay intact even when multiplication introduces rounding noise. This only affects synthetic drafts.",
@@ -10256,10 +10312,55 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/studio-caption-pace-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/integration103-104-evidence.json",
   "latestStatus": {
-    "taskId": "STUDIO-CAPTION-PACE",
+    "taskId": "INTEGRATION103-104",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/publication-attempts.ts",
+      "apps/api/src/social-connections.ts",
+      "apps/web/app/publishing-settings-helpers.ts",
+      "apps/web/app/social-channel-helpers.ts",
+      "apps/web/app/social-connections-panel.module.css",
+      "apps/web/app/social-connections-panel.tsx",
+      "apps/web/app/youtube-policy-review-helpers.ts",
+      "apps/web/app/youtube-policy-review.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/integration103-104-evidence.json",
+      "docs/qa/social-channel-readiness-evidence.json",
+      "docs/qa/verification-summary.json",
+      "docs/qa/youtube-grant-expiry-guard.json",
+      "scripts/verify-local.mjs",
+      "tests/integration/generated-media.test.ts",
+      "tests/integration/social-channel-readiness.test.ts",
+      "tests/integration/youtube-grant-expiry-guard.test.ts",
+      "tests/publishing-settings-helpers.test.ts",
+      "tests/social-channel-readiness.test.ts",
+      "tests/ui/social-channel-readiness.spec.ts",
+      "tests/ui/workspace-switch-media-social.spec.ts",
+      "tests/youtube-grant-expiry-guard.test.ts",
+      "tests/youtube-policy-review-helpers.test.ts"
+    ],
+    "nextAction": "Check the integration103-104 receipt. Coordinate the Social directory and scheduling follow-up with Antigravity. Review remaining AI media and Studio requirements. Preserve #69, #91 and #92."
+  },
+  "previousLatestStatus": {
+    "taskId": "STUDIO-CAPTION-PACE",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10284,72 +10385,16 @@
       "tests/caption-editor-tools.test.ts",
       "tests/ui/caption-editor-tools.spec.ts"
     ],
-    "nextAction": "Check the studio-caption-pace receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel and grant expiry work."
-  },
-  "previousLatestStatus": {
-    "taskId": "INTEGRATION100-102",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/localization.ts",
-      "apps/api/src/research-seasonal-opportunities.ts",
-      "apps/api/src/research.ts",
-      "apps/web/app/calendar-timezone-helpers.ts",
-      "apps/web/app/calendar-timezone-panel.module.css",
-      "apps/web/app/calendar-timezone-panel.tsx",
-      "apps/web/app/content-calendar-panel.tsx",
-      "apps/web/app/content-workspace.tsx",
-      "apps/web/app/localization-copy-comparison-helpers.ts",
-      "apps/web/app/localization-panel-helpers.ts",
-      "apps/web/app/localization-panel.tsx",
-      "apps/web/app/research-seasonal-opportunities-helpers.ts",
-      "apps/web/app/research-seasonal-opportunities.module.css",
-      "apps/web/app/research-seasonal-opportunities.tsx",
-      "apps/web/app/research-workspace.tsx",
-      "apps/web/app/workspace-settings.tsx",
-      "apps/web/app/workspace.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/calendar-timezone-comparison-evidence.json",
-      "docs/qa/integration100-102-evidence.json",
-      "docs/qa/localization-context-integrity-evidence.json",
-      "docs/qa/research-seasonal-opportunities-evidence.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/localization.ts",
-      "packages/core/research-seasonal-opportunities.ts",
-      "tests/calendar-timezone-comparison.test.ts",
-      "tests/integration/localization-context-integrity.test.ts",
-      "tests/integration/research-seasonal-opportunities.test.ts",
-      "tests/localization-context-integrity.test.ts",
-      "tests/research-seasonal-opportunities.test.ts",
-      "tests/ui/calendar-timezone-comparison.spec.ts",
-      "tests/ui/localization-access-review.spec.ts",
-      "tests/ui/localization-context-integrity.spec.ts",
-      "tests/ui/research-seasonal-opportunities.spec.ts"
-    ],
-    "nextAction": "Closed by #830",
-    "commit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
-    "tree": "1be166cdf7736351c91fae9f21802ae32069bcd6",
-    "runId": 52568353211,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52568353211",
+    "nextAction": "Closed by #835",
+    "commit": "1a2d3f1e739a8fbece4c4616d7c3bdafce2948c8",
+    "tree": "e07f36ecdc9b476a4adc937e05a603e7c631da77",
+    "runId": 52580009153,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52580009153",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 955,
+      "unit": 956,
       "http": 158,
       "browser": 362,
       "recovery": 5,
@@ -10357,12 +10402,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration100-102-final-ci-receipt.json",
-    "sourcePackageSha256": "ddbb4bb13947f9c92c4ffc08b54f7cf44f8b8a7794b4534749f9b8cb7dbc6786"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-caption-pace-final-ci-receipt.json",
+    "sourcePackageSha256": "125ae96b13fbbe11a0818941114c200f8b9e82af90a705897b19dbf67b540a2b"
   },
   "activeTask": {
-    "id": "STUDIO-CAPTION-PACE",
-    "title": "Offer a one-click reading pace adjustment for fast captions",
+    "id": "INTEGRATION103-104",
+    "title": "Integrate Social channel readiness and YouTube grant expiry checks",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10376,9 +10421,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "STUDIO-CAPTION-PACE",
+    "taskId": "INTEGRATION103-104",
     "status": "awaiting_exact_ci",
-    "baseCommit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
+    "baseCommit": "1a2d3f1e739a8fbece4c4616d7c3bdafce2948c8",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10387,8 +10432,14 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/caption-editor-helpers.ts",
-      "apps/web/app/caption-editor.tsx",
+      "apps/api/src/publication-attempts.ts",
+      "apps/api/src/social-connections.ts",
+      "apps/web/app/publishing-settings-helpers.ts",
+      "apps/web/app/social-channel-helpers.ts",
+      "apps/web/app/social-connections-panel.module.css",
+      "apps/web/app/social-connections-panel.tsx",
+      "apps/web/app/youtube-policy-review-helpers.ts",
+      "apps/web/app/youtube-policy-review.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10398,14 +10449,24 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/studio-caption-pace-evidence.json",
+      "docs/qa/integration103-104-evidence.json",
+      "docs/qa/social-channel-readiness-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/caption-editor-tools.test.ts",
-      "tests/ui/caption-editor-tools.spec.ts"
+      "docs/qa/youtube-grant-expiry-guard.json",
+      "scripts/verify-local.mjs",
+      "tests/integration/generated-media.test.ts",
+      "tests/integration/social-channel-readiness.test.ts",
+      "tests/integration/youtube-grant-expiry-guard.test.ts",
+      "tests/publishing-settings-helpers.test.ts",
+      "tests/social-channel-readiness.test.ts",
+      "tests/ui/social-channel-readiness.spec.ts",
+      "tests/ui/workspace-switch-media-social.spec.ts",
+      "tests/youtube-grant-expiry-guard.test.ts",
+      "tests/youtube-policy-review-helpers.test.ts"
     ],
-    "evidence": "docs/qa/studio-caption-pace-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-caption-pace-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-caption-pace-final-ci-receipt.json"
+    "evidence": "docs/qa/integration103-104-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration103-104-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration103-104-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -11036,11 +11097,17 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "regression": "The keyboard flow extends a 30-character cue starting at 0.25s to 1.75s without a save request. Unit tests include Unicode, invalid times, fractional scene limits and a next cue one millisecond too early.",
+    "heads": [
+      "74ce8caf",
+      "a8577077"
+    ],
+    "regression": "The retry test holds obsolete reads and checks one keyboard retry. The grant boundary test rejects expiry at the verification instant and allows an unknown expiry with otherwise valid metadata.",
+    "formatting": "Both API files had pre-existing whole-file Prettier differences. The modified metadata projection and activeConnection function match formatted output. Other changed TypeScript and CSS passed Prettier.",
+    "additionalRun": "An unintended full Windows HTTP run before the test fix had 79 passes and 89 failures. SIGSTOP was unavailable, FFmpeg lacked librsvg, the admin API exited early and 75 errors reported unreachable PGlite. Full native verification is pending CI. The focused cancellation rerun gates the queue on the disposable Redis child and waits for completion before checking zero provider calls.",
     "schemaVersion": 1,
-    "taskId": "STUDIO-CAPTION-PACE",
+    "taskId": "INTEGRATION103-104",
     "status": "awaiting_exact_ci",
-    "baseCommit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
+    "baseCommit": "1a2d3f1e739a8fbece4c4616d7c3bdafce2948c8",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -11049,8 +11116,14 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/caption-editor-helpers.ts",
-      "apps/web/app/caption-editor.tsx",
+      "apps/api/src/publication-attempts.ts",
+      "apps/api/src/social-connections.ts",
+      "apps/web/app/publishing-settings-helpers.ts",
+      "apps/web/app/social-channel-helpers.ts",
+      "apps/web/app/social-connections-panel.module.css",
+      "apps/web/app/social-connections-panel.tsx",
+      "apps/web/app/youtube-policy-review-helpers.ts",
+      "apps/web/app/youtube-policy-review.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -11060,52 +11133,87 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/studio-caption-pace-evidence.json",
+      "docs/qa/integration103-104-evidence.json",
+      "docs/qa/social-channel-readiness-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/caption-editor-tools.test.ts",
-      "tests/ui/caption-editor-tools.spec.ts"
+      "docs/qa/youtube-grant-expiry-guard.json",
+      "scripts/verify-local.mjs",
+      "tests/integration/generated-media.test.ts",
+      "tests/integration/social-channel-readiness.test.ts",
+      "tests/integration/youtube-grant-expiry-guard.test.ts",
+      "tests/publishing-settings-helpers.test.ts",
+      "tests/social-channel-readiness.test.ts",
+      "tests/ui/social-channel-readiness.spec.ts",
+      "tests/ui/workspace-switch-media-social.spec.ts",
+      "tests/youtube-grant-expiry-guard.test.ts",
+      "tests/youtube-policy-review-helpers.test.ts"
     ],
-    "evidence": "docs/qa/studio-caption-pace-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-caption-pace-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-caption-pace-final-ci-receipt.json",
-    "title": "Offer a one-click reading pace adjustment for fast captions",
-    "scope": "The caption editor offers an optional end-time extension to 20 characters per second for rapid cues with enough free time. It preserves text, starts, adjacent cues and the scene boundary. Changes remain local until the user saves.",
-    "recordedLocalDate": "2026-12-29",
+    "evidence": "docs/qa/integration103-104-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration103-104-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration103-104-final-ci-receipt.json",
+    "title": "Integrate Social channel readiness and YouTube grant expiry checks",
+    "scope": "Social Connections and YouTube policy review check workspace metadata, upload permissions, access and grant expiry. Keyboard retry waits for the latest read. The API blocks a known expired refresh grant before review or dispatch. Local eligibility cannot prove live provider access.",
+    "recordedLocalDate": "2026-12-30",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 25,
-      "httpPassed": 1,
-      "browserPassed": 9,
+      "unitPassed": 48,
+      "httpPassed": 10,
+      "browserPassed": 27,
       "flows": [
         {
-          "spec": "video-studio-completion",
+          "spec": "social-channel-readiness",
           "http": 1,
           "browser": 2
         },
         {
-          "spec": "caption-editor-tools",
-          "http": 0,
-          "browser": 2
-        },
-        {
-          "spec": "scene-subtitle-import",
-          "http": 0,
-          "browser": 2
-        },
-        {
-          "spec": "video-studio-review-fixes",
-          "http": 0,
+          "spec": "youtube-policy-review-safety",
+          "http": 1,
           "browser": 3
+        },
+        {
+          "spec": "publishing-connections-policy",
+          "http": 5,
+          "browser": 5
+        },
+        {
+          "spec": "social-policy-review",
+          "http": 1,
+          "browser": 1
+        },
+        {
+          "spec": "youtube-policy-dispatch-safety",
+          "http": 1,
+          "browser": 4
+        },
+        {
+          "spec": "workspace-switch-media-social",
+          "http": 1,
+          "browser": 12
         }
       ],
       "httpSpecs": [
-        "video-studio-completion.test.ts"
+        "social-channel-readiness.test.ts",
+        "youtube-grant-expiry-guard.test.ts",
+        "social-oauth.test.ts",
+        "social-attempts.test.ts",
+        "social-dispatch.test.ts",
+        "generated-media.test.ts"
       ],
       "unit": [
-        "video-studio-completion.test.ts",
-        "caption-editor-tools.test.ts",
-        "scene-subtitle-import.test.ts"
+        "publishing-settings-helpers.test.ts",
+        "social-channel-readiness.test.ts",
+        "social-tokens.test.ts",
+        "youtube-dispatch-controls.test.ts",
+        "youtube-grant-expiry-guard.test.ts",
+        "youtube-live-readiness.test.ts",
+        "youtube-oauth.test.ts",
+        "youtube-policy-action-confirmations.test.ts",
+        "youtube-policy-dispatch-safety.test.ts",
+        "youtube-policy-maintenance.test.ts",
+        "youtube-policy-review-helpers.test.ts",
+        "youtube-policy.test.ts",
+        "youtube-resumable.test.ts"
       ],
       "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
       "populatedUpgrade": true,
@@ -11113,20 +11221,20 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the studio-caption-pace receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel and grant expiry work.",
+    "nextAction": "Check the integration103-104 receipt. Coordinate the Social directory and scheduling follow-up with Antigravity. Review remaining AI media and Studio requirements. Preserve #69, #91 and #92.",
     "prior": [
       {
-        "taskId": "INTEGRATION100-102",
-        "commit": "21f4c90517ffec6c0c37e7891b7595c9843213b2",
-        "tree": "1be166cdf7736351c91fae9f21802ae32069bcd6",
-        "runId": 52568353211,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52568353211",
+        "taskId": "STUDIO-CAPTION-PACE",
+        "commit": "1a2d3f1e739a8fbece4c4616d7c3bdafce2948c8",
+        "tree": "e07f36ecdc9b476a4adc937e05a603e7c631da77",
+        "runId": 52580009153,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52580009153",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 955,
+          "unit": 956,
           "http": 158,
           "browser": 362,
           "recovery": 5,
@@ -11134,8 +11242,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration100-102-final-ci-receipt.json",
-        "sourcePackageSha256": "ddbb4bb13947f9c92c4ffc08b54f7cf44f8b8a7794b4534749f9b8cb7dbc6786"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-caption-pace-final-ci-receipt.json",
+        "sourcePackageSha256": "125ae96b13fbbe11a0818941114c200f8b9e82af90a705897b19dbf67b540a2b"
       }
     ]
   },
@@ -24569,8 +24677,14 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/caption-editor-helpers.ts",
-    "apps/web/app/caption-editor.tsx",
+    "apps/api/src/publication-attempts.ts",
+    "apps/api/src/social-connections.ts",
+    "apps/web/app/publishing-settings-helpers.ts",
+    "apps/web/app/social-channel-helpers.ts",
+    "apps/web/app/social-connections-panel.module.css",
+    "apps/web/app/social-connections-panel.tsx",
+    "apps/web/app/youtube-policy-review-helpers.ts",
+    "apps/web/app/youtube-policy-review.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -24580,10 +24694,20 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/studio-caption-pace-evidence.json",
+    "docs/qa/integration103-104-evidence.json",
+    "docs/qa/social-channel-readiness-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/caption-editor-tools.test.ts",
-    "tests/ui/caption-editor-tools.spec.ts"
+    "docs/qa/youtube-grant-expiry-guard.json",
+    "scripts/verify-local.mjs",
+    "tests/integration/generated-media.test.ts",
+    "tests/integration/social-channel-readiness.test.ts",
+    "tests/integration/youtube-grant-expiry-guard.test.ts",
+    "tests/publishing-settings-helpers.test.ts",
+    "tests/social-channel-readiness.test.ts",
+    "tests/ui/social-channel-readiness.spec.ts",
+    "tests/ui/workspace-switch-media-social.spec.ts",
+    "tests/youtube-grant-expiry-guard.test.ts",
+    "tests/youtube-policy-review-helpers.test.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -29456,43 +29580,68 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "STUDIO-CAPTION-PACE",
+    "taskId": "INTEGRATION103-104",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 25,
-      "httpPassed": 1,
-      "browserPassed": 9,
+      "unitPassed": 48,
+      "httpPassed": 10,
+      "browserPassed": 27,
       "flows": [
         {
-          "spec": "video-studio-completion",
+          "spec": "social-channel-readiness",
           "http": 1,
           "browser": 2
         },
         {
-          "spec": "caption-editor-tools",
-          "http": 0,
-          "browser": 2
-        },
-        {
-          "spec": "scene-subtitle-import",
-          "http": 0,
-          "browser": 2
-        },
-        {
-          "spec": "video-studio-review-fixes",
-          "http": 0,
+          "spec": "youtube-policy-review-safety",
+          "http": 1,
           "browser": 3
+        },
+        {
+          "spec": "publishing-connections-policy",
+          "http": 5,
+          "browser": 5
+        },
+        {
+          "spec": "social-policy-review",
+          "http": 1,
+          "browser": 1
+        },
+        {
+          "spec": "youtube-policy-dispatch-safety",
+          "http": 1,
+          "browser": 4
+        },
+        {
+          "spec": "workspace-switch-media-social",
+          "http": 1,
+          "browser": 12
         }
       ],
       "httpSpecs": [
-        "video-studio-completion.test.ts"
+        "social-channel-readiness.test.ts",
+        "youtube-grant-expiry-guard.test.ts",
+        "social-oauth.test.ts",
+        "social-attempts.test.ts",
+        "social-dispatch.test.ts",
+        "generated-media.test.ts"
       ],
       "unit": [
-        "video-studio-completion.test.ts",
-        "caption-editor-tools.test.ts",
-        "scene-subtitle-import.test.ts"
+        "publishing-settings-helpers.test.ts",
+        "social-channel-readiness.test.ts",
+        "social-tokens.test.ts",
+        "youtube-dispatch-controls.test.ts",
+        "youtube-grant-expiry-guard.test.ts",
+        "youtube-live-readiness.test.ts",
+        "youtube-oauth.test.ts",
+        "youtube-policy-action-confirmations.test.ts",
+        "youtube-policy-dispatch-safety.test.ts",
+        "youtube-policy-maintenance.test.ts",
+        "youtube-policy-review-helpers.test.ts",
+        "youtube-policy.test.ts",
+        "youtube-resumable.test.ts"
       ],
       "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
       "populatedUpgrade": true,
@@ -29500,7 +29649,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/studio-caption-pace-evidence.json"
+    "evidence": "docs/qa/integration103-104-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

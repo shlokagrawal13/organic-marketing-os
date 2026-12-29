@@ -1,0 +1,151 @@
+{
+  "heads": [
+    "74ce8caf",
+    "a8577077"
+  ],
+  "regression": "The retry test holds obsolete reads and checks one keyboard retry. The grant boundary test rejects expiry at the verification instant and allows an unknown expiry with otherwise valid metadata.",
+  "formatting": "Both API files had pre-existing whole-file Prettier differences. The modified metadata projection and activeConnection function match formatted output. Other changed TypeScript and CSS passed Prettier.",
+  "additionalRun": "An unintended full Windows HTTP run before the test fix had 79 passes and 89 failures. SIGSTOP was unavailable, FFmpeg lacked librsvg, the admin API exited early and 75 errors reported unreachable PGlite. Full native verification is pending CI. The focused cancellation rerun gates the queue on the disposable Redis child and waits for completion before checking zero provider calls.",
+  "schemaVersion": 1,
+  "taskId": "INTEGRATION103-104",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "1a2d3f1e739a8fbece4c4616d7c3bdafce2948c8",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/publication-attempts.ts",
+    "apps/api/src/social-connections.ts",
+    "apps/web/app/publishing-settings-helpers.ts",
+    "apps/web/app/social-channel-helpers.ts",
+    "apps/web/app/social-connections-panel.module.css",
+    "apps/web/app/social-connections-panel.tsx",
+    "apps/web/app/youtube-policy-review-helpers.ts",
+    "apps/web/app/youtube-policy-review.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/integration103-104-evidence.json",
+    "docs/qa/social-channel-readiness-evidence.json",
+    "docs/qa/verification-summary.json",
+    "docs/qa/youtube-grant-expiry-guard.json",
+    "scripts/verify-local.mjs",
+    "tests/integration/generated-media.test.ts",
+    "tests/integration/social-channel-readiness.test.ts",
+    "tests/integration/youtube-grant-expiry-guard.test.ts",
+    "tests/publishing-settings-helpers.test.ts",
+    "tests/social-channel-readiness.test.ts",
+    "tests/ui/social-channel-readiness.spec.ts",
+    "tests/ui/workspace-switch-media-social.spec.ts",
+    "tests/youtube-grant-expiry-guard.test.ts",
+    "tests/youtube-policy-review-helpers.test.ts"
+  ],
+  "evidence": "docs/qa/integration103-104-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration103-104-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration103-104-final-ci-receipt.json",
+  "title": "Integrate Social channel readiness and YouTube grant expiry checks",
+  "scope": "Social Connections and YouTube policy review check workspace metadata, upload permissions, access and grant expiry. Keyboard retry waits for the latest read. The API blocks a known expired refresh grant before review or dispatch. Local eligibility cannot prove live provider access.",
+  "recordedLocalDate": "2026-12-30",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 48,
+    "httpPassed": 10,
+    "browserPassed": 27,
+    "flows": [
+      {
+        "spec": "social-channel-readiness",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "youtube-policy-review-safety",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "publishing-connections-policy",
+        "http": 5,
+        "browser": 5
+      },
+      {
+        "spec": "social-policy-review",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "youtube-policy-dispatch-safety",
+        "http": 1,
+        "browser": 4
+      },
+      {
+        "spec": "workspace-switch-media-social",
+        "http": 1,
+        "browser": 12
+      }
+    ],
+    "httpSpecs": [
+      "social-channel-readiness.test.ts",
+      "youtube-grant-expiry-guard.test.ts",
+      "social-oauth.test.ts",
+      "social-attempts.test.ts",
+      "social-dispatch.test.ts",
+      "generated-media.test.ts"
+    ],
+    "unit": [
+      "publishing-settings-helpers.test.ts",
+      "social-channel-readiness.test.ts",
+      "social-tokens.test.ts",
+      "youtube-dispatch-controls.test.ts",
+      "youtube-grant-expiry-guard.test.ts",
+      "youtube-live-readiness.test.ts",
+      "youtube-oauth.test.ts",
+      "youtube-policy-action-confirmations.test.ts",
+      "youtube-policy-dispatch-safety.test.ts",
+      "youtube-policy-maintenance.test.ts",
+      "youtube-policy-review-helpers.test.ts",
+      "youtube-policy.test.ts",
+      "youtube-resumable.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the integration103-104 receipt. Coordinate the Social directory and scheduling follow-up with Antigravity. Review remaining AI media and Studio requirements. Preserve #69, #91 and #92.",
+  "prior": [
+    {
+      "taskId": "STUDIO-CAPTION-PACE",
+      "commit": "1a2d3f1e739a8fbece4c4616d7c3bdafce2948c8",
+      "tree": "e07f36ecdc9b476a4adc937e05a603e7c631da77",
+      "runId": 52580009153,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52580009153",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 956,
+        "http": 158,
+        "browser": 362,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-caption-pace-final-ci-receipt.json",
+      "sourcePackageSha256": "125ae96b13fbbe11a0818941114c200f8b9e82af90a705897b19dbf67b540a2b"
+    }
+  ]
+}

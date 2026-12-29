@@ -96,9 +96,90 @@
   overflow-wrap: anywhere;
 }
 
+.summaryBar {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0.75rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  min-width: 0;
+}
+
+.summaryCounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summaryDisclaimer {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.filterRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.filterField {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.filterField label {
+  font-size: 0.82rem;
+  color: var(--ink);
+}
+
+.filterField select {
+  width: 100%;
+  min-width: 0;
+}
+
+.emptyFilterBox {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  min-width: 0;
+}
+
+.emptyFilterBox p {
+  margin: 0;
+}
+
+.reasonText {
+  margin: 0.35rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.panel button:focus-visible,
+.panel select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 @media (max-width: 640px) {
   .headingRow,
-  .accountRow {
+  .accountRow,
+  .filterRow {
     flex-direction: column;
     align-items: stretch;
   }
@@ -108,11 +189,35 @@
   }
 
   .actions button,
-  .accountRow button {
+  .accountRow button,
+  .filterRow button {
     width: 100%;
   }
 }
 
-:global(:root[data-theme="dark"]) .accountMeta {
+@media (forced-colors: active) {
+  .summaryBar,
+  .emptyFilterBox,
+  .statusPill {
+    border-color: CanvasText;
+  }
+
+  .heading:focus-visible,
+  .panel button:focus-visible,
+  .panel select:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .panel * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+:global(:root[data-theme="dark"]) .accountMeta,
+:global(:root[data-theme="dark"]) .summaryDisclaimer {
   color: var(--muted);
 }

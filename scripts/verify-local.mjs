@@ -548,8 +548,9 @@ try {
   process.env.AI_FALLBACK_MODEL = "fixture";
   process.env.AI_FALLBACK_QUALITY = "premium";
   process.env.AI_FALLBACK_CAPABILITIES = "text,json,strategy,content,scene";
-  if (!native)
-    start(
+  delete process.env.TEST_DISPOSABLE_REDIS_PID;
+  if (!native) {
+    const testRedis = start(
       redisBinary,
       [
         "--bind",
@@ -566,6 +567,8 @@ try {
       ],
       "redis",
     );
+    process.env.TEST_DISPOSABLE_REDIS_PID = String(testRedis.pid);
+  }
   process.env.MOS_ISOLATED_TEST_HARNESS = "true";
   await new Promise((r) => mediaFixture.listen(4998, "127.0.0.1", r));
   process.env.MEDIA_GENERATION_ENABLED = "true";

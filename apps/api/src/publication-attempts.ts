@@ -89,17 +89,34 @@ export function activeConnection(
     revokedAt: Date | null;
     refreshPendingAt: Date | null;
     tokenExpiresAt: Date | null;
+    refreshTokenExpiresAt: Date | null;
     scopes: string[];
   },
   org: string,
+  now: Date = new Date(),
 ) {
+  const nowMs = now instanceof Date ? now.getTime() : Number.NaN;
+  const accessExpiryMs =
+    connection.tokenExpiresAt instanceof Date
+      ? connection.tokenExpiresAt.getTime()
+      : Number.NaN;
+  const refreshExpiry = connection.refreshTokenExpiresAt;
+  const refreshExpiredOrMalformed =
+    refreshExpiry === undefined ||
+    (refreshExpiry !== null &&
+      (!(refreshExpiry instanceof Date) ||
+        !Number.isFinite(refreshExpiry.getTime()) ||
+        refreshExpiry.getTime() <= nowMs));
   if (
     connection.organizationId !== org ||
     connection.provider !== "YOUTUBE" ||
-    connection.revokedAt ||
-    connection.refreshPendingAt ||
-    !connection.tokenExpiresAt ||
-    connection.tokenExpiresAt <= new Date() ||
+    connection.revokedAt !== null ||
+    connection.refreshPendingAt !== null ||
+    !Number.isFinite(nowMs) ||
+    !Number.isFinite(accessExpiryMs) ||
+    accessExpiryMs <= nowMs ||
+    refreshExpiredOrMalformed ||
+    !Array.isArray(connection.scopes) ||
     !connection.scopes.includes(
       "https://www.googleapis.com/auth/youtube.upload",
     )
