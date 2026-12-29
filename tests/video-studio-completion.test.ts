@@ -1172,3 +1172,21 @@ test("caption shifts reject incomplete, invalid and overlapping draft timings", 
   assert.equal(shiftCaptionCues([cue], 0.2, NaN).ok, false);
   assert.equal(shiftCaptionCues([cue], 1e-14, 4).ok, false);
 });
+
+test("script-timed drafts stay inside fractional scenes without shortening exact milliseconds", () => {
+  for (const [sceneDuration, end] of [
+    [1.2346, 1.234],
+    [59.9999, 59.999],
+    [1.001, 1.001],
+    [1.0009, 1],
+    [60, 60],
+  ] as const) {
+    const result = buildSyntheticAsrFixture({
+      audioAssetId: "10000000-0000-4000-8000-000000000001",
+      sceneDuration,
+      voiceoverScript: "One. Two.",
+    });
+    assert.equal(result.segments.at(-1)?.end, end);
+    assert.ok(validateTranscriptForScene(result.segments, sceneDuration).ok);
+  }
+});

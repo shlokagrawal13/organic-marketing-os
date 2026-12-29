@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "media-actions-20261229",
-  "savedAtUtc": "2026-12-29T12:55:59.855Z",
+  "checkpointRevision": "studio-fractional-cues-20261229",
+  "savedAtUtc": "2026-12-29T15:54:46.757Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "MEDIA-ACTIONS",
+  "activeTaskId": "STUDIO-FRACTIONAL-CUES",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "MEDIA-ACTIONS",
-  "nextAction": "Check the media-actions receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
+  "nextTaskId": "STUDIO-FRACTIONAL-CUES",
+  "nextAction": "Check the studio-fractional-cues receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,9 +91,6 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/generated-media.ts",
-    "apps/web/app/generated-media-history-helpers.ts",
-    "apps/web/app/generated-media-panel.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -103,12 +100,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/media-actions-evidence.json",
+    "docs/qa/studio-fractional-cues-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/generated-media-history.test.ts",
-    "tests/ui/generated-media-source-picker.spec.ts",
-    "tests/ui/generated-media-workflow-polish.spec.ts",
-    "tests/ui/workspace-switch-media-social.spec.ts"
+    "packages/core/asr.ts",
+    "tests/video-studio-completion.test.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6833,8 +6828,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "354a47644fa446bd44466f70ab60d02de076b51d",
-    "status": "MEDIA_CONFIRMATION_VERIFIED_MEDIA_ACTIONS_AWAITING_EXACT_CI",
+    "commit": "53168167276dbca531ae1642dac194dbc46f3b0e",
+    "status": "MEDIA_ACTIONS_VERIFIED_STUDIO_FRACTIONAL_CUES_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6849,9 +6844,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for MEDIA-ACTIONS. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for STUDIO-FRACTIONAL-CUES. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "354a47644fa446bd44466f70ab60d02de076b51d",
+    "lastLocalCheckpointCommit": "53168167276dbca531ae1642dac194dbc46f3b0e",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7158,7 +7153,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for MEDIA-ACTIONS. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for STUDIO-FRACTIONAL-CUES. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7876,20 +7871,20 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "354a47644fa446bd44466f70ab60d02de076b51d",
+    "latestApplicationSourceCommit": "53168167276dbca531ae1642dac194dbc46f3b0e",
     "localBranch": "main",
     "publication": {
-      "taskId": "MEDIA-CONFIRMATION",
-      "commit": "354a47644fa446bd44466f70ab60d02de076b51d",
-      "tree": "5702e39fdc3e64e96c9c21417a57840606e9c8d0",
-      "runId": 52519311433,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52519311433",
+      "taskId": "MEDIA-ACTIONS",
+      "commit": "53168167276dbca531ae1642dac194dbc46f3b0e",
+      "tree": "71165b0985595bfd6a77d113aae58b013108ad8a",
+      "runId": 52525284476,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52525284476",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 940,
+        "unit": 942,
         "http": 156,
         "browser": 359,
         "recovery": 5,
@@ -7897,21 +7892,21 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-confirmation-final-ci-receipt.json",
-      "sourcePackageSha256": "4415bfb73035eeb4ea5b134bdcb718694e1137b1c9df549b6df5eaa70cca8ae3"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-actions-final-ci-receipt.json",
+      "sourcePackageSha256": "4a0d528b96aa4cb5999c214e1b7cad430734bda1e8b11528daf3619e337521be"
     },
     "latestPublication": {
-      "taskId": "MEDIA-CONFIRMATION",
-      "commit": "354a47644fa446bd44466f70ab60d02de076b51d",
-      "tree": "5702e39fdc3e64e96c9c21417a57840606e9c8d0",
-      "runId": 52519311433,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52519311433",
+      "taskId": "MEDIA-ACTIONS",
+      "commit": "53168167276dbca531ae1642dac194dbc46f3b0e",
+      "tree": "71165b0985595bfd6a77d113aae58b013108ad8a",
+      "runId": 52525284476,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52525284476",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 940,
+        "unit": 942,
         "http": 156,
         "browser": 359,
         "recovery": 5,
@@ -7919,13 +7914,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-confirmation-final-ci-receipt.json",
-      "sourcePackageSha256": "4415bfb73035eeb4ea5b134bdcb718694e1137b1c9df549b6df5eaa70cca8ae3"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-actions-final-ci-receipt.json",
+      "sourcePackageSha256": "4a0d528b96aa4cb5999c214e1b7cad430734bda1e8b11528daf3619e337521be"
     },
     "currentUploadGate": {
-      "taskId": "MEDIA-ACTIONS",
+      "taskId": "STUDIO-FRACTIONAL-CUES",
       "status": "awaiting_exact_ci",
-      "baseCommit": "354a47644fa446bd44466f70ab60d02de076b51d",
+      "baseCommit": "53168167276dbca531ae1642dac194dbc46f3b0e",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7934,9 +7929,6 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/generated-media.ts",
-        "apps/web/app/generated-media-history-helpers.ts",
-        "apps/web/app/generated-media-panel.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7946,21 +7938,19 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/media-actions-evidence.json",
+        "docs/qa/studio-fractional-cues-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/generated-media-history.test.ts",
-        "tests/ui/generated-media-source-picker.spec.ts",
-        "tests/ui/generated-media-workflow-polish.spec.ts",
-        "tests/ui/workspace-switch-media-social.spec.ts"
+        "packages/core/asr.ts",
+        "tests/video-studio-completion.test.ts"
       ],
-      "evidence": "docs/qa/media-actions-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-actions-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-actions-final-ci-receipt.json"
+      "evidence": "docs/qa/studio-fractional-cues-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-fractional-cues-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-fractional-cues-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "MEDIA-ACTIONS",
+      "taskId": "STUDIO-FRACTIONAL-CUES",
       "status": "awaiting_exact_ci",
-      "baseCommit": "354a47644fa446bd44466f70ab60d02de076b51d",
+      "baseCommit": "53168167276dbca531ae1642dac194dbc46f3b0e",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7969,9 +7959,6 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/generated-media.ts",
-        "apps/web/app/generated-media-history-helpers.ts",
-        "apps/web/app/generated-media-panel.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7981,26 +7968,31 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/media-actions-evidence.json",
+        "docs/qa/studio-fractional-cues-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/generated-media-history.test.ts",
-        "tests/ui/generated-media-source-picker.spec.ts",
-        "tests/ui/generated-media-workflow-polish.spec.ts",
-        "tests/ui/workspace-switch-media-social.spec.ts"
+        "packages/core/asr.ts",
+        "tests/video-studio-completion.test.ts"
       ],
-      "evidence": "docs/qa/media-actions-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-actions-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-actions-final-ci-receipt.json"
+      "evidence": "docs/qa/studio-fractional-cues-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-fractional-cues-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-fractional-cues-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "MEDIA-ACTIONS",
+      "id": "STUDIO-FRACTIONAL-CUES",
       "state": "awaiting_exact_ci",
+      "title": "Keep script-timed captions inside fractional scene durations",
+      "nextAction": "Check the studio-fractional-cues receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
+      "currentEvidence": "docs/qa/studio-fractional-cues-evidence.json"
+    },
+    {
+      "id": "MEDIA-ACTIONS",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Verify generation cancellation and saved scene attachments",
-      "nextAction": "Check the media-actions receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/media-actions-evidence.json"
     },
     {
@@ -9860,6 +9852,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-29 STUDIO-FRACTIONAL-CUES. Script-timed drafts use the last whole millisecond within the scene. Exact millisecond durations stay intact even when multiplication introduces rounding noise. This only affects synthetic drafts.",
     "2026-12-29 MEDIA-ACTIONS. Attachment responses identify the workspace, generation, content and next revision. Replays are labelled separately. Cancellation checks the job and workspace, distinguishes in-flight requests from final outcomes and avoids claiming a credit release without a reservation ID.",
     "2026-12-29 MEDIA-CONFIRMATION. A generation acknowledgement must match the workspace, request key, normalized request, credit limit and a supported status. An uncertain response keeps the draft and retry key. A confirmed replay shows its actual state instead of claiming a new job was queued.",
     "2026-12-29 MEDIA-HISTORY-PAGES. Generated media history checks workspace, filters, cursor, offset, page size and total consistency before displaying paginated results. A mismatched older page leaves verified rows available for retry. Legacy items-only responses remain supported for the unfiltered first read.",
@@ -10241,10 +10234,37 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/media-actions-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/studio-fractional-cues-evidence.json",
   "latestStatus": {
-    "taskId": "MEDIA-ACTIONS",
+    "taskId": "STUDIO-FRACTIONAL-CUES",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/studio-fractional-cues-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/asr.ts",
+      "tests/video-studio-completion.test.ts"
+    ],
+    "nextAction": "Check the studio-fractional-cues receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+  },
+  "previousLatestStatus": {
+    "taskId": "MEDIA-ACTIONS",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10272,47 +10292,16 @@
       "tests/ui/generated-media-workflow-polish.spec.ts",
       "tests/ui/workspace-switch-media-social.spec.ts"
     ],
-    "nextAction": "Check the media-actions receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
-  },
-  "previousLatestStatus": {
-    "taskId": "MEDIA-CONFIRMATION",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/web/app/generated-media-history-helpers.ts",
-      "apps/web/app/generated-media-panel.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/media-confirmation-evidence.json",
-      "docs/qa/verification-summary.json",
-      "tests/generated-media-history.test.ts",
-      "tests/ui/generated-media-source-picker.spec.ts",
-      "tests/ui/generated-media-workflow-polish.spec.ts",
-      "tests/ui/workspace-switch-media-social.spec.ts"
-    ],
-    "nextAction": "Closed by #827",
-    "commit": "354a47644fa446bd44466f70ab60d02de076b51d",
-    "tree": "5702e39fdc3e64e96c9c21417a57840606e9c8d0",
-    "runId": 52519311433,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52519311433",
+    "nextAction": "Closed by #828",
+    "commit": "53168167276dbca531ae1642dac194dbc46f3b0e",
+    "tree": "71165b0985595bfd6a77d113aae58b013108ad8a",
+    "runId": 52525284476,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52525284476",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 940,
+      "unit": 942,
       "http": 156,
       "browser": 359,
       "recovery": 5,
@@ -10320,12 +10309,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-confirmation-final-ci-receipt.json",
-    "sourcePackageSha256": "4415bfb73035eeb4ea5b134bdcb718694e1137b1c9df549b6df5eaa70cca8ae3"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-actions-final-ci-receipt.json",
+    "sourcePackageSha256": "4a0d528b96aa4cb5999c214e1b7cad430734bda1e8b11528daf3619e337521be"
   },
   "activeTask": {
-    "id": "MEDIA-ACTIONS",
-    "title": "Verify generation cancellation and saved scene attachments",
+    "id": "STUDIO-FRACTIONAL-CUES",
+    "title": "Keep script-timed captions inside fractional scene durations",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10339,9 +10328,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "MEDIA-ACTIONS",
+    "taskId": "STUDIO-FRACTIONAL-CUES",
     "status": "awaiting_exact_ci",
-    "baseCommit": "354a47644fa446bd44466f70ab60d02de076b51d",
+    "baseCommit": "53168167276dbca531ae1642dac194dbc46f3b0e",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10350,9 +10339,6 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/generated-media.ts",
-      "apps/web/app/generated-media-history-helpers.ts",
-      "apps/web/app/generated-media-panel.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10362,16 +10348,14 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/media-actions-evidence.json",
+      "docs/qa/studio-fractional-cues-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/generated-media-history.test.ts",
-      "tests/ui/generated-media-source-picker.spec.ts",
-      "tests/ui/generated-media-workflow-polish.spec.ts",
-      "tests/ui/workspace-switch-media-social.spec.ts"
+      "packages/core/asr.ts",
+      "tests/video-studio-completion.test.ts"
     ],
-    "evidence": "docs/qa/media-actions-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-actions-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-actions-final-ci-receipt.json"
+    "evidence": "docs/qa/studio-fractional-cues-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-fractional-cues-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-fractional-cues-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -11002,11 +10986,11 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "regression": "The original browser did not warn when a cancellation response referred to a different job. Playwright verifies rejection, a race with successful completion and a matching cancellation. Unit tests check stale revisions, cross-workspace and wrong-job responses.",
+    "regression": "A 1.2346 second scene produced a final cue at 1.235 and failed timing validation. The regression checks five durations including 1.001 and 59.9999 seconds and validates the resulting cues.",
     "schemaVersion": 1,
-    "taskId": "MEDIA-ACTIONS",
+    "taskId": "STUDIO-FRACTIONAL-CUES",
     "status": "awaiting_exact_ci",
-    "baseCommit": "354a47644fa446bd44466f70ab60d02de076b51d",
+    "baseCommit": "53168167276dbca531ae1642dac194dbc46f3b0e",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -11015,9 +10999,6 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/generated-media.ts",
-      "apps/web/app/generated-media-history-helpers.ts",
-      "apps/web/app/generated-media-panel.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -11027,66 +11008,47 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/media-actions-evidence.json",
+      "docs/qa/studio-fractional-cues-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/generated-media-history.test.ts",
-      "tests/ui/generated-media-source-picker.spec.ts",
-      "tests/ui/generated-media-workflow-polish.spec.ts",
-      "tests/ui/workspace-switch-media-social.spec.ts"
+      "packages/core/asr.ts",
+      "tests/video-studio-completion.test.ts"
     ],
-    "evidence": "docs/qa/media-actions-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-actions-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-actions-final-ci-receipt.json",
-    "title": "Verify generation cancellation and saved scene attachments",
-    "scope": "Attachment responses identify the workspace, generation, content and next revision. Replays are labelled separately. Cancellation checks the job and workspace, distinguishes in-flight requests from final outcomes and avoids claiming a credit release without a reservation ID.",
+    "evidence": "docs/qa/studio-fractional-cues-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-fractional-cues-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-fractional-cues-final-ci-receipt.json",
+    "title": "Keep script-timed captions inside fractional scene durations",
+    "scope": "Script-timed drafts use the last whole millisecond within the scene. Exact millisecond durations stay intact even when multiplication introduces rounding noise. This only affects synthetic drafts.",
     "recordedLocalDate": "2026-12-29",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 21,
+      "unitPassed": 24,
       "httpPassed": 1,
-      "browserPassed": 23,
+      "browserPassed": 7,
       "flows": [
         {
-          "spec": "generated-media-history",
+          "spec": "video-studio-completion",
           "http": 1,
-          "browser": 1
-        },
-        {
-          "spec": "generated-media",
-          "http": 0,
-          "browser": 1
-        },
-        {
-          "spec": "generated-media-workflow-polish",
-          "http": 0,
-          "browser": 1
-        },
-        {
-          "spec": "generated-media-source-picker",
-          "http": 0,
           "browser": 2
         },
         {
-          "spec": "workspace-switch-media-social",
+          "spec": "video-studio-review-fixes",
           "http": 0,
-          "browser": 12
+          "browser": 3
         },
         {
-          "spec": "media-analytics-access",
+          "spec": "caption-editor-tools",
           "http": 0,
-          "browser": 6
+          "browser": 2
         }
       ],
       "httpSpecs": [
-        "generated-media-history.test.ts"
+        "video-studio-completion.test.ts"
       ],
-      "additionalHttpLimitation": "Worker cancellation requires SIGSTOP and runs in Linux CI.",
       "unit": [
-        "generated-media-history.test.ts",
-        "generated-media.test.ts",
-        "generated-media-workflow-polish.test.ts",
-        "generated-media-source-picker.test.ts"
+        "video-studio-completion.test.ts",
+        "caption-editor-tools.test.ts",
+        "scene-subtitle-import.test.ts"
       ],
       "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
       "populatedUpgrade": true,
@@ -11094,20 +11056,20 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the media-actions receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
+    "nextAction": "Check the studio-fractional-cues receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
     "prior": [
       {
-        "taskId": "MEDIA-CONFIRMATION",
-        "commit": "354a47644fa446bd44466f70ab60d02de076b51d",
-        "tree": "5702e39fdc3e64e96c9c21417a57840606e9c8d0",
-        "runId": 52519311433,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52519311433",
+        "taskId": "MEDIA-ACTIONS",
+        "commit": "53168167276dbca531ae1642dac194dbc46f3b0e",
+        "tree": "71165b0985595bfd6a77d113aae58b013108ad8a",
+        "runId": 52525284476,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52525284476",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 940,
+          "unit": 942,
           "http": 156,
           "browser": 359,
           "recovery": 5,
@@ -11115,8 +11077,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-confirmation-final-ci-receipt.json",
-        "sourcePackageSha256": "4415bfb73035eeb4ea5b134bdcb718694e1137b1c9df549b6df5eaa70cca8ae3"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-actions-final-ci-receipt.json",
+        "sourcePackageSha256": "4a0d528b96aa4cb5999c214e1b7cad430734bda1e8b11528daf3619e337521be"
       }
     ]
   },
@@ -24550,9 +24512,6 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/generated-media.ts",
-    "apps/web/app/generated-media-history-helpers.ts",
-    "apps/web/app/generated-media-panel.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -24562,12 +24521,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/media-actions-evidence.json",
+    "docs/qa/studio-fractional-cues-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/generated-media-history.test.ts",
-    "tests/ui/generated-media-source-picker.spec.ts",
-    "tests/ui/generated-media-workflow-polish.spec.ts",
-    "tests/ui/workspace-switch-media-social.spec.ts"
+    "packages/core/asr.ts",
+    "tests/video-studio-completion.test.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -29440,55 +29397,38 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "MEDIA-ACTIONS",
+    "taskId": "STUDIO-FRACTIONAL-CUES",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 21,
+      "unitPassed": 24,
       "httpPassed": 1,
-      "browserPassed": 23,
+      "browserPassed": 7,
       "flows": [
         {
-          "spec": "generated-media-history",
+          "spec": "video-studio-completion",
           "http": 1,
-          "browser": 1
-        },
-        {
-          "spec": "generated-media",
-          "http": 0,
-          "browser": 1
-        },
-        {
-          "spec": "generated-media-workflow-polish",
-          "http": 0,
-          "browser": 1
-        },
-        {
-          "spec": "generated-media-source-picker",
-          "http": 0,
           "browser": 2
         },
         {
-          "spec": "workspace-switch-media-social",
+          "spec": "video-studio-review-fixes",
           "http": 0,
-          "browser": 12
+          "browser": 3
         },
         {
-          "spec": "media-analytics-access",
+          "spec": "caption-editor-tools",
           "http": 0,
-          "browser": 6
+          "browser": 2
         }
       ],
       "httpSpecs": [
-        "generated-media-history.test.ts"
+        "video-studio-completion.test.ts"
       ],
-      "additionalHttpLimitation": "Worker cancellation requires SIGSTOP and runs in Linux CI.",
       "unit": [
-        "generated-media-history.test.ts",
-        "generated-media.test.ts",
-        "generated-media-workflow-polish.test.ts",
-        "generated-media-source-picker.test.ts"
+        "video-studio-completion.test.ts",
+        "caption-editor-tools.test.ts",
+        "scene-subtitle-import.test.ts"
       ],
       "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
       "populatedUpgrade": true,
@@ -29496,7 +29436,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/media-actions-evidence.json"
+    "evidence": "docs/qa/studio-fractional-cues-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

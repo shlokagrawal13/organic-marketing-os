@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "MEDIA-ACTIONS",
+    "taskId": "STUDIO-FRACTIONAL-CUES",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-actions-evidence.json",
-    "scope": "Attachment responses identify the workspace, generation, content and next revision. Replays are labelled separately. Cancellation checks the job and workspace, distinguishes in-flight requests from final outcomes and avoids claiming a credit release without a reservation ID.",
-    "nextAction": "Check the media-actions receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/studio-fractional-cues-evidence.json",
+    "scope": "Script-timed drafts use the last whole millisecond within the scene. Exact millisecond durations stay intact even when multiplication introduces rounding noise. This only affects synthetic drafts.",
+    "nextAction": "Check the studio-fractional-cues receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,60 +841,43 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "MEDIA-ACTIONS",
+    "taskId": "STUDIO-FRACTIONAL-CUES",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 21,
+    "unitPassed": 24,
     "httpPassed": 1,
-    "browserPassed": 23,
+    "browserPassed": 7,
     "flows": [
       {
-        "spec": "generated-media-history",
+        "spec": "video-studio-completion",
         "http": 1,
-        "browser": 1
-      },
-      {
-        "spec": "generated-media",
-        "http": 0,
-        "browser": 1
-      },
-      {
-        "spec": "generated-media-workflow-polish",
-        "http": 0,
-        "browser": 1
-      },
-      {
-        "spec": "generated-media-source-picker",
-        "http": 0,
         "browser": 2
       },
       {
-        "spec": "workspace-switch-media-social",
+        "spec": "video-studio-review-fixes",
         "http": 0,
-        "browser": 12
+        "browser": 3
       },
       {
-        "spec": "media-analytics-access",
+        "spec": "caption-editor-tools",
         "http": 0,
-        "browser": 6
+        "browser": 2
       }
     ],
     "httpSpecs": [
-      "generated-media-history.test.ts"
+      "video-studio-completion.test.ts"
     ],
-    "additionalHttpLimitation": "Worker cancellation requires SIGSTOP and runs in Linux CI.",
     "unit": [
-      "generated-media-history.test.ts",
-      "generated-media.test.ts",
-      "generated-media-workflow-polish.test.ts",
-      "generated-media-source-picker.test.ts"
+      "video-studio-completion.test.ts",
+      "caption-editor-tools.test.ts",
+      "scene-subtitle-import.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/media-actions-evidence.json"
+    "evidence": "docs/qa/studio-fractional-cues-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7643,13 +7626,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/media-actions-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/studio-fractional-cues-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "MEDIA-ACTIONS",
+    "taskId": "STUDIO-FRACTIONAL-CUES",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-actions-evidence.json",
-    "scope": "Attachment responses identify the workspace, generation, content and next revision. Replays are labelled separately. Cancellation checks the job and workspace, distinguishes in-flight requests from final outcomes and avoids claiming a credit release without a reservation ID.",
-    "nextAction": "Check the media-actions receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/studio-fractional-cues-evidence.json",
+    "scope": "Script-timed drafts use the last whole millisecond within the scene. Exact millisecond durations stay intact even when multiplication introduces rounding noise. This only affects synthetic drafts.",
+    "nextAction": "Check the studio-fractional-cues receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13348,13 +13331,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "MEDIA-ACTIONS",
+  "taskId": "STUDIO-FRACTIONAL-CUES",
   "currentWork": {
-    "taskId": "MEDIA-ACTIONS",
+    "taskId": "STUDIO-FRACTIONAL-CUES",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-actions-evidence.json",
-    "scope": "Attachment responses identify the workspace, generation, content and next revision. Replays are labelled separately. Cancellation checks the job and workspace, distinguishes in-flight requests from final outcomes and avoids claiming a credit release without a reservation ID.",
-    "nextAction": "Check the media-actions receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/studio-fractional-cues-evidence.json",
+    "scope": "Script-timed drafts use the last whole millisecond within the scene. Exact millisecond durations stay intact even when multiplication introduces rounding noise. This only affects synthetic drafts.",
+    "nextAction": "Check the studio-fractional-cues receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14009,7 +13992,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused AI media checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused Studio checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15307,67 +15290,50 @@
     }
   },
   "currentLocal": {
-    "taskId": "MEDIA-ACTIONS",
+    "taskId": "STUDIO-FRACTIONAL-CUES",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 21,
+    "unitPassed": 24,
     "httpPassed": 1,
-    "browserPassed": 23,
+    "browserPassed": 7,
     "flows": [
       {
-        "spec": "generated-media-history",
+        "spec": "video-studio-completion",
         "http": 1,
-        "browser": 1
-      },
-      {
-        "spec": "generated-media",
-        "http": 0,
-        "browser": 1
-      },
-      {
-        "spec": "generated-media-workflow-polish",
-        "http": 0,
-        "browser": 1
-      },
-      {
-        "spec": "generated-media-source-picker",
-        "http": 0,
         "browser": 2
       },
       {
-        "spec": "workspace-switch-media-social",
+        "spec": "video-studio-review-fixes",
         "http": 0,
-        "browser": 12
+        "browser": 3
       },
       {
-        "spec": "media-analytics-access",
+        "spec": "caption-editor-tools",
         "http": 0,
-        "browser": 6
+        "browser": 2
       }
     ],
     "httpSpecs": [
-      "generated-media-history.test.ts"
+      "video-studio-completion.test.ts"
     ],
-    "additionalHttpLimitation": "Worker cancellation requires SIGSTOP and runs in Linux CI.",
     "unit": [
-      "generated-media-history.test.ts",
-      "generated-media.test.ts",
-      "generated-media-workflow-polish.test.ts",
-      "generated-media-source-picker.test.ts"
+      "video-studio-completion.test.ts",
+      "caption-editor-tools.test.ts",
+      "scene-subtitle-import.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/media-actions-evidence.json"
+    "evidence": "docs/qa/studio-fractional-cues-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "MEDIA-ACTIONS",
+    "taskId": "STUDIO-FRACTIONAL-CUES",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-actions-evidence.json",
-    "scope": "Attachment responses identify the workspace, generation, content and next revision. Replays are labelled separately. Cancellation checks the job and workspace, distinguishes in-flight requests from final outcomes and avoids claiming a credit release without a reservation ID.",
-    "nextAction": "Check the media-actions receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
+    "evidence": "docs/qa/studio-fractional-cues-evidence.json",
+    "scope": "Script-timed drafts use the last whole millisecond within the scene. Exact millisecond durations stay intact even when multiplication introduces rounding noise. This only affects synthetic drafts.",
+    "nextAction": "Check the studio-fractional-cues receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

@@ -112,10 +112,12 @@ export function buildSyntheticAsrFixture(input: {
   voiceoverScript: string;
   language?: string;
 }): AsrTranscriptResult {
-  const safeDuration = Math.min(
-    60,
-    Math.max(1, Math.round(input.sceneDuration * 1000) / 1000),
-  );
+  const duration = Math.min(60, Math.max(1, input.sceneDuration));
+  // Multiplication can put an exact millisecond just below its integer.
+  // Compare in seconds before moving the final cue back one millisecond.
+  const nearestMs = Math.round(duration * 1000);
+  const totalMs = nearestMs / 1000 > duration ? nearestMs - 1 : nearestMs;
+  const safeDuration = totalMs / 1000;
   const raw = input.voiceoverScript.trim();
   const parts = raw
     ? raw
@@ -128,7 +130,6 @@ export function buildSyntheticAsrFixture(input: {
     parts.some((part) => part.length > 300)
   )
     throw new RangeError("Script exceeds the caption cue limits.");
-  const totalMs = Math.round(safeDuration * 1000);
   const segments: AsrSegment[] = parts.map((text, idx) => {
     const startMs = Math.round((idx * totalMs) / parts.length);
     const endMs = Math.round(((idx + 1) * totalMs) / parts.length);
