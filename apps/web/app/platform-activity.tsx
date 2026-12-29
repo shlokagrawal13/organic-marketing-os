@@ -1189,7 +1189,10 @@ export function PlatformActivity({
             currency's minor units, such as cents for USD. Today is incomplete.
           </p>
           <p>
-            Settlement dates, refunds and recurring revenue are unavailable.
+            Incomplete records include invalid amounts or currencies and
+            invoices without a matching processed and applied payment event for
+            the same workspace and provider. Settlement dates, refunds and
+            recurring revenue are unavailable.
           </p>
           <form
             className={styles.filters}
@@ -1542,8 +1545,8 @@ export function PlatformActivity({
                 <p role="status">
                   Excluded paid invoices across these dates:{" "}
                   {result.exclusions.other} in other currencies and{" "}
-                  {result.exclusions.incomplete} with missing or invalid
-                  currency or amount.
+                  {result.exclusions.incomplete} with incomplete payment
+                  evidence.
                 </p>
               )}
               {filtersApplied && result.paymentDays && (

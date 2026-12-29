@@ -1933,6 +1933,52 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       incomplete: 4,
     });
   }
+  // A paid status alone cannot establish an applied payment in this workspace.
+  const eventWhere = { id: billed[1].billingEventId };
+  const originalEvent = await db.billingEvent.findUniqueOrThrow({
+    where: eventWhere,
+    select: {
+      organizationId: true,
+      provider: true,
+      type: true,
+      status: true,
+      applied: true,
+    },
+  });
+  for (const change of [
+    { organizationId: orgPage1.id },
+    { organizationId: null },
+    { provider: "different" },
+    { type: "invoice.payment_failed" },
+    { status: "FAILED" },
+    { applied: false },
+  ]) {
+    try {
+      await db.billingEvent.update({ where: eventWhere, data: change });
+      const dailyRead = await paymentRead(dates + "&currency=USD");
+      assert.deepEqual(dailyRead.json.days[2], {
+        day: "2015-01-03",
+        invoices: 1,
+        amount: 2100000000,
+        other: 1,
+        incomplete: 5,
+      });
+      const historyRead = await monthly("end=2015-01-03&currency=USD");
+      assert.deepEqual(historyRead.json.months[11], {
+        day: "2015-01-01",
+        invoices: 2,
+        amount: 2100000000,
+        other: 1,
+        incomplete: 5,
+      });
+      assert.deepEqual((await currenciesRead(dates)).json.items, [
+        { currency: "EUR", invoices: 1, amount: 300 },
+        { currency: "USD", invoices: 2, amount: 2100000000 },
+      ]);
+    } finally {
+      await db.billingEvent.update({ where: eventWhere, data: originalEvent });
+    }
+  }
   const activityRead = (params: string) =>
     httpCall(
       apiRoot,

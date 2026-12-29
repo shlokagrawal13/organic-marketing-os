@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "ADMIN-MONTHLY-COVERAGE",
+    "taskId": "ADMIN-PAYMENT-SOURCE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-monthly-coverage-evidence.json",
-    "scope": "Monthly payments count included invoices, other currencies and incomplete records over the displayed UTC window. The average uses all included invoices, including zero amounts. Partial months contribute to totals but stay outside month comparisons.",
-    "nextAction": "Check the admin-monthly-coverage receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review invoice recording dates and payment source quality against Admin reporting requirements."
+    "evidence": "docs/qa/admin-payment-source-evidence.json",
+    "scope": "Daily and monthly payments and currency totals require an applied, processed invoice.paid event in the same workspace and provider. Invalid links count as incomplete. The recording date remains invoice creation time. No stored payment or credit changes.",
+    "nextAction": "Check the admin-payment-source receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check the remaining Admin analytics requirements and subscription link integrity. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,7 +841,7 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "ADMIN-MONTHLY-COVERAGE",
+    "taskId": "ADMIN-PAYMENT-SOURCE",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 49,
@@ -867,7 +867,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/admin-monthly-coverage-evidence.json"
+    "evidence": "docs/qa/admin-payment-source-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7616,13 +7616,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/admin-monthly-coverage-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/admin-payment-source-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "ADMIN-MONTHLY-COVERAGE",
+    "taskId": "ADMIN-PAYMENT-SOURCE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-monthly-coverage-evidence.json",
-    "scope": "Monthly payments count included invoices, other currencies and incomplete records over the displayed UTC window. The average uses all included invoices, including zero amounts. Partial months contribute to totals but stay outside month comparisons.",
-    "nextAction": "Check the admin-monthly-coverage receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review invoice recording dates and payment source quality against Admin reporting requirements."
+    "evidence": "docs/qa/admin-payment-source-evidence.json",
+    "scope": "Daily and monthly payments and currency totals require an applied, processed invoice.paid event in the same workspace and provider. Invalid links count as incomplete. The recording date remains invoice creation time. No stored payment or credit changes.",
+    "nextAction": "Check the admin-payment-source receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check the remaining Admin analytics requirements and subscription link integrity. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13321,13 +13321,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "ADMIN-MONTHLY-COVERAGE",
+  "taskId": "ADMIN-PAYMENT-SOURCE",
   "currentWork": {
-    "taskId": "ADMIN-MONTHLY-COVERAGE",
+    "taskId": "ADMIN-PAYMENT-SOURCE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-monthly-coverage-evidence.json",
-    "scope": "Monthly payments count included invoices, other currencies and incomplete records over the displayed UTC window. The average uses all included invoices, including zero amounts. Partial months contribute to totals but stay outside month comparisons.",
-    "nextAction": "Check the admin-monthly-coverage receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review invoice recording dates and payment source quality against Admin reporting requirements."
+    "evidence": "docs/qa/admin-payment-source-evidence.json",
+    "scope": "Daily and monthly payments and currency totals require an applied, processed invoice.paid event in the same workspace and provider. Invalid links count as incomplete. The recording date remains invoice creation time. No stored payment or credit changes.",
+    "nextAction": "Check the admin-payment-source receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check the remaining Admin analytics requirements and subscription link integrity. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13982,7 +13982,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused monthly invoice coverage checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused invoice evidence checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15280,7 +15280,7 @@
     }
   },
   "currentLocal": {
-    "taskId": "ADMIN-MONTHLY-COVERAGE",
+    "taskId": "ADMIN-PAYMENT-SOURCE",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 49,
@@ -15306,14 +15306,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/admin-monthly-coverage-evidence.json"
+    "evidence": "docs/qa/admin-payment-source-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "ADMIN-MONTHLY-COVERAGE",
+    "taskId": "ADMIN-PAYMENT-SOURCE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-monthly-coverage-evidence.json",
-    "scope": "Monthly payments count included invoices, other currencies and incomplete records over the displayed UTC window. The average uses all included invoices, including zero amounts. Partial months contribute to totals but stay outside month comparisons.",
-    "nextAction": "Check the admin-monthly-coverage receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review invoice recording dates and payment source quality against Admin reporting requirements."
+    "evidence": "docs/qa/admin-payment-source-evidence.json",
+    "scope": "Daily and monthly payments and currency totals require an applied, processed invoice.paid event in the same workspace and provider. Invalid links count as incomplete. The recording date remains invoice creation time. No stored payment or credit changes.",
+    "nextAction": "Check the admin-payment-source receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check the remaining Admin analytics requirements and subscription link integrity. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

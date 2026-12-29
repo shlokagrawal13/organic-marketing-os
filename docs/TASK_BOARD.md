@@ -1,3 +1,9 @@
+## ADMIN-PAYMENT-SOURCE - 2026-12-29
+
+Daily and monthly payments and currency totals require an applied, processed invoice.paid event in the same workspace and provider. Invalid links count as incomplete. The recording date remains invoice creation time. No stored payment or credit changes.
+
+Production builds, 49 focused tests, 1 HTTP test, 40 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin-payment-source-evidence.json. ADMIN-MONTHLY-COVERAGE at 16ebf7ea passed all 41 steps of #803 with a paired receipt. Check the admin-payment-source receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check the remaining Admin analytics requirements and subscription link integrity. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open. Live providers, devices, deployment and full acceptance remain open.
+
 ## ADMIN-MONTHLY-COVERAGE - 2026-12-29
 
 Monthly payments count included invoices, other currencies and incomplete records over the displayed UTC window. The average uses all included invoices, including zero amounts. Partial months contribute to totals but stay outside month comparisons.
@@ -1687,7 +1693,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-MONTHLY-COVERAGE | awaiting_exact_ci | Admin | Monthly invoice coverage | Check exact CI | docs/qa/admin-monthly-coverage-evidence.json |
+| ADMIN-PAYMENT-SOURCE | awaiting_exact_ci | Admin | Paid invoice evidence | Check exact CI | docs/qa/admin-payment-source-evidence.json |
+| ADMIN-MONTHLY-COVERAGE | completed_published_exact_ci_verified_package_receipt_paired | Admin | Monthly invoice coverage | Closed by #803 | docs/qa/admin-monthly-coverage-evidence.json |
 | ADMIN-PRICE-HISTORY | completed_published_exact_ci_verified_package_receipt_paired | Admin | Monthly price history | Closed by #800 | docs/qa/admin-price-history-evidence.json |
 | ADMIN-ACTIVE-PRICES | completed_published_exact_ci_verified_package_receipt_paired | Admin | Active monthly list prices | Closed by #795 | docs/qa/admin-active-prices-evidence.json |
 | SCENE-ASSETS-94 | completed_published_exact_ci_verified_package_receipt_paired | Video Studio | Scene asset selection | Closed by #794 | docs/qa/scene-assets-94-evidence.json |

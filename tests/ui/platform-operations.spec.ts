@@ -1644,6 +1644,11 @@ suite(
       await history
         .getByRole("button", { name: "Show monthly history" })
         .press("Enter");
+      await expect(
+        page.getByText(
+          /without a matching processed and applied payment event for the same workspace and provider/,
+        ),
+      ).toBeVisible();
       const monthly = history.getByRole("table");
       await expect(monthly).toHaveAccessibleName(/USD.*2014-05-02/);
       await expect(

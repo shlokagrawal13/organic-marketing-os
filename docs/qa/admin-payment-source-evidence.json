@@ -1,0 +1,90 @@
+{
+  "regression": "The HTTP test initially reported 4200000000 instead of 2100000000 minor units for a cross-workspace event. Six invalid event variants now check daily, monthly and currency totals. The browser verifies the explanation.",
+  "schemaVersion": 1,
+  "taskId": "ADMIN-PAYMENT-SOURCE",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "16ebf7eac4b60704159da95bffbdee771b4d10cf",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-admin.ts",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin-payment-source-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/integration/platform-admin.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/admin-payment-source-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-payment-source-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-payment-source-final-ci-receipt.json",
+  "title": "Check linked payment evidence before reporting paid invoices",
+  "scope": "Daily and monthly payments and currency totals require an applied, processed invoice.paid event in the same workspace and provider. Invalid links count as incomplete. The recording date remains invoice creation time. No stored payment or credit changes.",
+  "recordedLocalDate": "2026-12-29",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 49,
+    "httpPassed": 1,
+    "browserPassed": 40,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 40
+      }
+    ],
+    "httpSpecs": [
+      "platform-admin.test.ts"
+    ],
+    "unit": [
+      "platform-billing-ui.test.ts",
+      "platform-admin.test.ts",
+      "platform-activity-ui.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events and invoices.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the admin-payment-source receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check the remaining Admin analytics requirements and subscription link integrity. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
+  "prior": [
+    {
+      "taskId": "ADMIN-MONTHLY-COVERAGE",
+      "commit": "16ebf7eac4b60704159da95bffbdee771b4d10cf",
+      "tree": "7267eabffa37a2e610bd665b04503cf6d0d092e5",
+      "runId": 52410742196,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52410742196",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 907,
+        "http": 156,
+        "browser": 350,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-monthly-coverage-final-ci-receipt.json",
+      "sourcePackageSha256": "d72b47e71de7368afc0a978607e77e4e41d75593517fadb897a41b21a1a9e5ed"
+    }
+  ]
+}

@@ -607,3 +607,7 @@ The screen lists newest first. The CSV lists oldest first with a separate UNPRIC
 ### Monthly payment coverage
 
 The monthly history includes the partial final month in its totals. Only the comparison skips that month. Included invoices, other currencies and incomplete records account for all paid invoices in the displayed recording window. The average divides the total in the selected currency by its included invoice count, including zero amounts. An empty selection has no average. These amounts do not establish net revenue.
+
+### Paid invoice evidence
+
+Payment Activity, monthly history and the currency breakdown include amounts only for paid invoices linked to a processed, applied `invoice.paid` event with the same workspace and provider. A missing or mismatched event counts once as incomplete in daily and monthly reports, even for a different currency. It contributes no amount to charts or exports. The invoice creation time still sets the recording date. Provider event time does not establish settlement. This read leaves stored invoices, credits and events unchanged.
