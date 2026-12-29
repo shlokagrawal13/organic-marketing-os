@@ -183,6 +183,7 @@ const inputTime = (iso: string | null) => {
 };
 export default function ContentWorkspace({
   base,
+  workspaceTimezone,
   view,
   role,
   onNavigate,
@@ -193,6 +194,7 @@ export default function ContentWorkspace({
   initialAiJobId,
 }: {
   base: string;
+  workspaceTimezone?: string | null;
   view: string;
   role: string;
   onNavigate: (v: string) => void;
@@ -3277,6 +3279,7 @@ export default function ContentWorkspace({
               ) : (
                 <ContentCalendarPanel
                   base={base}
+                  workspaceTimezone={workspaceTimezone}
                   role={role}
                   key={base + ":" + role}
                   returnState={calendarReturn}

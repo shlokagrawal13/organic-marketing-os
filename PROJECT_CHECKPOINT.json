@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "studio-fractional-cues-20261229",
-  "savedAtUtc": "2026-12-29T15:54:46.757Z",
+  "checkpointRevision": "integration100-102-20261229",
+  "savedAtUtc": "2026-12-29T16:51:39.376Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "STUDIO-FRACTIONAL-CUES",
+  "activeTaskId": "INTEGRATION100-102",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "STUDIO-FRACTIONAL-CUES",
-  "nextAction": "Check the studio-fractional-cues receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
+  "nextTaskId": "INTEGRATION100-102",
+  "nextAction": "Check the integration100-102 receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel work.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,6 +91,23 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
+    "apps/api/src/localization.ts",
+    "apps/api/src/research-seasonal-opportunities.ts",
+    "apps/api/src/research.ts",
+    "apps/web/app/calendar-timezone-helpers.ts",
+    "apps/web/app/calendar-timezone-panel.module.css",
+    "apps/web/app/calendar-timezone-panel.tsx",
+    "apps/web/app/content-calendar-panel.tsx",
+    "apps/web/app/content-workspace.tsx",
+    "apps/web/app/localization-copy-comparison-helpers.ts",
+    "apps/web/app/localization-panel-helpers.ts",
+    "apps/web/app/localization-panel.tsx",
+    "apps/web/app/research-seasonal-opportunities-helpers.ts",
+    "apps/web/app/research-seasonal-opportunities.module.css",
+    "apps/web/app/research-seasonal-opportunities.tsx",
+    "apps/web/app/research-workspace.tsx",
+    "apps/web/app/workspace-settings.tsx",
+    "apps/web/app/workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -100,10 +117,22 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/studio-fractional-cues-evidence.json",
+    "docs/qa/calendar-timezone-comparison-evidence.json",
+    "docs/qa/integration100-102-evidence.json",
+    "docs/qa/localization-context-integrity-evidence.json",
+    "docs/qa/research-seasonal-opportunities-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/asr.ts",
-    "tests/video-studio-completion.test.ts"
+    "packages/core/localization.ts",
+    "packages/core/research-seasonal-opportunities.ts",
+    "tests/calendar-timezone-comparison.test.ts",
+    "tests/integration/localization-context-integrity.test.ts",
+    "tests/integration/research-seasonal-opportunities.test.ts",
+    "tests/localization-context-integrity.test.ts",
+    "tests/research-seasonal-opportunities.test.ts",
+    "tests/ui/calendar-timezone-comparison.spec.ts",
+    "tests/ui/localization-access-review.spec.ts",
+    "tests/ui/localization-context-integrity.spec.ts",
+    "tests/ui/research-seasonal-opportunities.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6828,8 +6857,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "53168167276dbca531ae1642dac194dbc46f3b0e",
-    "status": "MEDIA_ACTIONS_VERIFIED_STUDIO_FRACTIONAL_CUES_AWAITING_EXACT_CI",
+    "commit": "8ade8646167630dd72e462573847db46ec394df1",
+    "status": "STUDIO_FRACTIONAL_CUES_VERIFIED_INTEGRATION100_102_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6844,9 +6873,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for STUDIO-FRACTIONAL-CUES. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for INTEGRATION100-102. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "53168167276dbca531ae1642dac194dbc46f3b0e",
+    "lastLocalCheckpointCommit": "8ade8646167630dd72e462573847db46ec394df1",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7153,7 +7182,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for STUDIO-FRACTIONAL-CUES. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for INTEGRATION100-102. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7871,20 +7900,20 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "53168167276dbca531ae1642dac194dbc46f3b0e",
+    "latestApplicationSourceCommit": "8ade8646167630dd72e462573847db46ec394df1",
     "localBranch": "main",
     "publication": {
-      "taskId": "MEDIA-ACTIONS",
-      "commit": "53168167276dbca531ae1642dac194dbc46f3b0e",
-      "tree": "71165b0985595bfd6a77d113aae58b013108ad8a",
-      "runId": 52525284476,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52525284476",
+      "taskId": "STUDIO-FRACTIONAL-CUES",
+      "commit": "8ade8646167630dd72e462573847db46ec394df1",
+      "tree": "217a531b651f81adb78f2588014263658ae38ce3",
+      "runId": 52557702904,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52557702904",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 942,
+        "unit": 943,
         "http": 156,
         "browser": 359,
         "recovery": 5,
@@ -7892,21 +7921,21 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-actions-final-ci-receipt.json",
-      "sourcePackageSha256": "4a0d528b96aa4cb5999c214e1b7cad430734bda1e8b11528daf3619e337521be"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-fractional-cues-final-ci-receipt.json",
+      "sourcePackageSha256": "c29963538f7a1fd01baca7b959bc142dcbabbfc37d31d3747100d97f916fee08"
     },
     "latestPublication": {
-      "taskId": "MEDIA-ACTIONS",
-      "commit": "53168167276dbca531ae1642dac194dbc46f3b0e",
-      "tree": "71165b0985595bfd6a77d113aae58b013108ad8a",
-      "runId": 52525284476,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52525284476",
+      "taskId": "STUDIO-FRACTIONAL-CUES",
+      "commit": "8ade8646167630dd72e462573847db46ec394df1",
+      "tree": "217a531b651f81adb78f2588014263658ae38ce3",
+      "runId": 52557702904,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52557702904",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 942,
+        "unit": 943,
         "http": 156,
         "browser": 359,
         "recovery": 5,
@@ -7914,13 +7943,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-actions-final-ci-receipt.json",
-      "sourcePackageSha256": "4a0d528b96aa4cb5999c214e1b7cad430734bda1e8b11528daf3619e337521be"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-fractional-cues-final-ci-receipt.json",
+      "sourcePackageSha256": "c29963538f7a1fd01baca7b959bc142dcbabbfc37d31d3747100d97f916fee08"
     },
     "currentUploadGate": {
-      "taskId": "STUDIO-FRACTIONAL-CUES",
+      "taskId": "INTEGRATION100-102",
       "status": "awaiting_exact_ci",
-      "baseCommit": "53168167276dbca531ae1642dac194dbc46f3b0e",
+      "baseCommit": "8ade8646167630dd72e462573847db46ec394df1",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7929,6 +7958,23 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
+        "apps/api/src/localization.ts",
+        "apps/api/src/research-seasonal-opportunities.ts",
+        "apps/api/src/research.ts",
+        "apps/web/app/calendar-timezone-helpers.ts",
+        "apps/web/app/calendar-timezone-panel.module.css",
+        "apps/web/app/calendar-timezone-panel.tsx",
+        "apps/web/app/content-calendar-panel.tsx",
+        "apps/web/app/content-workspace.tsx",
+        "apps/web/app/localization-copy-comparison-helpers.ts",
+        "apps/web/app/localization-panel-helpers.ts",
+        "apps/web/app/localization-panel.tsx",
+        "apps/web/app/research-seasonal-opportunities-helpers.ts",
+        "apps/web/app/research-seasonal-opportunities.module.css",
+        "apps/web/app/research-seasonal-opportunities.tsx",
+        "apps/web/app/research-workspace.tsx",
+        "apps/web/app/workspace-settings.tsx",
+        "apps/web/app/workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7938,19 +7984,31 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/studio-fractional-cues-evidence.json",
+        "docs/qa/calendar-timezone-comparison-evidence.json",
+        "docs/qa/integration100-102-evidence.json",
+        "docs/qa/localization-context-integrity-evidence.json",
+        "docs/qa/research-seasonal-opportunities-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/asr.ts",
-        "tests/video-studio-completion.test.ts"
+        "packages/core/localization.ts",
+        "packages/core/research-seasonal-opportunities.ts",
+        "tests/calendar-timezone-comparison.test.ts",
+        "tests/integration/localization-context-integrity.test.ts",
+        "tests/integration/research-seasonal-opportunities.test.ts",
+        "tests/localization-context-integrity.test.ts",
+        "tests/research-seasonal-opportunities.test.ts",
+        "tests/ui/calendar-timezone-comparison.spec.ts",
+        "tests/ui/localization-access-review.spec.ts",
+        "tests/ui/localization-context-integrity.spec.ts",
+        "tests/ui/research-seasonal-opportunities.spec.ts"
       ],
-      "evidence": "docs/qa/studio-fractional-cues-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-fractional-cues-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-fractional-cues-final-ci-receipt.json"
+      "evidence": "docs/qa/integration100-102-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration100-102-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration100-102-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "STUDIO-FRACTIONAL-CUES",
+      "taskId": "INTEGRATION100-102",
       "status": "awaiting_exact_ci",
-      "baseCommit": "53168167276dbca531ae1642dac194dbc46f3b0e",
+      "baseCommit": "8ade8646167630dd72e462573847db46ec394df1",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7959,6 +8017,23 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
+        "apps/api/src/localization.ts",
+        "apps/api/src/research-seasonal-opportunities.ts",
+        "apps/api/src/research.ts",
+        "apps/web/app/calendar-timezone-helpers.ts",
+        "apps/web/app/calendar-timezone-panel.module.css",
+        "apps/web/app/calendar-timezone-panel.tsx",
+        "apps/web/app/content-calendar-panel.tsx",
+        "apps/web/app/content-workspace.tsx",
+        "apps/web/app/localization-copy-comparison-helpers.ts",
+        "apps/web/app/localization-panel-helpers.ts",
+        "apps/web/app/localization-panel.tsx",
+        "apps/web/app/research-seasonal-opportunities-helpers.ts",
+        "apps/web/app/research-seasonal-opportunities.module.css",
+        "apps/web/app/research-seasonal-opportunities.tsx",
+        "apps/web/app/research-workspace.tsx",
+        "apps/web/app/workspace-settings.tsx",
+        "apps/web/app/workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7968,24 +8043,43 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/studio-fractional-cues-evidence.json",
+        "docs/qa/calendar-timezone-comparison-evidence.json",
+        "docs/qa/integration100-102-evidence.json",
+        "docs/qa/localization-context-integrity-evidence.json",
+        "docs/qa/research-seasonal-opportunities-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/asr.ts",
-        "tests/video-studio-completion.test.ts"
+        "packages/core/localization.ts",
+        "packages/core/research-seasonal-opportunities.ts",
+        "tests/calendar-timezone-comparison.test.ts",
+        "tests/integration/localization-context-integrity.test.ts",
+        "tests/integration/research-seasonal-opportunities.test.ts",
+        "tests/localization-context-integrity.test.ts",
+        "tests/research-seasonal-opportunities.test.ts",
+        "tests/ui/calendar-timezone-comparison.spec.ts",
+        "tests/ui/localization-access-review.spec.ts",
+        "tests/ui/localization-context-integrity.spec.ts",
+        "tests/ui/research-seasonal-opportunities.spec.ts"
       ],
-      "evidence": "docs/qa/studio-fractional-cues-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-fractional-cues-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-fractional-cues-final-ci-receipt.json"
+      "evidence": "docs/qa/integration100-102-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration100-102-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration100-102-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "STUDIO-FRACTIONAL-CUES",
+      "id": "INTEGRATION100-102",
       "state": "awaiting_exact_ci",
+      "title": "Integrate Localization, Calendar timezone comparison and seasonal research",
+      "nextAction": "Check the integration100-102 receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel work.",
+      "currentEvidence": "docs/qa/integration100-102-evidence.json"
+    },
+    {
+      "id": "STUDIO-FRACTIONAL-CUES",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Keep script-timed captions inside fractional scene durations",
-      "nextAction": "Check the studio-fractional-cues receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/studio-fractional-cues-evidence.json"
     },
     {
@@ -9852,6 +9946,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-29 INTEGRATION100-102. PRs #100, #101 and #102 bind localization reads to the authenticated actor, show the saved workspace timezone in Calendar and surface seasonal research. Seasonal counts and results share one repeatable-read snapshot. The shortlist inspects up to 1000 matching records and does not measure live demand.",
     "2026-12-29 STUDIO-FRACTIONAL-CUES. Script-timed drafts use the last whole millisecond within the scene. Exact millisecond durations stay intact even when multiplication introduces rounding noise. This only affects synthetic drafts.",
     "2026-12-29 MEDIA-ACTIONS. Attachment responses identify the workspace, generation, content and next revision. Replays are labelled separately. Cancellation checks the job and workspace, distinguishes in-flight requests from final outcomes and avoids claiming a credit release without a reservation ID.",
     "2026-12-29 MEDIA-CONFIRMATION. A generation acknowledgement must match the workspace, request key, normalized request, credit limit and a supported status. An uncertain response keeps the draft and retry key. A confirmed replay shows its actual state instead of claiming a new job was queued.",
@@ -10234,10 +10329,66 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/studio-fractional-cues-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/integration100-102-evidence.json",
   "latestStatus": {
-    "taskId": "STUDIO-FRACTIONAL-CUES",
+    "taskId": "INTEGRATION100-102",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/localization.ts",
+      "apps/api/src/research-seasonal-opportunities.ts",
+      "apps/api/src/research.ts",
+      "apps/web/app/calendar-timezone-helpers.ts",
+      "apps/web/app/calendar-timezone-panel.module.css",
+      "apps/web/app/calendar-timezone-panel.tsx",
+      "apps/web/app/content-calendar-panel.tsx",
+      "apps/web/app/content-workspace.tsx",
+      "apps/web/app/localization-copy-comparison-helpers.ts",
+      "apps/web/app/localization-panel-helpers.ts",
+      "apps/web/app/localization-panel.tsx",
+      "apps/web/app/research-seasonal-opportunities-helpers.ts",
+      "apps/web/app/research-seasonal-opportunities.module.css",
+      "apps/web/app/research-seasonal-opportunities.tsx",
+      "apps/web/app/research-workspace.tsx",
+      "apps/web/app/workspace-settings.tsx",
+      "apps/web/app/workspace.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/calendar-timezone-comparison-evidence.json",
+      "docs/qa/integration100-102-evidence.json",
+      "docs/qa/localization-context-integrity-evidence.json",
+      "docs/qa/research-seasonal-opportunities-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/localization.ts",
+      "packages/core/research-seasonal-opportunities.ts",
+      "tests/calendar-timezone-comparison.test.ts",
+      "tests/integration/localization-context-integrity.test.ts",
+      "tests/integration/research-seasonal-opportunities.test.ts",
+      "tests/localization-context-integrity.test.ts",
+      "tests/research-seasonal-opportunities.test.ts",
+      "tests/ui/calendar-timezone-comparison.spec.ts",
+      "tests/ui/localization-access-review.spec.ts",
+      "tests/ui/localization-context-integrity.spec.ts",
+      "tests/ui/research-seasonal-opportunities.spec.ts"
+    ],
+    "nextAction": "Check the integration100-102 receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel work."
+  },
+  "previousLatestStatus": {
+    "taskId": "STUDIO-FRACTIONAL-CUES",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10260,48 +10411,16 @@
       "packages/core/asr.ts",
       "tests/video-studio-completion.test.ts"
     ],
-    "nextAction": "Check the studio-fractional-cues receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership."
-  },
-  "previousLatestStatus": {
-    "taskId": "MEDIA-ACTIONS",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/generated-media.ts",
-      "apps/web/app/generated-media-history-helpers.ts",
-      "apps/web/app/generated-media-panel.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/media-actions-evidence.json",
-      "docs/qa/verification-summary.json",
-      "tests/generated-media-history.test.ts",
-      "tests/ui/generated-media-source-picker.spec.ts",
-      "tests/ui/generated-media-workflow-polish.spec.ts",
-      "tests/ui/workspace-switch-media-social.spec.ts"
-    ],
-    "nextAction": "Closed by #828",
-    "commit": "53168167276dbca531ae1642dac194dbc46f3b0e",
-    "tree": "71165b0985595bfd6a77d113aae58b013108ad8a",
-    "runId": 52525284476,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52525284476",
+    "nextAction": "Closed by #829",
+    "commit": "8ade8646167630dd72e462573847db46ec394df1",
+    "tree": "217a531b651f81adb78f2588014263658ae38ce3",
+    "runId": 52557702904,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52557702904",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 942,
+      "unit": 943,
       "http": 156,
       "browser": 359,
       "recovery": 5,
@@ -10309,12 +10428,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-actions-final-ci-receipt.json",
-    "sourcePackageSha256": "4a0d528b96aa4cb5999c214e1b7cad430734bda1e8b11528daf3619e337521be"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-fractional-cues-final-ci-receipt.json",
+    "sourcePackageSha256": "c29963538f7a1fd01baca7b959bc142dcbabbfc37d31d3747100d97f916fee08"
   },
   "activeTask": {
-    "id": "STUDIO-FRACTIONAL-CUES",
-    "title": "Keep script-timed captions inside fractional scene durations",
+    "id": "INTEGRATION100-102",
+    "title": "Integrate Localization, Calendar timezone comparison and seasonal research",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10328,9 +10447,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "STUDIO-FRACTIONAL-CUES",
+    "taskId": "INTEGRATION100-102",
     "status": "awaiting_exact_ci",
-    "baseCommit": "53168167276dbca531ae1642dac194dbc46f3b0e",
+    "baseCommit": "8ade8646167630dd72e462573847db46ec394df1",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10339,6 +10458,23 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
+      "apps/api/src/localization.ts",
+      "apps/api/src/research-seasonal-opportunities.ts",
+      "apps/api/src/research.ts",
+      "apps/web/app/calendar-timezone-helpers.ts",
+      "apps/web/app/calendar-timezone-panel.module.css",
+      "apps/web/app/calendar-timezone-panel.tsx",
+      "apps/web/app/content-calendar-panel.tsx",
+      "apps/web/app/content-workspace.tsx",
+      "apps/web/app/localization-copy-comparison-helpers.ts",
+      "apps/web/app/localization-panel-helpers.ts",
+      "apps/web/app/localization-panel.tsx",
+      "apps/web/app/research-seasonal-opportunities-helpers.ts",
+      "apps/web/app/research-seasonal-opportunities.module.css",
+      "apps/web/app/research-seasonal-opportunities.tsx",
+      "apps/web/app/research-workspace.tsx",
+      "apps/web/app/workspace-settings.tsx",
+      "apps/web/app/workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10348,14 +10484,26 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/studio-fractional-cues-evidence.json",
+      "docs/qa/calendar-timezone-comparison-evidence.json",
+      "docs/qa/integration100-102-evidence.json",
+      "docs/qa/localization-context-integrity-evidence.json",
+      "docs/qa/research-seasonal-opportunities-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/asr.ts",
-      "tests/video-studio-completion.test.ts"
+      "packages/core/localization.ts",
+      "packages/core/research-seasonal-opportunities.ts",
+      "tests/calendar-timezone-comparison.test.ts",
+      "tests/integration/localization-context-integrity.test.ts",
+      "tests/integration/research-seasonal-opportunities.test.ts",
+      "tests/localization-context-integrity.test.ts",
+      "tests/research-seasonal-opportunities.test.ts",
+      "tests/ui/calendar-timezone-comparison.spec.ts",
+      "tests/ui/localization-access-review.spec.ts",
+      "tests/ui/localization-context-integrity.spec.ts",
+      "tests/ui/research-seasonal-opportunities.spec.ts"
     ],
-    "evidence": "docs/qa/studio-fractional-cues-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-fractional-cues-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-fractional-cues-final-ci-receipt.json"
+    "evidence": "docs/qa/integration100-102-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration100-102-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration100-102-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10986,11 +11134,16 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "regression": "A 1.2346 second scene produced a final cue at 1.235 and failed timing validation. The regression checks five durations including 1.001 and 59.9999 seconds and validates the resulting cues.",
+    "heads": [
+      "76ab4086",
+      "88349913",
+      "721f95ef"
+    ],
+    "regression": "The calendar test previously expected a missing timezone for an organization with Asia/Kolkata saved. It now verifies the name and UTC+05:30. A localization test removes actor metadata from a valid response and checks rejection and recovery.",
     "schemaVersion": 1,
-    "taskId": "STUDIO-FRACTIONAL-CUES",
+    "taskId": "INTEGRATION100-102",
     "status": "awaiting_exact_ci",
-    "baseCommit": "53168167276dbca531ae1642dac194dbc46f3b0e",
+    "baseCommit": "8ade8646167630dd72e462573847db46ec394df1",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10999,6 +11152,23 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
+      "apps/api/src/localization.ts",
+      "apps/api/src/research-seasonal-opportunities.ts",
+      "apps/api/src/research.ts",
+      "apps/web/app/calendar-timezone-helpers.ts",
+      "apps/web/app/calendar-timezone-panel.module.css",
+      "apps/web/app/calendar-timezone-panel.tsx",
+      "apps/web/app/content-calendar-panel.tsx",
+      "apps/web/app/content-workspace.tsx",
+      "apps/web/app/localization-copy-comparison-helpers.ts",
+      "apps/web/app/localization-panel-helpers.ts",
+      "apps/web/app/localization-panel.tsx",
+      "apps/web/app/research-seasonal-opportunities-helpers.ts",
+      "apps/web/app/research-seasonal-opportunities.module.css",
+      "apps/web/app/research-seasonal-opportunities.tsx",
+      "apps/web/app/research-workspace.tsx",
+      "apps/web/app/workspace-settings.tsx",
+      "apps/web/app/workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -11008,47 +11178,90 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/studio-fractional-cues-evidence.json",
+      "docs/qa/calendar-timezone-comparison-evidence.json",
+      "docs/qa/integration100-102-evidence.json",
+      "docs/qa/localization-context-integrity-evidence.json",
+      "docs/qa/research-seasonal-opportunities-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/asr.ts",
-      "tests/video-studio-completion.test.ts"
+      "packages/core/localization.ts",
+      "packages/core/research-seasonal-opportunities.ts",
+      "tests/calendar-timezone-comparison.test.ts",
+      "tests/integration/localization-context-integrity.test.ts",
+      "tests/integration/research-seasonal-opportunities.test.ts",
+      "tests/localization-context-integrity.test.ts",
+      "tests/research-seasonal-opportunities.test.ts",
+      "tests/ui/calendar-timezone-comparison.spec.ts",
+      "tests/ui/localization-access-review.spec.ts",
+      "tests/ui/localization-context-integrity.spec.ts",
+      "tests/ui/research-seasonal-opportunities.spec.ts"
     ],
-    "evidence": "docs/qa/studio-fractional-cues-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-fractional-cues-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-fractional-cues-final-ci-receipt.json",
-    "title": "Keep script-timed captions inside fractional scene durations",
-    "scope": "Script-timed drafts use the last whole millisecond within the scene. Exact millisecond durations stay intact even when multiplication introduces rounding noise. This only affects synthetic drafts.",
+    "evidence": "docs/qa/integration100-102-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration100-102-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration100-102-final-ci-receipt.json",
+    "title": "Integrate Localization, Calendar timezone comparison and seasonal research",
+    "scope": "PRs #100, #101 and #102 bind localization reads to the authenticated actor, show the saved workspace timezone in Calendar and surface seasonal research. Seasonal counts and results share one repeatable-read snapshot. The shortlist inspects up to 1000 matching records and does not measure live demand.",
     "recordedLocalDate": "2026-12-29",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 24,
-      "httpPassed": 1,
-      "browserPassed": 7,
+      "unitPassed": 31,
+      "httpPassed": 3,
+      "browserPassed": 13,
       "flows": [
         {
-          "spec": "video-studio-completion",
+          "spec": "localization-context-integrity",
           "http": 1,
+          "browser": 1
+        },
+        {
+          "spec": "research-seasonal-opportunities",
+          "http": 1,
+          "browser": 1
+        },
+        {
+          "spec": "localization",
+          "http": 1,
+          "browser": 4
+        },
+        {
+          "spec": "calendar-timezone-comparison",
+          "http": 0,
+          "browser": 1
+        },
+        {
+          "spec": "localization-access-review",
+          "http": 0,
           "browser": 2
         },
         {
-          "spec": "video-studio-review-fixes",
-          "http": 0,
-          "browser": 3
-        },
-        {
-          "spec": "caption-editor-tools",
+          "spec": "localization-copy-comparison",
           "http": 0,
           "browser": 2
+        },
+        {
+          "spec": "research-explorer",
+          "http": 0,
+          "browser": 1
+        },
+        {
+          "spec": "research-trends",
+          "http": 0,
+          "browser": 1
         }
       ],
       "httpSpecs": [
-        "video-studio-completion.test.ts"
+        "localization-context-integrity.test.ts",
+        "research-seasonal-opportunities.test.ts",
+        "localization.test.ts"
       ],
       "unit": [
-        "video-studio-completion.test.ts",
-        "caption-editor-tools.test.ts",
-        "scene-subtitle-import.test.ts"
+        "calendar-timezone-comparison.test.ts",
+        "localization-access.test.ts",
+        "localization-context-integrity.test.ts",
+        "localization-copy-comparison.test.ts",
+        "localization.test.ts",
+        "research-seasonal-opportunities.test.ts",
+        "research-seasonal.test.ts"
       ],
       "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
       "populatedUpgrade": true,
@@ -11056,20 +11269,20 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the studio-fractional-cues receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity market, calendar, research and workspace settings ownership.",
+    "nextAction": "Check the integration100-102 receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel work.",
     "prior": [
       {
-        "taskId": "MEDIA-ACTIONS",
-        "commit": "53168167276dbca531ae1642dac194dbc46f3b0e",
-        "tree": "71165b0985595bfd6a77d113aae58b013108ad8a",
-        "runId": 52525284476,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52525284476",
+        "taskId": "STUDIO-FRACTIONAL-CUES",
+        "commit": "8ade8646167630dd72e462573847db46ec394df1",
+        "tree": "217a531b651f81adb78f2588014263658ae38ce3",
+        "runId": 52557702904,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52557702904",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 942,
+          "unit": 943,
           "http": 156,
           "browser": 359,
           "recovery": 5,
@@ -11077,8 +11290,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-actions-final-ci-receipt.json",
-        "sourcePackageSha256": "4a0d528b96aa4cb5999c214e1b7cad430734bda1e8b11528daf3619e337521be"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-fractional-cues-final-ci-receipt.json",
+        "sourcePackageSha256": "c29963538f7a1fd01baca7b959bc142dcbabbfc37d31d3747100d97f916fee08"
       }
     ]
   },
@@ -24512,6 +24725,23 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
+    "apps/api/src/localization.ts",
+    "apps/api/src/research-seasonal-opportunities.ts",
+    "apps/api/src/research.ts",
+    "apps/web/app/calendar-timezone-helpers.ts",
+    "apps/web/app/calendar-timezone-panel.module.css",
+    "apps/web/app/calendar-timezone-panel.tsx",
+    "apps/web/app/content-calendar-panel.tsx",
+    "apps/web/app/content-workspace.tsx",
+    "apps/web/app/localization-copy-comparison-helpers.ts",
+    "apps/web/app/localization-panel-helpers.ts",
+    "apps/web/app/localization-panel.tsx",
+    "apps/web/app/research-seasonal-opportunities-helpers.ts",
+    "apps/web/app/research-seasonal-opportunities.module.css",
+    "apps/web/app/research-seasonal-opportunities.tsx",
+    "apps/web/app/research-workspace.tsx",
+    "apps/web/app/workspace-settings.tsx",
+    "apps/web/app/workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -24521,10 +24751,22 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/studio-fractional-cues-evidence.json",
+    "docs/qa/calendar-timezone-comparison-evidence.json",
+    "docs/qa/integration100-102-evidence.json",
+    "docs/qa/localization-context-integrity-evidence.json",
+    "docs/qa/research-seasonal-opportunities-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/asr.ts",
-    "tests/video-studio-completion.test.ts"
+    "packages/core/localization.ts",
+    "packages/core/research-seasonal-opportunities.ts",
+    "tests/calendar-timezone-comparison.test.ts",
+    "tests/integration/localization-context-integrity.test.ts",
+    "tests/integration/research-seasonal-opportunities.test.ts",
+    "tests/localization-context-integrity.test.ts",
+    "tests/research-seasonal-opportunities.test.ts",
+    "tests/ui/calendar-timezone-comparison.spec.ts",
+    "tests/ui/localization-access-review.spec.ts",
+    "tests/ui/localization-context-integrity.spec.ts",
+    "tests/ui/research-seasonal-opportunities.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -29397,38 +29639,69 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "STUDIO-FRACTIONAL-CUES",
+    "taskId": "INTEGRATION100-102",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 24,
-      "httpPassed": 1,
-      "browserPassed": 7,
+      "unitPassed": 31,
+      "httpPassed": 3,
+      "browserPassed": 13,
       "flows": [
         {
-          "spec": "video-studio-completion",
+          "spec": "localization-context-integrity",
           "http": 1,
+          "browser": 1
+        },
+        {
+          "spec": "research-seasonal-opportunities",
+          "http": 1,
+          "browser": 1
+        },
+        {
+          "spec": "localization",
+          "http": 1,
+          "browser": 4
+        },
+        {
+          "spec": "calendar-timezone-comparison",
+          "http": 0,
+          "browser": 1
+        },
+        {
+          "spec": "localization-access-review",
+          "http": 0,
           "browser": 2
         },
         {
-          "spec": "video-studio-review-fixes",
-          "http": 0,
-          "browser": 3
-        },
-        {
-          "spec": "caption-editor-tools",
+          "spec": "localization-copy-comparison",
           "http": 0,
           "browser": 2
+        },
+        {
+          "spec": "research-explorer",
+          "http": 0,
+          "browser": 1
+        },
+        {
+          "spec": "research-trends",
+          "http": 0,
+          "browser": 1
         }
       ],
       "httpSpecs": [
-        "video-studio-completion.test.ts"
+        "localization-context-integrity.test.ts",
+        "research-seasonal-opportunities.test.ts",
+        "localization.test.ts"
       ],
       "unit": [
-        "video-studio-completion.test.ts",
-        "caption-editor-tools.test.ts",
-        "scene-subtitle-import.test.ts"
+        "calendar-timezone-comparison.test.ts",
+        "localization-access.test.ts",
+        "localization-context-integrity.test.ts",
+        "localization-copy-comparison.test.ts",
+        "localization.test.ts",
+        "research-seasonal-opportunities.test.ts",
+        "research-seasonal.test.ts"
       ],
       "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
       "populatedUpgrade": true,
@@ -29436,7 +29709,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/studio-fractional-cues-evidence.json"
+    "evidence": "docs/qa/integration100-102-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

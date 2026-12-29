@@ -81,6 +81,7 @@ import {
   WeeklyCalendarView,
 } from "./content-calendar-views";
 import { CalendarScheduleOverlapPanel } from "./calendar-schedule-overlap-panel";
+import { CalendarTimezoneComparisonPanel } from "./calendar-timezone-panel";
 import { createWriteTracker } from "./workspace-switch-guards";
 import styles from "./content-calendar-panel.module.css";
 
@@ -109,6 +110,7 @@ export interface ContentCalendarPanelProps {
   onOpenItem: (id: string, signal: AbortSignal) => void | Promise<void>;
   month?: Date;
   onMonthChange?: (month: Date) => void;
+  workspaceTimezone?: string | null;
 }
 
 interface CalendarSnapshot {
@@ -139,6 +141,7 @@ export default function ContentCalendarPanel({
   onRemember,
   month: controlledMonth,
   onMonthChange,
+  workspaceTimezone,
 }: ContentCalendarPanelProps) {
   const [uncontrolledMonth, setUncontrolledMonth] = useState(() =>
     normalizeMonthAnchor(new Date()),
@@ -1375,15 +1378,24 @@ export default function ContentCalendarPanel({
             </dl>
 
             {!error && (
-              <CalendarScheduleOverlapPanel
-                base={base}
-                scopeKey={scopeKey}
-                data={activeData}
-                needsRefresh={Boolean(snapshot?.needsRefresh)}
-                appliedFilters={filters}
-                displayTimeZone={viewMode === "month" ? timezoneLabel : "UTC"}
-                onOpenItem={onOpenItem}
-              />
+              <>
+                <CalendarScheduleOverlapPanel
+                  base={base}
+                  scopeKey={scopeKey}
+                  data={activeData}
+                  needsRefresh={Boolean(snapshot?.needsRefresh)}
+                  appliedFilters={filters}
+                  displayTimeZone={viewMode === "month" ? timezoneLabel : "UTC"}
+                  onOpenItem={onOpenItem}
+                />
+                <CalendarTimezoneComparisonPanel
+                  base={base}
+                  scopeKey={scopeKey}
+                  data={activeData}
+                  needsRefresh={Boolean(snapshot?.needsRefresh)}
+                  workspaceTimezone={workspaceTimezone}
+                />
+              </>
             )}
 
             {viewMode === "month" && (

@@ -195,7 +195,7 @@ test("LOCALIZATION-ACCESS: 401/403/404 clear drafts/results on audit, check, CSV
         const upstream = await route.fetch();
         const json = await upstream.json();
         await route.fulfill({
-          status: 200,
+          response: upstream,
           contentType: "application/json",
           body: JSON.stringify({
             ...json,
@@ -265,6 +265,30 @@ test("LOCALIZATION-ACCESS: 401/403/404 clear drafts/results on audit, check, CSV
     ),
   ).not.toContain(marker);
   await page.unroute(`**/api/workspaces/${orgA.id}/localization/export*`);
+
+  // A valid body without the authenticated actor binding cannot be displayed.
+  await page.route(
+    "**/api/workspaces/" + orgA.id + "/localization/audit*",
+    async (route) => {
+      const response = await route.fetch();
+      const headers = { ...response.headers() };
+      expect(headers["x-localization-actor-id"]).toBeTruthy();
+      delete headers["x-localization-actor-id"];
+      await route.fulfill({ response, headers });
+    },
+    { times: 1 },
+  );
+  await panel
+    .getByRole("button", { name: "Refresh localization audit" })
+    .click();
+  await expect(panel.getByRole("alert")).toHaveText(
+    "Invalid localization audit response.",
+  );
+  await expect(panel.getByText("Showing 1–10 of 11")).toHaveCount(0);
+  await panel
+    .getByRole("button", { name: "Refresh localization audit" })
+    .click();
+  await expect(panel.getByText("Showing 1–10 of 11")).toBeVisible();
 
   // Malformed 200 audit response fails closed
   await page.route(

@@ -1,0 +1,162 @@
+{
+  "heads": [
+    "76ab4086",
+    "88349913",
+    "721f95ef"
+  ],
+  "regression": "The calendar test previously expected a missing timezone for an organization with Asia/Kolkata saved. It now verifies the name and UTC+05:30. A localization test removes actor metadata from a valid response and checks rejection and recovery.",
+  "schemaVersion": 1,
+  "taskId": "INTEGRATION100-102",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "8ade8646167630dd72e462573847db46ec394df1",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/localization.ts",
+    "apps/api/src/research-seasonal-opportunities.ts",
+    "apps/api/src/research.ts",
+    "apps/web/app/calendar-timezone-helpers.ts",
+    "apps/web/app/calendar-timezone-panel.module.css",
+    "apps/web/app/calendar-timezone-panel.tsx",
+    "apps/web/app/content-calendar-panel.tsx",
+    "apps/web/app/content-workspace.tsx",
+    "apps/web/app/localization-copy-comparison-helpers.ts",
+    "apps/web/app/localization-panel-helpers.ts",
+    "apps/web/app/localization-panel.tsx",
+    "apps/web/app/research-seasonal-opportunities-helpers.ts",
+    "apps/web/app/research-seasonal-opportunities.module.css",
+    "apps/web/app/research-seasonal-opportunities.tsx",
+    "apps/web/app/research-workspace.tsx",
+    "apps/web/app/workspace-settings.tsx",
+    "apps/web/app/workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/calendar-timezone-comparison-evidence.json",
+    "docs/qa/integration100-102-evidence.json",
+    "docs/qa/localization-context-integrity-evidence.json",
+    "docs/qa/research-seasonal-opportunities-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/localization.ts",
+    "packages/core/research-seasonal-opportunities.ts",
+    "tests/calendar-timezone-comparison.test.ts",
+    "tests/integration/localization-context-integrity.test.ts",
+    "tests/integration/research-seasonal-opportunities.test.ts",
+    "tests/localization-context-integrity.test.ts",
+    "tests/research-seasonal-opportunities.test.ts",
+    "tests/ui/calendar-timezone-comparison.spec.ts",
+    "tests/ui/localization-access-review.spec.ts",
+    "tests/ui/localization-context-integrity.spec.ts",
+    "tests/ui/research-seasonal-opportunities.spec.ts"
+  ],
+  "evidence": "docs/qa/integration100-102-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration100-102-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration100-102-final-ci-receipt.json",
+  "title": "Integrate Localization, Calendar timezone comparison and seasonal research",
+  "scope": "PRs #100, #101 and #102 bind localization reads to the authenticated actor, show the saved workspace timezone in Calendar and surface seasonal research. Seasonal counts and results share one repeatable-read snapshot. The shortlist inspects up to 1000 matching records and does not measure live demand.",
+  "recordedLocalDate": "2026-12-29",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 31,
+    "httpPassed": 3,
+    "browserPassed": 13,
+    "flows": [
+      {
+        "spec": "localization-context-integrity",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "research-seasonal-opportunities",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "localization",
+        "http": 1,
+        "browser": 4
+      },
+      {
+        "spec": "calendar-timezone-comparison",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "localization-access-review",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "localization-copy-comparison",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "research-explorer",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "research-trends",
+        "http": 0,
+        "browser": 1
+      }
+    ],
+    "httpSpecs": [
+      "localization-context-integrity.test.ts",
+      "research-seasonal-opportunities.test.ts",
+      "localization.test.ts"
+    ],
+    "unit": [
+      "calendar-timezone-comparison.test.ts",
+      "localization-access.test.ts",
+      "localization-context-integrity.test.ts",
+      "localization-copy-comparison.test.ts",
+      "localization.test.ts",
+      "research-seasonal-opportunities.test.ts",
+      "research-seasonal.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the integration100-102 receipt. Review remaining AI media workflow and Studio requirements. Keep #69, #91 and #92 unchanged. Preserve Antigravity social channel work.",
+  "prior": [
+    {
+      "taskId": "STUDIO-FRACTIONAL-CUES",
+      "commit": "8ade8646167630dd72e462573847db46ec394df1",
+      "tree": "217a531b651f81adb78f2588014263658ae38ce3",
+      "runId": 52557702904,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52557702904",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 943,
+        "http": 156,
+        "browser": 359,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-fractional-cues-final-ci-receipt.json",
+      "sourcePackageSha256": "c29963538f7a1fd01baca7b959bc142dcbabbfc37d31d3747100d97f916fee08"
+    }
+  ]
+}

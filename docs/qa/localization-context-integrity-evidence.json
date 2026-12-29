@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "taskId": "QUEUE-A-LOCALIZATION-CONTEXT-INTEGRITY",
+  "branch": "localization-context-integrity",
+  "baseSha": "746d7261524464fbe33d0b7911cc0f2d6e5170da",
+  "masterSections": [22, 74],
+  "ownedFiles": [
+    "apps/web/app/workspace.tsx",
+    "apps/web/app/workspace-settings.tsx",
+    "apps/web/app/localization-panel.tsx",
+    "apps/web/app/localization-panel-helpers.ts",
+    "apps/web/app/localization-copy-comparison-helpers.ts",
+    "apps/api/src/localization.ts",
+    "packages/core/localization.ts",
+    "tests/localization-context-integrity.test.ts",
+    "tests/integration/localization-context-integrity.test.ts",
+    "tests/ui/localization-context-integrity.spec.ts",
+    "docs/qa/localization-context-integrity-evidence.json"
+  ],
+  "redBeforeImplementation": {
+    "unit": "4/4 failed: missing createOpaqueLocalizationRequestId, missing validateLocalizationResponseHeaders, userId not bound in snapshot reuse key, settingsRevision undefined on audit report"
+  },
+  "priorFailedAttemptAfterImplementation": {
+    "run": "task-27108 (27/28 passed)",
+    "failure": "tests/ui/localization-access-review.spec.ts:42 timed out waiting for malformed audit alert because WorkspaceSettings transitioning savedRevision null -> 0 fired a second /audit fetch that cleared the { times: 1 } mocked error",
+    "fix": "Added derived savedRevEpoch in localization-panel.tsx that skips harmless null -> matching/initial settle while still invalidating on real N -> M saves or mismatches with the loaded report revision; reran all 6 specs cleanly (28/28 passed)"
+  },
+  "localVerification": {
+    "unitAndPglite": { "passed": 17, "failed": 0 },
+    "httpIntegration": { "passed": 3, "failed": 0 },
+    "builds": [
+      "npm run build:api",
+      "npx tsc -p apps/web/tsconfig.json --noEmit",
+      "npm run build:web"
+    ],
+    "playwright": {
+      "passed": 28,
+      "failed": 0,
+      "breakdown": {
+        "accessibility.spec.ts": "4/4",
+        "localization-access-review.spec.ts": "2/2",
+        "localization-context-integrity.spec.ts": "1/1",
+        "localization-copy-comparison.spec.ts": "2/2",
+        "localization.spec.ts": "4/4",
+        "settings-draft.spec.ts": "15/15"
+      }
+    },
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069419,
+      "sha256": "03ed204656c749fae8785d3712a10ead0c9563167c812e0f7f8a90042183543a"
+    },
+    "audits": { "production": 0, "full": 0 },
+    "formatting": "prettier --write and git diff --check clean"
+  },
+  "limitations": [
+    "No changes to global API client, schema, migrations, lockfiles, dependencies, workflows, or CSV export byte layout.",
+    "Physical mobile device and assistive-technology screen-reader acceptance remain open."
+  ]
+}
