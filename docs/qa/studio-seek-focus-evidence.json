@@ -1,0 +1,102 @@
+{
+  "regression": "Run #842 observed the final cue after End. Forcing a move to the slider before inspector focus ran reproduced lost focus locally. The test now checks normal inspector navigation, focus retention, End at 9 seconds with no cue and Home at zero. The two round-trip suite tests passed again in a second isolated run.",
+  "schemaVersion": 1,
+  "taskId": "STUDIO-SEEK-FOCUS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "831814ecc25c248bd6637793e42ea694dc587523",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/content-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/studio-seek-focus-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/video-studio-completion.spec.ts"
+  ],
+  "evidence": "docs/qa/studio-seek-focus-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-seek-focus-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-seek-focus-final-ci-receipt.json",
+  "title": "Keep keyboard focus on the preview slider after scene navigation",
+  "scope": "Scene navigation still focuses the inspector when requested. If the user moves to another control before the next frame, the pending inspector action leaves that control focused.",
+  "recordedLocalDate": "2026-12-30",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 25,
+    "httpPassed": 1,
+    "browserPassed": 9,
+    "flows": [
+      {
+        "spec": "video-studio-completion",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "caption-editor-tools",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "scene-subtitle-import",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "video-studio-review-fixes",
+        "http": 0,
+        "browser": 3
+      }
+    ],
+    "httpSpecs": [
+      "video-studio-completion.test.ts"
+    ],
+    "unit": [
+      "video-studio-completion.test.ts",
+      "caption-editor-tools.test.ts",
+      "scene-subtitle-import.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the studio-seek-focus receipt. Verify Antigravity scheduling and directory handoff for #105 and #106. Preserve #69, #91 and #92.",
+  "prior": [
+    {
+      "taskId": "INTEGRATION103-104",
+      "commit": "831814ecc25c248bd6637793e42ea694dc587523",
+      "tree": "13338a0329617773702194de85a6a544687a6e73",
+      "runId": 52606926475,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52606926475",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 965,
+        "http": 160,
+        "browser": 364,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration103-104-final-ci-receipt.json",
+      "sourcePackageSha256": "e68633d2ba71e671be1933ae725b8864fdcc0d61a5a4d4759b48238bcab64931"
+    }
+  ]
+}

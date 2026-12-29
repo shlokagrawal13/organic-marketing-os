@@ -154,14 +154,30 @@ test("EDITOR-01 round trip: timeline, deep duplicate, duration safety, undo/redo
   const seek = page.getByRole("slider", { name: "Draft preview seek" });
   const nextScene = page.getByRole("button", { name: "Next scene in preview" });
   await nextScene.click();
+  await expect(
+    page
+      .locator(".scene-card")
+      .nth(1)
+      .getByLabel("Scene purpose", { exact: true }),
+  ).toBeFocused();
+  // Move focus after React handles the next click, before inspector focus runs.
+  await seek.evaluate((slider) => {
+    document.addEventListener("click", () => slider.focus(), { once: true });
+  });
   await nextScene.click();
   const closingCue = page
     .getByRole("region", { name: "Playable draft preview" })
     .getByText("Brief closing cue", { exact: true });
   await expect(closingCue).toBeVisible();
+  await page.evaluate(
+    () => new Promise<void>((done) => requestAnimationFrame(() => done())),
+  );
+  await expect(seek).toBeFocused();
   await seek.press("End");
+  await expect(seek).toHaveValue("9");
   await expect(closingCue).toHaveCount(0);
   await seek.press("Home");
+  await expect(seek).toHaveValue("0");
 
   // Pointer movement previews time on the timeline only. The inspector and
   // autosave must see the committed duration until pointerup.

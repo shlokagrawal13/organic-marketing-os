@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "INTEGRATION103-104",
+    "taskId": "STUDIO-SEEK-FOCUS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration103-104-evidence.json",
-    "scope": "Social Connections and YouTube policy review check workspace metadata, upload permissions, access and grant expiry. Keyboard retry waits for the latest read. The API blocks a known expired refresh grant before review or dispatch. Local eligibility cannot prove live provider access.",
-    "nextAction": "Check the integration103-104 receipt. Coordinate the Social directory and scheduling follow-up with Antigravity. Review remaining AI media and Studio requirements. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/studio-seek-focus-evidence.json",
+    "scope": "Scene navigation still focuses the inspector when requested. If the user moves to another control before the next frame, the pending inspector action leaves that control focused.",
+    "nextAction": "Check the studio-seek-focus receipt. Verify Antigravity scheduling and directory handoff for #105 and #106. Preserve #69, #91 and #92."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,73 +841,48 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "INTEGRATION103-104",
+    "taskId": "STUDIO-SEEK-FOCUS",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 48,
-    "httpPassed": 10,
-    "browserPassed": 27,
+    "unitPassed": 25,
+    "httpPassed": 1,
+    "browserPassed": 9,
     "flows": [
       {
-        "spec": "social-channel-readiness",
+        "spec": "video-studio-completion",
         "http": 1,
         "browser": 2
       },
       {
-        "spec": "youtube-policy-review-safety",
-        "http": 1,
+        "spec": "caption-editor-tools",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "scene-subtitle-import",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "video-studio-review-fixes",
+        "http": 0,
         "browser": 3
-      },
-      {
-        "spec": "publishing-connections-policy",
-        "http": 5,
-        "browser": 5
-      },
-      {
-        "spec": "social-policy-review",
-        "http": 1,
-        "browser": 1
-      },
-      {
-        "spec": "youtube-policy-dispatch-safety",
-        "http": 1,
-        "browser": 4
-      },
-      {
-        "spec": "workspace-switch-media-social",
-        "http": 1,
-        "browser": 12
       }
     ],
     "httpSpecs": [
-      "social-channel-readiness.test.ts",
-      "youtube-grant-expiry-guard.test.ts",
-      "social-oauth.test.ts",
-      "social-attempts.test.ts",
-      "social-dispatch.test.ts",
-      "generated-media.test.ts"
+      "video-studio-completion.test.ts"
     ],
     "unit": [
-      "publishing-settings-helpers.test.ts",
-      "social-channel-readiness.test.ts",
-      "social-tokens.test.ts",
-      "youtube-dispatch-controls.test.ts",
-      "youtube-grant-expiry-guard.test.ts",
-      "youtube-live-readiness.test.ts",
-      "youtube-oauth.test.ts",
-      "youtube-policy-action-confirmations.test.ts",
-      "youtube-policy-dispatch-safety.test.ts",
-      "youtube-policy-maintenance.test.ts",
-      "youtube-policy-review-helpers.test.ts",
-      "youtube-policy.test.ts",
-      "youtube-resumable.test.ts"
+      "video-studio-completion.test.ts",
+      "caption-editor-tools.test.ts",
+      "scene-subtitle-import.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/integration103-104-evidence.json"
+    "evidence": "docs/qa/studio-seek-focus-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7656,13 +7631,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/integration103-104-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/studio-seek-focus-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "INTEGRATION103-104",
+    "taskId": "STUDIO-SEEK-FOCUS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration103-104-evidence.json",
-    "scope": "Social Connections and YouTube policy review check workspace metadata, upload permissions, access and grant expiry. Keyboard retry waits for the latest read. The API blocks a known expired refresh grant before review or dispatch. Local eligibility cannot prove live provider access.",
-    "nextAction": "Check the integration103-104 receipt. Coordinate the Social directory and scheduling follow-up with Antigravity. Review remaining AI media and Studio requirements. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/studio-seek-focus-evidence.json",
+    "scope": "Scene navigation still focuses the inspector when requested. If the user moves to another control before the next frame, the pending inspector action leaves that control focused.",
+    "nextAction": "Check the studio-seek-focus receipt. Verify Antigravity scheduling and directory handoff for #105 and #106. Preserve #69, #91 and #92."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13361,13 +13336,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "INTEGRATION103-104",
+  "taskId": "STUDIO-SEEK-FOCUS",
   "currentWork": {
-    "taskId": "INTEGRATION103-104",
+    "taskId": "STUDIO-SEEK-FOCUS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration103-104-evidence.json",
-    "scope": "Social Connections and YouTube policy review check workspace metadata, upload permissions, access and grant expiry. Keyboard retry waits for the latest read. The API blocks a known expired refresh grant before review or dispatch. Local eligibility cannot prove live provider access.",
-    "nextAction": "Check the integration103-104 receipt. Coordinate the Social directory and scheduling follow-up with Antigravity. Review remaining AI media and Studio requirements. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/studio-seek-focus-evidence.json",
+    "scope": "Scene navigation still focuses the inspector when requested. If the user moves to another control before the next frame, the pending inspector action leaves that control focused.",
+    "nextAction": "Check the studio-seek-focus receipt. Verify Antigravity scheduling and directory handoff for #105 and #106. Preserve #69, #91 and #92."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14022,7 +13997,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused integration checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused Studio checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15320,80 +15295,55 @@
     }
   },
   "currentLocal": {
-    "taskId": "INTEGRATION103-104",
+    "taskId": "STUDIO-SEEK-FOCUS",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 48,
-    "httpPassed": 10,
-    "browserPassed": 27,
+    "unitPassed": 25,
+    "httpPassed": 1,
+    "browserPassed": 9,
     "flows": [
       {
-        "spec": "social-channel-readiness",
+        "spec": "video-studio-completion",
         "http": 1,
         "browser": 2
       },
       {
-        "spec": "youtube-policy-review-safety",
-        "http": 1,
+        "spec": "caption-editor-tools",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "scene-subtitle-import",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "video-studio-review-fixes",
+        "http": 0,
         "browser": 3
-      },
-      {
-        "spec": "publishing-connections-policy",
-        "http": 5,
-        "browser": 5
-      },
-      {
-        "spec": "social-policy-review",
-        "http": 1,
-        "browser": 1
-      },
-      {
-        "spec": "youtube-policy-dispatch-safety",
-        "http": 1,
-        "browser": 4
-      },
-      {
-        "spec": "workspace-switch-media-social",
-        "http": 1,
-        "browser": 12
       }
     ],
     "httpSpecs": [
-      "social-channel-readiness.test.ts",
-      "youtube-grant-expiry-guard.test.ts",
-      "social-oauth.test.ts",
-      "social-attempts.test.ts",
-      "social-dispatch.test.ts",
-      "generated-media.test.ts"
+      "video-studio-completion.test.ts"
     ],
     "unit": [
-      "publishing-settings-helpers.test.ts",
-      "social-channel-readiness.test.ts",
-      "social-tokens.test.ts",
-      "youtube-dispatch-controls.test.ts",
-      "youtube-grant-expiry-guard.test.ts",
-      "youtube-live-readiness.test.ts",
-      "youtube-oauth.test.ts",
-      "youtube-policy-action-confirmations.test.ts",
-      "youtube-policy-dispatch-safety.test.ts",
-      "youtube-policy-maintenance.test.ts",
-      "youtube-policy-review-helpers.test.ts",
-      "youtube-policy.test.ts",
-      "youtube-resumable.test.ts"
+      "video-studio-completion.test.ts",
+      "caption-editor-tools.test.ts",
+      "scene-subtitle-import.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/integration103-104-evidence.json"
+    "evidence": "docs/qa/studio-seek-focus-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "INTEGRATION103-104",
+    "taskId": "STUDIO-SEEK-FOCUS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration103-104-evidence.json",
-    "scope": "Social Connections and YouTube policy review check workspace metadata, upload permissions, access and grant expiry. Keyboard retry waits for the latest read. The API blocks a known expired refresh grant before review or dispatch. Local eligibility cannot prove live provider access.",
-    "nextAction": "Check the integration103-104 receipt. Coordinate the Social directory and scheduling follow-up with Antigravity. Review remaining AI media and Studio requirements. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/studio-seek-focus-evidence.json",
+    "scope": "Scene navigation still focuses the inspector when requested. If the user moves to another control before the next frame, the pending inspector action leaves that control focused.",
+    "nextAction": "Check the studio-seek-focus receipt. Verify Antigravity scheduling and directory handoff for #105 and #106. Preserve #69, #91 and #92."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

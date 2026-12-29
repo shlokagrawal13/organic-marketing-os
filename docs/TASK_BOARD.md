@@ -1,3 +1,9 @@
+## STUDIO-SEEK-FOCUS - 2026-12-30
+
+Scene navigation still focuses the inspector when requested. If the user moves to another control before the next frame, the pending inspector action leaves that control focused.
+
+Production builds, 25 focused tests, 1 HTTP test, 9 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/studio-seek-focus-evidence.json. INTEGRATION103-104 at 831814ec passed all 41 steps of #844 with a paired receipt. Check the studio-seek-focus receipt. Verify Antigravity scheduling and directory handoff for #105 and #106. Preserve #69, #91 and #92. Live providers, devices, deployment and full acceptance remain open.
+
 ## INTEGRATION103-104 - 2026-12-30
 
 Social Connections and YouTube policy review check workspace metadata, upload permissions, access and grant expiry. Keyboard retry waits for the latest read. The API blocks a known expired refresh grant before review or dispatch. Local eligibility cannot prove live provider access.
@@ -1789,7 +1795,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| INTEGRATION103-104 | awaiting_exact_ci | Publishing | Social channel readiness and grant expiry | Check exact CI | docs/qa/integration103-104-evidence.json |
+| STUDIO-SEEK-FOCUS | awaiting_exact_ci | Video Studio | Preview keyboard focus | Check exact CI | docs/qa/studio-seek-focus-evidence.json |
+| INTEGRATION103-104 | completed_published_exact_ci_verified_package_receipt_paired | Publishing | Social channel readiness and grant expiry | Closed by #844 | docs/qa/integration103-104-evidence.json |
 | STUDIO-CAPTION-PACE | completed_published_exact_ci_verified_package_receipt_paired | Video Studio | Caption pacing | Closed by #835 | docs/qa/studio-caption-pace-evidence.json |
 | INTEGRATION100-102 | completed_published_exact_ci_verified_package_receipt_paired | Workspace | Localization, Calendar and seasonal research | Closed by #830 | docs/qa/integration100-102-evidence.json |
 | STUDIO-FRACTIONAL-CUES | completed_published_exact_ci_verified_package_receipt_paired | Video Studio | Fractional scene boundaries | Closed by #829 | docs/qa/studio-fractional-cues-evidence.json |

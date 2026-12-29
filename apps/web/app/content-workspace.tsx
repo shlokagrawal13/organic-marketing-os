@@ -841,7 +841,12 @@ export default function ContentWorkspace({
   const focusSceneInInspector = useCallback((sceneId: string, focus = true) => {
     setSelectedSceneId(sceneId);
     if (!focus) return;
+    const trigger = document.activeElement;
     requestAnimationFrame(() => {
+      // The trigger can become disabled at the last scene. Respect a user
+      // who has already moved to the seek slider or another control.
+      const current = document.activeElement;
+      if (current !== trigger && current !== document.body) return;
       const card = document.getElementById(`scene-${sceneId}`);
       if (!card) return;
       card.scrollIntoView?.({ block: "nearest" });
