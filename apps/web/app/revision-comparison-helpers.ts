@@ -549,6 +549,55 @@ function unavailableResult(reason: string): RevisionComparisonResult {
   };
 }
 
+// Historical snapshots may omit identity. The persisted version row may not.
+export function matchesRevisionHistory(
+  versions: unknown,
+  item: Record<string, unknown>,
+  currentRevision: number,
+) {
+  if (
+    !Array.isArray(versions) ||
+    typeof item.id !== "string" ||
+    !item.id ||
+    typeof item.organizationId !== "string" ||
+    !item.organizationId ||
+    !Number.isSafeInteger(currentRevision) ||
+    currentRevision < 1 ||
+    item.revision !== currentRevision
+  )
+    return false;
+  const seen = new Set<string>();
+  let previous = Infinity;
+  for (const row of versions) {
+    if (
+      !isPlainRecord(row) ||
+      typeof row.id !== "string" ||
+      !row.id.trim() ||
+      seen.has(row.id) ||
+      row.contentId !== item.id ||
+      typeof row.revision !== "number" ||
+      !Number.isSafeInteger(row.revision) ||
+      row.revision < 1 ||
+      row.revision > currentRevision ||
+      row.revision >= previous
+    )
+      return false;
+    seen.add(row.id);
+    previous = row.revision;
+    const snapshot = row.snapshot;
+    if (
+      isPlainRecord(snapshot) &&
+      (("id" in snapshot && snapshot.id !== item.id) ||
+        ("contentId" in snapshot && snapshot.contentId !== item.id) ||
+        ("organizationId" in snapshot &&
+          snapshot.organizationId !== item.organizationId) ||
+        ("revision" in snapshot && snapshot.revision !== row.revision))
+    )
+      return false;
+  }
+  return true;
+}
+
 export function buildRevisionComparison(
   older: unknown,
   newer: unknown,

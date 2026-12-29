@@ -1,3 +1,9 @@
+## INTEGRATION-95-99 - 2026-12-29
+
+PRs #95 through #99 add scene subtitle transfer, caption navigation, revision comparison, calendar overlap review and localization comparison. History checks item and revision identity before offering Compare and Restore. Historical snapshots may omit identity when the version row binds them to the item.
+
+Production builds, 26 focused tests, 3 HTTP tests, 9 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/integration-95-99-evidence.json. ADMIN-HEALTH-TOTALS at ef42585f passed all 41 steps of #814 with a paired receipt. Check the integration-95-99 receipt and confirm all five heads on main. Keep #69, #91 and #92 unchanged. Review outstanding Studio requirements including live transcription and device acceptance. Live providers, devices, deployment and full acceptance remain open.
+
 ## ADMIN-HEALTH-TOTALS - 2026-12-29
 
 Admin Health checks totals for publishing attempts, schedules, credit reservations, subscriptions and events against their status counts. Inconsistent reports stay hidden until a fresh read succeeds. Current subscriptions and open credits remain separate from date-filtered activity.
@@ -1729,7 +1735,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-HEALTH-TOTALS | awaiting_exact_ci | Admin | Health status totals | Check exact CI | docs/qa/admin-health-totals-evidence.json |
+| INTEGRATION-95-99 | awaiting_exact_ci | Studio, Calendar and Localization | Integrate #95 through #99 | Check exact CI | docs/qa/integration-95-99-evidence.json |
+| ADMIN-HEALTH-TOTALS | completed_published_exact_ci_verified_package_receipt_paired | Admin | Health status totals | Closed by #814 | docs/qa/admin-health-totals-evidence.json |
 | ADMIN-QUEUE-SNAPSHOT | completed_published_exact_ci_verified_package_receipt_paired | Admin | Queue snapshot checks | Closed by #813 | docs/qa/admin-queue-snapshot-evidence.json |
 | ADMIN-ASSET-MONTHS | completed_published_exact_ci_verified_package_receipt_paired | Admin | Monthly asset history | Closed by #812 | docs/qa/admin-asset-months-evidence.json |
 | ADMIN-CREDIT-MOVEMENTS | completed_published_exact_ci_verified_package_receipt_paired | Admin | Credit movement reporting | Closed by #811 | docs/qa/admin-credit-movements-evidence.json |

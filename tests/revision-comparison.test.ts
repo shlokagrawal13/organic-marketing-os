@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import {
   buildRevisionComparison,
   buildRevisionScopeKey,
+  matchesRevisionHistory,
   sanitizeDisplayText,
 } from "../apps/web/app/revision-comparison-helpers";
 
@@ -308,4 +309,28 @@ describe("Batch C — Safe scene-level revision comparison helpers", () => {
 
     assert.equal(sanitizeDisplayText("x".repeat(500), 120).length, 121);
   });
+});
+
+it("binds legacy snapshots to their version rows and rejects inconsistent identities or order", () => {
+  const item = { id: "item", organizationId: "workspace", revision: 2 };
+  const row = {
+    id: "v1",
+    contentId: item.id,
+    revision: 1,
+    snapshot: { title: "Legacy" },
+  };
+  const latest = { ...row, id: "v2", revision: 2, snapshot: item };
+  const valid = (rows: unknown[]) => matchesRevisionHistory(rows, item, 2);
+  assert.equal(valid([latest, row]), true);
+  for (const bad of [
+    { contentId: "other" },
+    { id: "v2" },
+    { revision: 2 },
+    { revision: 0 },
+    { snapshot: { id: "other", contentId: item.id } },
+    { snapshot: { organizationId: "other" } },
+    { snapshot: { revision: 2 } },
+  ])
+    assert.equal(valid([latest, { ...row, ...bad }]), false);
+  assert.equal(valid([row, latest]), false);
 });

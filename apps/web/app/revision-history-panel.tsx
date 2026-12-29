@@ -2,26 +2,22 @@
 
 import { useMemo, useState } from "react";
 import { RotateCcw } from "lucide-react";
-import { buildRevisionScopeKey } from "./revision-comparison-helpers";
+import {
+  buildRevisionScopeKey,
+  matchesRevisionHistory,
+} from "./revision-comparison-helpers";
 import { RevisionComparisonView } from "./revision-comparison-view";
 import styles from "./revision-history-panel.module.css";
 
 type VersionEntry = {
   id: string;
+  contentId: string;
   revision: number;
   createdAt: string;
   snapshot: Record<string, unknown>;
 };
 
-export function RevisionHistoryPanel({
-  versions,
-  currentItem,
-  currentRevision,
-  editable,
-  busy,
-  dirty,
-  onRestore,
-}: {
+type HistoryProps = {
   versions: VersionEntry[];
   currentItem: Record<string, unknown>;
   currentRevision: number;
@@ -29,7 +25,36 @@ export function RevisionHistoryPanel({
   busy: boolean;
   dirty: boolean;
   onRestore: (version: number) => void;
-}) {
+};
+
+export function RevisionHistoryPanel(props: HistoryProps) {
+  if (
+    !matchesRevisionHistory(
+      props.versions,
+      props.currentItem,
+      props.currentRevision,
+    )
+  )
+    return (
+      <section className="panel" aria-label="Persisted revision history">
+        <p role="alert">
+          Revision history could not be verified. Reload the item before
+          comparing or restoring.
+        </p>
+      </section>
+    );
+  return <VerifiedHistory {...props} />;
+}
+
+function VerifiedHistory({
+  versions,
+  currentItem,
+  currentRevision,
+  editable,
+  busy,
+  dirty,
+  onRestore,
+}: HistoryProps) {
   const scopeKey = useMemo(
     () =>
       buildRevisionScopeKey({

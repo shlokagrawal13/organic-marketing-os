@@ -1,0 +1,154 @@
+{
+  "heads": {
+    "95": "4941a247",
+    "96": "c4a840dc",
+    "97": "3877de8c",
+    "98": "f1b96d44",
+    "99": "305f4aac"
+  },
+  "renderEnvironment": "First local render failed to read the default font. The unchanged test passed with process-only Windows Arial and Segoe UI paths and Fontconfig. Real device acceptance remains open.",
+  "regression": "An intercepted history row for another item exposed Compare and Restore. The new browser check verifies the warning and absence of actions. Unit tests also cover conflicting metadata, repeated IDs and revision ordering.",
+  "schemaVersion": 1,
+  "taskId": "INTEGRATION-95-99",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "ef42585f978c55427089def22640c916f504b063",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/calendar-schedule-overlap-helpers.ts",
+    "apps/web/app/calendar-schedule-overlap-panel.module.css",
+    "apps/web/app/calendar-schedule-overlap-panel.tsx",
+    "apps/web/app/caption-editor.tsx",
+    "apps/web/app/content-calendar-panel.tsx",
+    "apps/web/app/content-workspace.tsx",
+    "apps/web/app/localization-copy-comparison-helpers.ts",
+    "apps/web/app/localization-copy-comparison-panel.module.css",
+    "apps/web/app/localization-copy-comparison-panel.tsx",
+    "apps/web/app/localization-panel.module.css",
+    "apps/web/app/localization-panel.tsx",
+    "apps/web/app/render-caption-helpers.ts",
+    "apps/web/app/render-caption-summary.module.css",
+    "apps/web/app/render-caption-summary.tsx",
+    "apps/web/app/render-review.module.css",
+    "apps/web/app/render-review.tsx",
+    "apps/web/app/revision-comparison-helpers.ts",
+    "apps/web/app/revision-comparison-view.module.css",
+    "apps/web/app/revision-comparison-view.tsx",
+    "apps/web/app/revision-history-panel.tsx",
+    "apps/web/app/scene-subtitle-helpers.ts",
+    "apps/web/app/scene-subtitle-panel.module.css",
+    "apps/web/app/scene-subtitle-panel.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/calendar-schedule-overlap-evidence.json",
+    "docs/qa/integration-95-99-evidence.json",
+    "docs/qa/localization-copy-comparison-evidence.json",
+    "docs/qa/render-caption-review-evidence.json",
+    "docs/qa/revision-comparison-evidence.json",
+    "docs/qa/scene-subtitle-import-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/calendar-schedule-overlap.test.ts",
+    "tests/localization-copy-comparison.test.ts",
+    "tests/render-caption-review.test.ts",
+    "tests/revision-comparison.test.ts",
+    "tests/scene-subtitle-import.test.ts",
+    "tests/ui/calendar-schedule-overlap.spec.ts",
+    "tests/ui/localization-copy-comparison.spec.ts",
+    "tests/ui/render-caption-review.spec.ts",
+    "tests/ui/revision-comparison.spec.ts",
+    "tests/ui/scene-subtitle-import.spec.ts"
+  ],
+  "evidence": "docs/qa/integration-95-99-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration-95-99-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration-95-99-final-ci-receipt.json",
+  "title": "Integrate Studio, Calendar and Localization and verify revision ownership",
+  "scope": "PRs #95 through #99 add scene subtitle transfer, caption navigation, revision comparison, calendar overlap review and localization comparison. History checks item and revision identity before offering Compare and Restore. Historical snapshots may omit identity when the version row binds them to the item.",
+  "recordedLocalDate": "2026-12-29",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 26,
+    "httpPassed": 3,
+    "browserPassed": 9,
+    "flows": [
+      {
+        "spec": "calendar-schedule-overlap",
+        "http": 2,
+        "browser": 2
+      },
+      {
+        "spec": "localization-copy-comparison",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "revision-comparison",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "scene-subtitle-import",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "render-caption-review",
+        "http": 0,
+        "browser": 1
+      }
+    ],
+    "httpSpecs": [
+      "content-calendar.test.ts",
+      "localization.test.ts"
+    ],
+    "unit": [
+      "calendar-schedule-overlap.test.ts",
+      "localization-copy-comparison.test.ts",
+      "revision-comparison.test.ts",
+      "scene-subtitle-import.test.ts",
+      "render-caption-review.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic content, schedules, language comparisons and media.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the integration-95-99 receipt and confirm all five heads on main. Keep #69, #91 and #92 unchanged. Review outstanding Studio requirements including live transcription and device acceptance.",
+  "prior": [
+    {
+      "taskId": "ADMIN-HEALTH-TOTALS",
+      "commit": "ef42585f978c55427089def22640c916f504b063",
+      "tree": "4e55cfbf7bc81ac14d7b6f7c75e3910805eddf45",
+      "runId": 52480962633,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52480962633",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 909,
+        "http": 156,
+        "browser": 350,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-health-totals-final-ci-receipt.json",
+      "sourcePackageSha256": "a9962dae0dc3594a65423adc60328e8f22b8926dba85ae3d02cdee82effed7f7"
+    }
+  ]
+}

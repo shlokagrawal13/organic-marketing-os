@@ -355,6 +355,7 @@ test("Batch C: shows comparison unavailable honestly for malformed legacy versio
     },
   });
 
+  let foreignVersion = false;
   // Intercept GET detail to inject a malformed legacy version snapshot containing a synthetic secret
   await page.route(`**${root}/content/${created.id}`, async (route) => {
     if (route.request().method() === "GET") {
@@ -364,6 +365,7 @@ test("Batch C: shows comparison unavailable honestly for malformed legacy versio
         json.versions[0],
         {
           ...json.versions[1],
+          ...(foreignVersion ? { contentId: "other-item" } : {}),
           snapshot: {
             title: "Legacy Malformed Fixture",
             storageKey: "SECRET_STORAGE_KEY_DO_NOT_RENDER",
@@ -398,4 +400,15 @@ test("Batch C: shows comparison unavailable honestly for malformed legacy versio
     "SECRET_STORAGE_KEY_DO_NOT_RENDER",
   );
   expect(await compare.innerHTML()).not.toContain("private.example.test");
+  foreignVersion = true;
+  await page.reload();
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Content library", exact: true })
+    .click();
+  await page.getByText("Legacy Malformed Fixture", { exact: true }).click();
+  await expect(history.getByRole("alert")).toHaveText(
+    "Revision history could not be verified. Reload the item before comparing or restoring.",
+  );
+  await expect(history.getByRole("button")).toHaveCount(0);
 });
