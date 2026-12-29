@@ -1,0 +1,59 @@
+{
+  "batch": "Batch A — Scene subtitle import and export (SRT / WebVTT)",
+  "branch": "studio-scene-subtitle-import",
+  "baseSha": "6df94986f933daae364519a7f888cee5a66aa8eb",
+  "ownedFiles": [
+    "apps/web/app/scene-subtitle-helpers.ts",
+    "apps/web/app/scene-subtitle-panel.tsx",
+    "apps/web/app/scene-subtitle-panel.module.css",
+    "apps/web/app/caption-editor.tsx",
+    "apps/web/app/content-workspace.tsx",
+    "tests/scene-subtitle-import.test.ts",
+    "tests/ui/scene-subtitle-import.spec.ts",
+    "docs/qa/scene-subtitle-import-evidence.json"
+  ],
+  "capabilities": [
+    "Local-only UTF-8 .srt and plain WebVTT .vtt file picker or paste input with explicit scene-relative timing disclosure and zero network upload/storage/logging.",
+    "Byte bound (64 KiB) enforced before file.arrayBuffer() and character bound (32,768 chars) enforced before parsing; handles BOM, CRLF/CR/LF, multiline text, Hindi, Japanese, emoji, and exact millisecond precision.",
+    "Strict safe-subset parser rejecting markup tags, HTML entities, cue settings, NOTE/STYLE/REGION blocks, WebVTT header metadata, control chars, embedded '-->', invalid/non-positive SRT indices, empty cues, >60 cues, >300 chars/cue, end <= start, out-of-order, overlapping, and out-of-duration cues with actionable cue/line diagnostics.",
+    "Plain-text preview with replacement count; no draft mutation prior to explicit Confirm import; Cancel preserves invalid/unfinished field edits and open split/merge previews; monotonic source epoch prevents A -> B -> A confirmation resurrection; mid-read stale file reads, duration/cue/scene/revision/permission changes, collapse, and unmount invalidate confirmation.",
+    "Confirmed import emits a single edit('scenes', ..., { forceNewEntry: true, selectedSceneId }) draft transaction verified with single Undo/Redo, manual save, reload persistence, and 409 conflict recovery.",
+    "Scene-only local export (.srt and .vtt) distinct from whole-video rendered SRT, safe filenames (scene-NN-captions.{srt,vtt}), no private metadata, object URLs revoked on subsequent export/timer/unmount, blocks invalid drafts and non-round-trippable text, and verifies exact round-trip reimport."
+  ],
+  "verification": {
+    "unitTests": {
+      "command": "node --import tsx --test tests/scene-subtitle-import.test.ts tests/caption-editor-tools.test.ts",
+      "passed": 13,
+      "failed": 0
+    },
+    "builds": {
+      "buildApi": "passed",
+      "webTypecheck": "passed",
+      "buildWeb": "passed"
+    },
+    "playwright": {
+      "harness": "run-worktree-render-ui.mjs (isolated PGlite, Redis 5, S3Proxy, Chrome)",
+      "suites": {
+        "tests/ui/accessibility.spec.ts": "passed (4/4)",
+        "tests/ui/caption-editor-tools.spec.ts": "passed (2/2)",
+        "tests/ui/media.spec.ts": "passed (1/1)",
+        "tests/ui/video-studio-completion.spec.ts": "passed (2/2)",
+        "tests/ui/scene-subtitle-import.spec.ts": "passed (2/2)"
+      }
+    },
+    "checks": [
+      "320px viewport (no horizontal overflow)",
+      "dark theme (data-theme='dark')",
+      "forced-colors: active",
+      "prefers-reduced-motion: reduce",
+      "keyboard-accessible focus recovery on Cancel import and Dismiss errors",
+      "archived read-only permission guard clears staged preview and disables import/export controls",
+      "raw subtitle marker confirmed absent from outbound network requests"
+    ]
+  },
+  "limitations": [
+    "SceneSubtitlePanel itself performs zero save, render, approval, or AI requests; confirming an import emits one standard draft edit, which enters the existing content editor's shared 2-second draft autosave lifecycle (untouched per assignment scope).",
+    "No physical mobile device or assistive-technology screen-reader acceptance was performed in this automated Windows run.",
+    "Exported blob download bytes were verified via Chromium Playwright download interception; native OS save dialogs were not tested."
+  ]
+}

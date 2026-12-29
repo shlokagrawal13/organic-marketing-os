@@ -33,7 +33,23 @@ import {
   captionReadabilityHint,
   shiftCaptionCues,
 } from "../../../packages/core/video-studio";
+import { SceneSubtitlePanel } from "./scene-subtitle-panel";
+import type { SceneSubtitleBinding } from "./scene-subtitle-helpers";
 import styles from "./caption-editor.module.css";
+
+export type CaptionEditorSubtitleContext = {
+  workspaceScope: string;
+  contentScopeKey: string;
+  sceneId: string;
+  sceneNumber: number;
+  contentRevision: number;
+  authorized: boolean;
+  disabled: boolean;
+  onApplyImportedCues: (
+    cues: CaptionCue[],
+    expectedSource: SceneSubtitleBinding,
+  ) => boolean;
+};
 
 type PendingOp =
   | {
@@ -52,10 +68,12 @@ export function CaptionEditor({
   duration,
   cues,
   onChange,
+  subtitleContext,
 }: {
   duration: number;
   cues: CaptionCue[];
   onChange: (cues: CaptionCue[]) => void;
+  subtitleContext?: CaptionEditorSubtitleContext;
 }) {
   const errorId = useId();
   const opBaseId = useId();
@@ -723,6 +741,44 @@ export function CaptionEditor({
         <p className="field-help">
           No timed cues: the full-scene Caption is used.
         </p>
+      )}
+      {subtitleContext && (
+        <SceneSubtitlePanel
+          key={`subtitle:${subtitleContext.workspaceScope}:${subtitleContext.contentScopeKey}:${subtitleContext.sceneId}`}
+          workspaceScope={subtitleContext.workspaceScope}
+          contentScopeKey={subtitleContext.contentScopeKey}
+          sceneId={subtitleContext.sceneId}
+          sceneNumber={subtitleContext.sceneNumber}
+          contentRevision={subtitleContext.contentRevision}
+          duration={duration}
+          cues={cues}
+          cuesSignature={propSig}
+          hasValidationErrors={
+            Boolean(validation.globalError) ||
+            validation.cueErrors.some(
+              (entry) =>
+                Boolean(entry.start) ||
+                Boolean(entry.end) ||
+                Boolean(entry.text),
+            )
+          }
+          authorized={subtitleContext.authorized}
+          disabled={subtitleContext.disabled}
+          onApplyCues={(nextCues, expectedSource) => {
+            const applied = subtitleContext.onApplyImportedCues(
+              nextCues,
+              expectedSource,
+            );
+            if (!applied) return false;
+            lastEmittedRef.current = serializeCueState(duration, nextCues);
+            setPendingOp(null);
+            setDrafts(buildFieldDrafts(nextCues));
+            setOpNotice(
+              `Imported ${nextCues.length} caption cue(s) into scene ${subtitleContext.sceneNumber}. Save to keep changes.`,
+            );
+            return true;
+          }}
+        />
       )}
     </details>
   );
