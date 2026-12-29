@@ -26,6 +26,49 @@ import { billingEventSchema } from "../../../packages/core/billing";
 import { Db, parse } from "./common";
 import { PlatformGuard } from "./credits";
 
+const paymentLinks = {
+  provider: true,
+  subscriptionId: true,
+  subscription: { select: { organizationId: true } },
+  billingEvent: {
+    select: {
+      id: true,
+      organizationId: true,
+      provider: true,
+      type: true,
+      status: true,
+      applied: true,
+    },
+  },
+} as const;
+
+// A subscription may have been replaced since this invoice was recorded.
+// Only the workspace must match the optional local link.
+function paymentLinksMatch(invoice: {
+  organizationId: string;
+  provider: string;
+  subscriptionId: string | null;
+  subscription: { organizationId: string } | null;
+  billingEvent: {
+    organizationId: string | null;
+    provider: string;
+    type: string;
+    status: string;
+    applied: boolean;
+  };
+}) {
+  const event = invoice.billingEvent;
+  return (
+    (invoice.subscriptionId === null ||
+      invoice.subscription?.organizationId === invoice.organizationId) &&
+    event.organizationId === invoice.organizationId &&
+    event.provider === invoice.provider &&
+    event.type === "invoice.paid" &&
+    event.status === "PROCESSED" &&
+    event.applied
+  );
+}
+
 const commonFields = {
   id: true,
   organizationId: true,
@@ -179,24 +222,9 @@ export class PlatformBillingController {
             throw new BadRequestException("Invalid invoice history");
           const invoice = await tx.billingInvoice.findFirst({
             where: { id: invoiceId, organizationId },
-            select: {
-              provider: true,
-              billingEvent: {
-                select: {
-                  id: true,
-                  organizationId: true,
-                  provider: true,
-                  type: true,
-                },
-              },
-            },
+            select: { organizationId: true, ...paymentLinks },
           });
-          if (
-            !invoice ||
-            invoice.billingEvent.organizationId !== organizationId ||
-            invoice.billingEvent.provider !== invoice.provider ||
-            invoice.billingEvent.type !== "invoice.paid"
-          )
+          if (!invoice || !paymentLinksMatch(invoice))
             throw new BadRequestException("Invalid invoice history");
           selectedEventId = invoice.billingEvent.id;
         }
@@ -467,6 +495,7 @@ ORDER BY seq DESC LIMIT ${take + (cursor ? 2 : 1)}
                 ...options,
                 select: {
                   ...commonFields,
+                  ...paymentLinks,
                   periodStart: true,
                   periodEnd: true,
                   amountDue: true,
@@ -480,18 +509,40 @@ ORDER BY seq DESC LIMIT ${take + (cursor ? 2 : 1)}
           appliedFilters: query,
           readOnly: true,
           nextCursor: rows.length > take ? rows[take - 1].id : null,
-          items: rows.slice(0, take).map((row) => ({
-            ...row,
-            status: billingState(view, row.status),
-            ...("currency" in row
-              ? {
-                  currency:
-                    row.currency && /^[a-z]{3}$/i.test(row.currency)
-                      ? row.currency.toUpperCase()
-                      : null,
-                }
-              : {}),
-          })),
+          items: rows.slice(0, take).map((row) => {
+            const status = billingState(view, row.status);
+            if (!("billingEvent" in row)) return { ...row, status };
+            const {
+              id,
+              organizationId,
+              organization,
+              createdAt,
+              periodStart,
+              periodEnd,
+              amountDue,
+              amountPaid,
+              creditsGranted,
+              currency,
+            } = row;
+            const paymentLinksMatched = paymentLinksMatch(row);
+            return {
+              id,
+              organizationId,
+              organization,
+              createdAt,
+              status,
+              periodStart,
+              periodEnd,
+              amountDue,
+              amountPaid: paymentLinksMatched ? amountPaid : null,
+              creditsGranted,
+              currency:
+                currency && /^[a-z]{3}$/i.test(currency)
+                  ? currency.toUpperCase()
+                  : null,
+              paymentLinksMatched,
+            };
+          }),
         };
       },
       { isolationLevel: "RepeatableRead" },

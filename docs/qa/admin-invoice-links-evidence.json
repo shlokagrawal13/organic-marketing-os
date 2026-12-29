@@ -1,0 +1,94 @@
+{
+  "regression": "The browser parser initially discarded paymentLinksMatched. Tests cover malformed flags, foreign and absent subscription links, suppression of identifiers and paid amounts, denied timeline access and an unapplied event in the browser.",
+  "schemaVersion": 1,
+  "taskId": "ADMIN-INVOICE-LINKS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "05c1089b8711a818e50f1af10c2415fb7a7df377",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-admin.ts",
+    "apps/api/src/platform-billing.ts",
+    "apps/web/app/platform-activity.tsx",
+    "apps/web/app/platform-billing.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin-invoice-links-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-billing.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-billing-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/admin-invoice-links-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-invoice-links-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-invoice-links-final-ci-receipt.json",
+  "title": "Verify workspace ownership of invoice links before displaying paid amounts",
+  "scope": "Admin Billing hides paid amounts and timelines for incomplete payment links. Reports exclude foreign subscription links while preserving invoices with no optional subscription. Current plan changes do not invalidate historical invoices.",
+  "recordedLocalDate": "2026-12-29",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 49,
+    "httpPassed": 1,
+    "browserPassed": 40,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 40
+      }
+    ],
+    "httpSpecs": [
+      "platform-admin.test.ts"
+    ],
+    "unit": [
+      "platform-billing-ui.test.ts",
+      "platform-admin.test.ts",
+      "platform-activity-ui.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events and invoices.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the admin-invoice-links receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check Admin refund reporting and existing credit reversals against master section 54. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
+  "prior": [
+    {
+      "taskId": "ADMIN-PAYMENT-SOURCE",
+      "commit": "05c1089b8711a818e50f1af10c2415fb7a7df377",
+      "tree": "1faf0625ba282152a15b52caeb49d9b1dc12e4e3",
+      "runId": 52415826803,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52415826803",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 907,
+        "http": 156,
+        "browser": 350,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-payment-source-final-ci-receipt.json",
+      "sourcePackageSha256": "120c423a5ec2d9e68d8ac309589f87b92e00bec74942002d9a837e73ce763ee8"
+    }
+  ]
+}

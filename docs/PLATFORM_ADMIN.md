@@ -611,3 +611,7 @@ The monthly history includes the partial final month in its totals. Only the com
 ### Paid invoice evidence
 
 Payment Activity, monthly history and the currency breakdown include amounts only for paid invoices linked to a processed, applied `invoice.paid` event with the same workspace and provider. A missing or mismatched event counts once as incomplete in daily and monthly reports, even for a different currency. It contributes no amount to charts or exports. The invoice creation time still sets the recording date. Provider event time does not establish settlement. This read leaves stored invoices, credits and events unchanged.
+
+### Invoice link checks
+
+The invoice list retains records with incomplete payment links for investigation. It suppresses the paid amount and event timeline for these rows. The API checks the event and any linked subscription within the same read snapshot. A linked subscription must belong to the invoice workspace. A missing optional link is allowed. A later subscription replacement does not invalidate older invoices. The browser receives a boolean result without the linked identifiers. Payment reports count a mismatched subscription as incomplete.

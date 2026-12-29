@@ -202,10 +202,12 @@ export function PlatformBilling({
                     ) : (
                       <div className={styles.amount}>
                         <b>
-                          {row.amountPaid === null
-                            ? "Amount paid unknown"
-                            : "Paid " +
-                              minorAmount(row.amountPaid, row.currency)}
+                          {!row.paymentLinksMatched
+                            ? "Payment evidence incomplete"
+                            : row.amountPaid === null
+                              ? "Amount paid unknown"
+                              : "Paid " +
+                                minorAmount(row.amountPaid, row.currency)}
                         </b>
                         <small>
                           Credits granted:{" "}
@@ -270,7 +272,7 @@ export function PlatformBilling({
                         </>
                       )}
                     </dl>
-                    {"amountPaid" in row && (
+                    {"amountPaid" in row && row.paymentLinksMatched && (
                       <EventTimeline
                         invoiceId={row.id}
                         organizationId={row.organizationId}

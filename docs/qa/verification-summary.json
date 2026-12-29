@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "ADMIN-PAYMENT-SOURCE",
+    "taskId": "ADMIN-INVOICE-LINKS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-payment-source-evidence.json",
-    "scope": "Daily and monthly payments and currency totals require an applied, processed invoice.paid event in the same workspace and provider. Invalid links count as incomplete. The recording date remains invoice creation time. No stored payment or credit changes.",
-    "nextAction": "Check the admin-payment-source receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check the remaining Admin analytics requirements and subscription link integrity. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
+    "evidence": "docs/qa/admin-invoice-links-evidence.json",
+    "scope": "Admin Billing hides paid amounts and timelines for incomplete payment links. Reports exclude foreign subscription links while preserving invoices with no optional subscription. Current plan changes do not invalidate historical invoices.",
+    "nextAction": "Check the admin-invoice-links receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check Admin refund reporting and existing credit reversals against master section 54. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,7 +841,7 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "ADMIN-PAYMENT-SOURCE",
+    "taskId": "ADMIN-INVOICE-LINKS",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 49,
@@ -867,7 +867,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/admin-payment-source-evidence.json"
+    "evidence": "docs/qa/admin-invoice-links-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7616,13 +7616,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/admin-payment-source-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/admin-invoice-links-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "ADMIN-PAYMENT-SOURCE",
+    "taskId": "ADMIN-INVOICE-LINKS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-payment-source-evidence.json",
-    "scope": "Daily and monthly payments and currency totals require an applied, processed invoice.paid event in the same workspace and provider. Invalid links count as incomplete. The recording date remains invoice creation time. No stored payment or credit changes.",
-    "nextAction": "Check the admin-payment-source receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check the remaining Admin analytics requirements and subscription link integrity. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
+    "evidence": "docs/qa/admin-invoice-links-evidence.json",
+    "scope": "Admin Billing hides paid amounts and timelines for incomplete payment links. Reports exclude foreign subscription links while preserving invoices with no optional subscription. Current plan changes do not invalidate historical invoices.",
+    "nextAction": "Check the admin-invoice-links receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check Admin refund reporting and existing credit reversals against master section 54. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13321,13 +13321,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "ADMIN-PAYMENT-SOURCE",
+  "taskId": "ADMIN-INVOICE-LINKS",
   "currentWork": {
-    "taskId": "ADMIN-PAYMENT-SOURCE",
+    "taskId": "ADMIN-INVOICE-LINKS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-payment-source-evidence.json",
-    "scope": "Daily and monthly payments and currency totals require an applied, processed invoice.paid event in the same workspace and provider. Invalid links count as incomplete. The recording date remains invoice creation time. No stored payment or credit changes.",
-    "nextAction": "Check the admin-payment-source receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check the remaining Admin analytics requirements and subscription link integrity. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
+    "evidence": "docs/qa/admin-invoice-links-evidence.json",
+    "scope": "Admin Billing hides paid amounts and timelines for incomplete payment links. Reports exclude foreign subscription links while preserving invoices with no optional subscription. Current plan changes do not invalidate historical invoices.",
+    "nextAction": "Check the admin-invoice-links receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check Admin refund reporting and existing credit reversals against master section 54. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13982,7 +13982,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused invoice evidence checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused invoice link checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15280,7 +15280,7 @@
     }
   },
   "currentLocal": {
-    "taskId": "ADMIN-PAYMENT-SOURCE",
+    "taskId": "ADMIN-INVOICE-LINKS",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 49,
@@ -15306,14 +15306,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/admin-payment-source-evidence.json"
+    "evidence": "docs/qa/admin-invoice-links-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "ADMIN-PAYMENT-SOURCE",
+    "taskId": "ADMIN-INVOICE-LINKS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin-payment-source-evidence.json",
-    "scope": "Daily and monthly payments and currency totals require an applied, processed invoice.paid event in the same workspace and provider. Invalid links count as incomplete. The recording date remains invoice creation time. No stored payment or credit changes.",
-    "nextAction": "Check the admin-payment-source receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check the remaining Admin analytics requirements and subscription link integrity. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
+    "evidence": "docs/qa/admin-invoice-links-evidence.json",
+    "scope": "Admin Billing hides paid amounts and timelines for incomplete payment links. Reports exclude foreign subscription links while preserving invoices with no optional subscription. Current plan changes do not invalidate historical invoices.",
+    "nextAction": "Check the admin-invoice-links receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check Admin refund reporting and existing credit reversals against master section 54. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

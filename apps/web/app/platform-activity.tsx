@@ -1191,8 +1191,9 @@ export function PlatformActivity({
           <p>
             Incomplete records include invalid amounts or currencies and
             invoices without a matching processed and applied payment event for
-            the same workspace and provider. Settlement dates, refunds and
-            recurring revenue are unavailable.
+            the same workspace and provider. A linked subscription must also
+            belong to that workspace. Settlement dates, refunds and recurring
+            revenue are unavailable.
           </p>
           <form
             className={styles.filters}

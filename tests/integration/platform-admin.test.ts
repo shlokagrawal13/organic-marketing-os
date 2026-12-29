@@ -1423,6 +1423,13 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     invoices.every(
       (row) =>
         row.currency === "USD" &&
+        row.paymentLinksMatched === true &&
+        !(
+          "billingEvent" in row ||
+          "subscription" in row ||
+          "provider" in row ||
+          "subscriptionId" in row
+        ) &&
         row.status === "PAID" &&
         row.organizationId === orgPage3.id,
     ),
@@ -1978,6 +1985,66 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     } finally {
       await db.billingEvent.update({ where: eventWhere, data: originalEvent });
     }
+  }
+  const foreignSubscription = await db.billingSubscription.create({
+    data: {
+      organizationId: orgPage1.id,
+      planId: secretPlanId,
+      provider: "fixture",
+      status: "ACTIVE",
+    },
+  });
+  const invoiceWhere = { id: billed[1].id };
+  try {
+    await db.billingInvoice.update({
+      where: invoiceWhere,
+      data: { subscriptionId: foreignSubscription.id },
+    });
+    const invalidLink = await paymentRead(dates + "&currency=USD");
+    assert.deepEqual(invalidLink.json.days[2], {
+      day: "2015-01-03",
+      invoices: 1,
+      amount: 2100000000,
+      other: 1,
+      incomplete: 5,
+    });
+    const invoiceList = await billingGet(
+      invoicePath +
+        "&startDate=2015-01-03T00:00:00.000Z&endDate=2015-01-03T23:59:59.999Z",
+    );
+    const invalidInvoice = invoiceList.json.items.find(
+      (row: { id: string }) => row.id === invoiceWhere.id,
+    );
+    assert.equal(invalidInvoice.paymentLinksMatched, false);
+    assert.equal(invalidInvoice.amountPaid, null);
+    assert.equal(
+      JSON.stringify(invoiceList.json).includes(foreignSubscription.id),
+      false,
+    );
+    assert.equal(
+      (await billingGet(invoiceTrace + invoiceWhere.id)).status,
+      400,
+    );
+    await db.billingInvoice.update({
+      where: invoiceWhere,
+      data: { subscriptionId: null },
+    });
+    assert.deepEqual(
+      (await paymentRead(dates + "&currency=USD")).json,
+      payments.json,
+    );
+    assert.equal(
+      (await billingGet(invoiceTrace + invoiceWhere.id)).status,
+      200,
+    );
+  } finally {
+    await db.billingInvoice.update({
+      where: invoiceWhere,
+      data: { subscriptionId: subscription.id },
+    });
+    await db.billingSubscription.delete({
+      where: { id: foreignSubscription.id },
+    });
   }
   const activityRead = (params: string) =>
     httpCall(

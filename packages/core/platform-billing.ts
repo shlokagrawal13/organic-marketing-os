@@ -55,6 +55,7 @@ export const billingPage = z.discriminatedUnion("view", [
     currentPeriodEnd: z.iso.datetime().nullable(),
   }),
   page("invoices", {
+    paymentLinksMatched: z.boolean(),
     periodStart: z.iso.datetime(),
     periodEnd: z.iso.datetime(),
     amountDue: z.int().nonnegative().nullable(),

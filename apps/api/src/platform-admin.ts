@@ -80,14 +80,16 @@ function literalSearch(term: string) {
 
 function paidInvoices(start: string, end: string) {
   return Prisma.sql`WITH paid AS (
-        SELECT "createdAt"::date AS recorded, "amountPaid" AS amount,
-          CASE WHEN e.id IS NOT NULL AND currency COLLATE "C" ~ '^[A-Za-z]{3}$' AND "amountPaid" >= 0
+        SELECT i."createdAt"::date AS recorded, "amountPaid" AS amount,
+          CASE WHEN e.id IS NOT NULL AND (i."subscriptionId" IS NULL OR sub.id IS NOT NULL)
+            AND currency COLLATE "C" ~ '^[A-Za-z]{3}$' AND "amountPaid" >= 0
             THEN upper(currency COLLATE "C") END AS code
         FROM "BillingInvoice" i
         LEFT JOIN "BillingEvent" e ON e.id=i."billingEventId"
           AND e."organizationId"=i."organizationId" AND e.provider=i.provider
           AND e.type='invoice.paid' AND e.status='PROCESSED' AND e.applied
-        WHERE "createdAt" >= ${start}::date AND "createdAt" < ${end}::date + 1
+        LEFT JOIN "BillingSubscription" sub ON sub.id=i."subscriptionId" AND sub."organizationId"=i."organizationId"
+        WHERE i."createdAt" >= ${start}::date AND i."createdAt" < ${end}::date + 1
           AND upper(i.status COLLATE "C") = 'PAID'
       )`;
 }

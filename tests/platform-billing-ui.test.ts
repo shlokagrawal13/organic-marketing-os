@@ -75,6 +75,7 @@ test("platform billing rejects wrong scope, malformed amounts and unrelated curs
     currency: "USD",
     amountDue: null,
     amountPaid: 0,
+    paymentLinksMatched: true,
     creditsGranted: 100,
   };
   const raw = {
@@ -137,6 +138,8 @@ test("platform billing rejects wrong scope, malformed amounts and unrelated curs
     { organizationId: randomUUID() },
     { status: "OPEN" },
     { amountPaid: -1 },
+    { paymentLinksMatched: undefined },
+    { paymentLinksMatched: "true" },
     { createdAt: row.periodStart },
     { createdAt: "2024-02-01T00:00:00Z" },
     { status: "RAW TEXT" },

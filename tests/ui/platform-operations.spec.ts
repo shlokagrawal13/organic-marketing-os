@@ -770,6 +770,10 @@ suite(
         },
       });
       const rows = await seedPlatformInvoices(org, sub.id, secret);
+      await db.billingEvent.update({
+        where: { id: rows[1].billingEventId },
+        data: { applied: false },
+      });
       await db.billingAttempt.create({
         data: { eventId: rows[21].billingEventId, outcome: "APPLIED" },
       });
@@ -838,6 +842,16 @@ suite(
       await expect(records).toHaveCount(20);
       await expect(status).toHaveValue("PAID");
       await expect(organization).toHaveValue(org);
+      const onLastPage = ids.indexOf(rows[1].id) === 20;
+      if (onLastPage) await button(page, "Next page").click();
+      const incomplete = records.filter({ hasText: rows[1].id });
+      await expect(incomplete).toContainText("Payment evidence incomplete");
+      await incomplete.locator("summary").click();
+      await expect(incomplete.getByText("Amount due")).toBeVisible();
+      await expect(
+        incomplete.getByRole("button", { name: "View event timeline" }),
+      ).toHaveCount(0);
+      if (onLastPage) await button(page, "Previous").click();
       if (ids.indexOf(rows[0].id) === 20)
         await button(page, "Next page").click();
       await expect(
