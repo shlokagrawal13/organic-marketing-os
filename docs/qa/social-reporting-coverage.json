@@ -1,0 +1,52 @@
+{
+  "feature": "SOCIAL-REPORTING-01",
+  "batch": "social-reporting-coverage",
+  "baseMain": "48bc9bbe86505d3d1fcfbf86dac3747093e9c119",
+  "independentOfBatch1": true,
+  "scope": [
+    "packages/core/analytics.ts",
+    "packages/core/attribution.ts",
+    "apps/api/src/attribution.ts",
+    "apps/web/app/analytics-helpers.ts",
+    "apps/web/app/analytics-panel.tsx",
+    "apps/web/app/attribution-panel.tsx",
+    "tests/social-reporting-coverage.test.ts",
+    "tests/integration/social-reporting-coverage.test.ts",
+    "tests/ui/social-reporting-coverage.spec.ts",
+    "docs/qa/social-reporting-coverage.json"
+  ],
+  "compatibility": {
+    "preservedApiFields": [
+      "overview.publishing.activeConnections",
+      "availability.activeSocialConnections",
+      "availability.externalAnalyticsConnected",
+      "availability.externalCrmConnected"
+    ],
+    "preservedCsvColumns": true,
+    "preservedCsvKeyPrefix": "active_connections=",
+    "preservedExistingNoticePrefix": "Only internal Content & confirmed publication stages"
+  },
+  "verification": {
+    "redPhase": "4/4 failed on unmodified 48bc9bbe (missing validation of externalAnalyticsAvailable=true and invalid activeConnections, missing CSV scope disclosures, missing linked-account disclaimer in attribution availability notice).",
+    "builds": {
+      "prismaGenerate": "pass",
+      "buildApi": "pass",
+      "webTypecheck": "pass",
+      "buildWeb": "pass (via isolated Playwright runner)"
+    },
+    "unitTests": "32/32 pass (tests/social-reporting-coverage.test.ts 4/4, tests/analytics-ui.test.ts 11/11, tests/analytics.test.ts, tests/attribution.test.ts 6/6)",
+    "httpIntegrationTests": "5/5 pass (tests/integration/analytics.test.ts 2/2, tests/integration/attribution.test.ts 2/2, tests/integration/social-reporting-coverage.test.ts 1/1; 29 migrations)",
+    "playwrightUiTests": "14/14 pass (tests/ui/analytics.spec.ts 9/9, tests/ui/attribution.spec.ts 4/4, tests/ui/social-reporting-coverage.spec.ts 1/1)",
+    "populatedUpgrade": {
+      "passed": true,
+      "migrations": 29,
+      "archiveBytes": 5069463,
+      "sha256": "4cd48d5bb2e71310db2c9ee6833425967fb3345bfa534a54c51a0434292d2d52"
+    },
+    "npmAuditFull": "0 vulnerabilities",
+    "npmAuditProduction": "0 vulnerabilities",
+    "prettierScoped": "pass",
+    "gitDiffCheck": "pass"
+  },
+  "remainingReadOnlyConsumers": "Documented outside Git in C:/Users/shlok/Desktop/organic-marketing-os-project-files/Social-Health-Remaining-Consumers-Review.md (Webhooks, Platform Admin, Support)."
+}

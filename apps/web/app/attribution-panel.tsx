@@ -246,6 +246,31 @@ export default function AttributionPanel({
     }
   }
 
+  function checkOverview(data: AttributionOverviewResponse) {
+    checkReportScope(data);
+    const avail = data.availability;
+    if (
+      !avail ||
+      avail.externalAnalyticsConnected !== false ||
+      avail.externalCrmConnected !== false ||
+      !Number.isSafeInteger(avail.activeSocialConnections) ||
+      avail.activeSocialConnections < 0 ||
+      typeof avail.notice !== "string" ||
+      avail.notice.trim().length === 0 ||
+      !Number.isSafeInteger(avail.availableStageCount) ||
+      !Number.isSafeInteger(avail.unavailableStageCount) ||
+      !Number.isSafeInteger(avail.totalStageCount) ||
+      avail.availableStageCount < 0 ||
+      avail.unavailableStageCount < 0 ||
+      avail.availableStageCount + avail.unavailableStageCount !==
+        avail.totalStageCount
+    ) {
+      throw new Error(
+        "Attribution availability summary is invalid or contradicted external connector state.",
+      );
+    }
+  }
+
   function checkItems(data: AttributionItemsResponse, take: number) {
     checkReportScope(data);
     if (
@@ -403,7 +428,7 @@ export default function AttributionPanel({
         return;
       }
 
-      checkReportScope(overviewRes);
+      checkOverview(overviewRes);
       checkItems(itemsRes, ATTRIBUTION_PAGE_TAKE);
       setSnapshot({
         scopeKey: expectedScope,
@@ -587,7 +612,7 @@ export default function AttributionPanel({
         return;
       }
 
-      checkReportScope(freshOverview);
+      checkOverview(freshOverview);
       checkItems(freshItems, 100);
       const generatedAt = new Date().toISOString();
       const reportPayload = {
@@ -826,7 +851,13 @@ export default function AttributionPanel({
             <div className={styles.availabilityBanner} role="status">
               <ShieldAlert size={15} aria-hidden="true" />{" "}
               <strong>No unverified attribution claims:</strong>{" "}
-              {currentOverview.availability.notice}
+              {currentOverview.availability.notice}{" "}
+              <span>
+                Linked social channels (non-revoked, all-time workspace count):{" "}
+                {currentOverview.availability.activeSocialConnections} —
+                readiness, sync, views, conversions, and revenue remain
+                unverified/unavailable.
+              </span>
             </div>
 
             {currentOverview.coverage.truncated && (

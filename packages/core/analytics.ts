@@ -1625,7 +1625,7 @@ export function serializeAnalyticsCsvReport(
       `${report.overview.production.aiJobs.total}/${report.overview.production.aiJobs.succeeded}`,
       "confirmed_publications",
       report.overview.publishing.attempts.confirmed,
-      `campaigns=${report.overview.campaigns.total}; active_connections=${report.overview.publishing.activeConnections}; schedules=${report.overview.publishing.schedules.total}`,
+      `campaigns=${report.overview.campaigns.total}; active_connections=${report.overview.publishing.activeConnections}; schedules=${report.overview.publishing.schedules.total}; connections_scope=linked_non_revoked_all_time_readiness_unverified; external_metrics=unavailable`,
     ]),
   );
 
