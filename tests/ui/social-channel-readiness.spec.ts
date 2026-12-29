@@ -150,17 +150,32 @@ test("Social Connections: health summary, filter/reset focus, expiry timer + tab
     },
   ];
 
-  let mode: "mixed" | "foreign" | "duplicate" | "missingProvider" | "fail" =
-    "mixed";
+  type ListMode =
+    "mixed" | "foreign" | "duplicate" | "missingProvider" | "fail";
+  const pendingReads: Array<{
+    mode: ListMode;
+    gate?: ReturnType<typeof makeGate>;
+  }> = [];
+  const listHits: Array<{ seq: number; mode: ListMode }> = [];
+  let listSeq = 0;
+  let defaultMode: ListMode = "mixed";
   const mutatingCalls: string[] = [];
   page.on("request", (req) => {
     if (req.method() !== "GET" && req.url().includes("/social-connections")) {
       mutatingCalls.push(`${req.method()} ${req.url()}`);
     }
   });
-  await page.route(listRoute, (route) => {
+  await page.route(listRoute, async (route) => {
     if (route.request().method() !== "GET") return route.continue();
-    if (mode === "foreign") {
+    const planned = pendingReads.shift();
+    const reqMode = planned?.mode ?? defaultMode;
+    const seq = ++listSeq;
+    listHits.push({ seq, mode: reqMode });
+    if (planned?.gate) {
+      planned.gate.arrived();
+      await planned.gate.held;
+    }
+    if (reqMode === "foreign") {
       return route.fulfill({
         json: [
           {
@@ -170,7 +185,7 @@ test("Social Connections: health summary, filter/reset focus, expiry timer + tab
         ],
       });
     }
-    if (mode === "duplicate") {
+    if (reqMode === "duplicate") {
       return route.fulfill({
         json: [
           mixedRows[0],
@@ -178,11 +193,11 @@ test("Social Connections: health summary, filter/reset focus, expiry timer + tab
         ],
       });
     }
-    if (mode === "missingProvider") {
+    if (reqMode === "missingProvider") {
       const { provider: _p, ...withoutProvider } = mixedRows[0];
       return route.fulfill({ json: [withoutProvider] });
     }
-    if (mode === "fail") {
+    if (reqMode === "fail") {
       return route.fulfill({
         status: 503,
         json: { error: { message: "Temporary secret Bearer ya29.leak" } },
@@ -251,27 +266,58 @@ test("Social Connections: health summary, filter/reset focus, expiry timer + tab
   );
   expect(overflow).toBeLessThanOrEqual(1);
 
-  // Reject foreign org, duplicate ID, and missing provider payloads cleanly
-  for (const badMode of ["foreign", "duplicate", "missingProvider"] as const) {
-    mode = badMode;
-    await panel.getByRole("button", { name: "Refresh channels" }).click();
+  // Reject foreign org, duplicate ID, missing provider, and delayed 503 payloads cleanly
+  const refreshBtn = panel.getByRole("button", { name: "Refresh channels" });
+  const retryBtn = panel.getByRole("button", {
+    name: "Retry loading channels",
+  });
+  for (const badMode of [
+    "foreign",
+    "duplicate",
+    "missingProvider",
+    "fail",
+  ] as const) {
+    const gate = makeGate();
+    const hitsBefore = listHits.length;
+    pendingReads.push({ mode: badMode, gate });
+    await refreshBtn.click();
+    await gate.started;
+    // While reloading, stale errors must clear so alerts cannot mask pending reads
+    await expect(panel).toHaveAttribute("aria-busy", "true");
+    await expect(refreshBtn).toBeDisabled();
+    await expect(panel.getByRole("alert")).toHaveCount(0);
+    await expect(panel.locator(".social-account")).toHaveCount(0);
+    gate.release();
+    await expect(panel).toHaveAttribute("aria-busy", "false");
     await expect(panel.getByRole("alert")).toHaveText(
       "Could not load channel connections. Please try again.",
     );
     await expect(panel.locator(".social-account")).toHaveCount(0);
+    await expect(retryBtn).toBeEnabled();
+    expect((await panel.textContent()) || "").not.toContain("ya29.leak");
+    expect(listHits).toHaveLength(hitsBefore + 1);
+    expect(listHits[listHits.length - 1].mode).toBe(badMode);
   }
 
-  // Manual keyboard retry restores list and focuses heading
-  mode = "mixed";
-  const retryBtn = panel.getByRole("button", {
-    name: "Retry loading channels",
-  });
+  // Manual keyboard retry issues exactly one read, restores all 6 rows, clears alert, and focuses heading
+  const retryGate = makeGate();
+  const hitsBeforeRetry = listHits.length;
+  pendingReads.push({ mode: "mixed", gate: retryGate });
   await retryBtn.focus();
+  await expect(retryBtn).toBeFocused();
   await page.keyboard.press("Enter");
+  await retryGate.started;
+  await expect(panel).toHaveAttribute("aria-busy", "true");
+  await expect(panel.getByRole("alert")).toHaveCount(0);
+  retryGate.release();
+  await expect(panel).toHaveAttribute("aria-busy", "false");
+  await expect(panel.getByRole("alert")).toHaveCount(0);
   await expect(summary).toContainText("Total: 6");
   await expect(
     panel.getByRole("heading", { name: "YouTube channels" }),
   ).toBeFocused();
+  expect(listHits).toHaveLength(hitsBeforeRetry + 1);
+  expect(listHits[listHits.length - 1].mode).toBe("mixed");
 
   // Uncertain revoke hides stale rows when refresh also fails and never repeats revoke
   let revokeHits = 0;
@@ -282,7 +328,7 @@ test("Social Connections: health summary, filter/reset focus, expiry timer + tab
       json: { error: { message: "Revoke timeout Bearer ya29.secret" } },
     });
   });
-  mode = "fail";
+  defaultMode = "fail";
   page.once("dialog", (d) => d.accept());
   await panel
     .locator(".social-account")

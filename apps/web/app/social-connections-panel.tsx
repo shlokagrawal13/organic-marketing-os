@@ -65,7 +65,6 @@ export default function SocialConnectionsPanel({
   const activeBaseRef = useRef(base);
   const activeRoleRef = useRef(role);
   const actionLockRef = useRef(false);
-  const manualRetryRef = useRef(false);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const filterSelectRef = useRef<HTMLSelectElement | null>(null);
   const filterSelectId = useId();
@@ -86,7 +85,6 @@ export default function SocialConnectionsPanel({
     scopeGenRef.current += 1;
     loadGenRef.current += 1;
     actionLockRef.current = false;
-    manualRetryRef.current = false;
     setDenied(false);
     setStaleAfterWrite(false);
     setHealthFilter("ALL");
@@ -100,7 +98,6 @@ export default function SocialConnectionsPanel({
       scopeGenRef.current += 1;
       loadGenRef.current += 1;
       actionLockRef.current = false;
-      manualRetryRef.current = false;
       tracker?.clear();
     };
   }, [base, role]);
@@ -129,7 +126,6 @@ export default function SocialConnectionsPanel({
     scopeGenRef.current += 1;
     loadGenRef.current += 1;
     actionLockRef.current = false;
-    manualRetryRef.current = false;
     setConnections([]);
     setStaleAfterWrite(false);
     setHealthFilter("ALL");
@@ -152,7 +148,7 @@ export default function SocialConnectionsPanel({
       const reqBase = base;
       const reqRole = role;
       const reqOrgId = expectedOrgId;
-      manualRetryRef.current = Boolean(options?.fromRetry);
+      const isManualRetry = Boolean(options?.fromRetry);
       if (!canRead) {
         setConnections([]);
         setStaleAfterWrite(false);
@@ -166,6 +162,7 @@ export default function SocialConnectionsPanel({
         setError("Workspace identity is invalid. Reload and try again.");
         return false;
       }
+      setError("");
       setLoading(true);
       try {
         const next = await api(reqBase + "/social-connections");
@@ -182,8 +179,7 @@ export default function SocialConnectionsPanel({
         setConnections(parsed);
         setStaleAfterWrite(false);
         setError("");
-        if (manualRetryRef.current) {
-          manualRetryRef.current = false;
+        if (isManualRetry) {
           requestAnimationFrame(() => headingRef.current?.focus());
         }
         return true;
