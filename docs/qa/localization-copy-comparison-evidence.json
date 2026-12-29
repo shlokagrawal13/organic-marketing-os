@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "taskId": "BATCH-E-LOCALIZATION-COPY-COMPARISON",
+  "branch": "localization-copy-comparison",
+  "baseSha": "05c1089b8711a818e50f1af10c2415fb7a7df377",
+  "masterSections": [22, 74],
+  "readOnlyEndpointAudit": {
+    "endpoint": "POST /api/workspaces/:organizationId/localization/check",
+    "readOnly": true,
+    "local": true,
+    "nonBillable": true,
+    "databaseWrites": 0,
+    "auditLogWrites": 0,
+    "providerOrQueueCalls": 0,
+    "echoesPlatformField": true,
+    "platformSpecificScoring": false,
+    "missingEchoFields": ["role", "savedRevision", "requestHash"]
+  },
+  "ownedFiles": [
+    "apps/web/app/localization-copy-comparison-helpers.ts",
+    "apps/web/app/localization-copy-comparison-panel.tsx",
+    "apps/web/app/localization-copy-comparison-panel.module.css",
+    "apps/web/app/localization-panel.tsx",
+    "apps/web/app/localization-panel.module.css",
+    "tests/localization-copy-comparison.test.ts",
+    "tests/ui/localization-copy-comparison.spec.ts",
+    "docs/qa/localization-copy-comparison-evidence.json"
+  ],
+  "redBeforeImplementation": {
+    "unit": "MODULE_NOT_FOUND for ../apps/web/app/localization-copy-comparison-helpers",
+    "playwright": [
+      "Test 1 failed: missing Platform context select",
+      "Test 2 failed: missing Compare with a second market checkbox"
+    ]
+  },
+  "priorFailedAttemptAfterImplementation": {
+    "run": "task-26974 (11/12 passed)",
+    "failure": "tests/ui/localization-copy-comparison.spec.ts:176 matched literal word 'winning' inside neutral disclaimer text",
+    "fix": "Reworded disclaimers to 'no preferred market' and 'does not rank one market above another'"
+  },
+  "localVerification": {
+    "unitAndPglite": {
+      "passed": 13,
+      "failed": 0,
+      "suites": [
+        "tests/localization-copy-comparison.test.ts",
+        "tests/localization.test.ts",
+        "tests/localization-access.test.ts"
+      ]
+    },
+    "httpIntegration": {
+      "passed": 1,
+      "failed": 0,
+      "suites": ["tests/integration/localization.test.ts"]
+    },
+    "builds": [
+      "npm run build:api",
+      "npx tsc -p apps/web/tsconfig.json --noEmit",
+      "npm run build:web"
+    ],
+    "playwright": {
+      "passed": 12,
+      "failed": 0,
+      "breakdown": {
+        "accessibility.spec.ts": "4/4",
+        "localization-access-review.spec.ts": "2/2",
+        "localization-copy-comparison.spec.ts": "2/2",
+        "localization.spec.ts": "4/4"
+      }
+    },
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069446,
+      "sha256": "2440a5700f964c09b7161dca18f6e0de408089f7d8ae488d5a69e6adcd751915"
+    },
+    "audits": {
+      "production": 0,
+      "full": 0
+    },
+    "formatting": "prettier --write and git diff --check clean"
+  },
+  "limitations": [
+    "workspace-settings.tsx (out of scope) does not pass role, userId, or editable into LocalizationPanel; role revocation is enforced server-side via TenantGuard (403 clears drafts and results), while optional role prop is wired for future binding.",
+    "POST /localization/check echoes evaluation.platform without platform-specific scoring rules and does not echo role, savedRevision, or a request hash.",
+    "Comparison evaluates only the two chosen markets on the loaded immutable snapshot; no translation, seasonal date inference, business outcome prediction, or preferred market ranking is performed.",
+    "No physical mobile device or assistive-technology screen-reader acceptance was performed."
+  ]
+}
