@@ -615,3 +615,7 @@ Payment Activity, monthly history and the currency breakdown include amounts onl
 ### Invoice link checks
 
 The invoice list retains records with incomplete payment links for investigation. It suppresses the paid amount and event timeline for these rows. The API checks the event and any linked subscription within the same read snapshot. A linked subscription must belong to the invoice workspace. A missing optional link is allowed. A later subscription replacement does not invalidate older invoices. The browser receives a boolean result without the linked identifiers. Payment reports count a mismatched subscription as incomplete.
+
+### Filter credit reversals
+
+Select Reversal type to see refund adjustments, expired credits or both for one workspace. Changing the selection resets the page and closes open timelines. The optional kind query accepts credits.refunded or credits.expired. A cursor must refer to an event in the selected scope. The browser checks the returned filter even for an empty page. Totals cover matching ledger entries on the current page only. These are product credits from the signed test integration. They do not confirm a cash refund.

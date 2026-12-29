@@ -1,0 +1,99 @@
+{
+  "regression": "The parser rejected a valid filtered page before implementation. Tests cover mismatched filters on empty pages, conflicting rows, wrong-kind cursors and changing filters on page two.",
+  "schemaVersion": 1,
+  "taskId": "ADMIN-REVERSAL-FILTER",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "239009216a366af61195f9ae643217f96f48dda2",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-billing.ts",
+    "apps/web/app/platform-billing-model.ts",
+    "apps/web/app/platform-billing.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin-reversal-filter-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-billing.ts",
+    "tests/integration/billing.test.ts",
+    "tests/platform-billing-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/admin-reversal-filter-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-reversal-filter-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-reversal-filter-final-ci-receipt.json",
+  "title": "Filter credit reversals by refund adjustment or expiry",
+  "scope": "Admin Billing filters credit reversals by refund adjustment or expiry. The cursor and results use the same filter. Page totals cover verified product credits only. These signed test events cannot confirm a cash refund.",
+  "recordedLocalDate": "2026-12-29",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 50,
+    "httpPassed": 2,
+    "browserPassed": 40,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 40
+      },
+      {
+        "spec": "billing.test.ts",
+        "http": 1,
+        "browser": 0
+      }
+    ],
+    "httpSpecs": [
+      "platform-admin.test.ts",
+      "billing.test.ts"
+    ],
+    "unit": [
+      "platform-billing-ui.test.ts",
+      "platform-admin.test.ts",
+      "platform-activity-ui.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic billing events and invoices.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the admin-reversal-filter receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Admin credit removal activity and transaction scope. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
+  "prior": [
+    {
+      "taskId": "ADMIN-INVOICE-LINKS",
+      "commit": "239009216a366af61195f9ae643217f96f48dda2",
+      "tree": "f0149899ffa81c377bf8c5d86ce053640e336247",
+      "runId": 52420421491,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52420421491",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 907,
+        "http": 156,
+        "browser": 350,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-invoice-links-final-ci-receipt.json",
+      "sourcePackageSha256": "95628791dbda3d7ad4b93e5c43a6dffdd872a998cfdfb9af212ab665faf5f2c8"
+    }
+  ]
+}

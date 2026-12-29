@@ -2,6 +2,7 @@ import {
   billingPage,
   readCreditReversals,
   type BillingView,
+  type ReversalKind,
 } from "../../../packages/core/platform-billing";
 import { platformScope } from "./platform-operations-model";
 
@@ -101,9 +102,10 @@ export function readReversalSummary(
   organizationId: string,
   raw: unknown,
   cursors: readonly string[],
+  kind?: ReversalKind,
 ) {
   const page = checkedBillingPage(
-    readCreditReversals(organizationId, raw, cursors.at(-1)),
+    readCreditReversals(organizationId, raw, cursors.at(-1), kind),
     cursors,
   );
   let refunds = 0,

@@ -7,6 +7,8 @@ import {
   readWebhookFailures,
   readWebhookAttempts,
   webhookOutcome,
+  reversalKind,
+  type ReversalKind,
   type BillingView,
 } from "../../../packages/core/platform-billing";
 import {
@@ -299,6 +301,7 @@ function CreditReversals({
   onDenied: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<ReversalKind>();
   return (
     <section className={"panel " + styles.box} aria-label="Credit reversals">
       <button
@@ -316,13 +319,35 @@ function CreditReversals({
             across all dates. Product credits only. These records do not confirm
             a cash refund.
           </p>
+          <label>
+            Reversal type
+            <select
+              value={kind ?? ""}
+              onChange={(event) =>
+                setKind(
+                  event.target.value
+                    ? reversalKind.parse(event.target.value)
+                    : undefined,
+                )
+              }
+            >
+              <option value="">Refunds and expiry</option>
+              <option value="credits.refunded">Refund adjustments only</option>
+              <option value="credits.expired">Expired credits only</option>
+            </select>
+          </label>
           <PlatformPages
+            key={kind ?? "all"}
             path={
               "/platform/billing/credit-reversals?" +
-              new URLSearchParams({ organizationId, take: "10" })
+              new URLSearchParams({
+                organizationId,
+                take: "10",
+                ...(kind ? { kind } : {}),
+              })
             }
             parse={(raw, cursors) =>
-              readReversalSummary(organizationId, raw, cursors)
+              readReversalSummary(organizationId, raw, cursors, kind)
             }
             onDenied={onDenied}
           >
@@ -338,8 +363,15 @@ function CreditReversals({
                     </p>
                     {matched > 0 && (
                       <p>
-                        Matched credits removed by refund adjustments: {refunds}
-                        . Matched credits removed by expiry: {expired}.
+                        {kind !== "credits.expired" && (
+                          <>
+                            Matched credits removed by refund adjustments:{" "}
+                            {refunds}.{" "}
+                          </>
+                        )}
+                        {kind !== "credits.refunded" && (
+                          <>Matched credits removed by expiry: {expired}.</>
+                        )}
                       </p>
                     )}
                     {unmatched > 0 && (
@@ -350,7 +382,11 @@ function CreditReversals({
                   </div>
                 )}
                 {!items.length && (
-                  <p role="status">No recorded credit reversals.</p>
+                  <p role="status">
+                    {kind
+                      ? "No recorded credit reversals of this type."
+                      : "No recorded credit reversals."}
+                  </p>
                 )}
                 {items.map((item) => (
                   <article className={styles.record} key={item.id}>

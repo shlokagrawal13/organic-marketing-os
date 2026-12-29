@@ -401,6 +401,34 @@ test("webhook history rejects foreign, leaked and inconsistent pages", () => {
     );
 });
 
+test("refund and expiry filters bind both empty and populated reversal pages", () => {
+  const organizationId = randomUUID();
+  const page = {
+    organizationId,
+    kind: "credits.refunded",
+    take: 10,
+    items: [],
+    nextCursor: null,
+  };
+  const read = (data: unknown) =>
+    readReversalSummary(organizationId, data, [], "credits.refunded");
+  assert.throws(() => read({ ...page, kind: undefined }));
+  assert.throws(() => read({ ...page, kind: "credits.expired" }));
+  assert.throws(() => readReversalSummary(organizationId, page, []));
+  assert.equal(read(page).matched, 0);
+  const item = {
+    id: randomUUID(),
+    receivedAt: new Date().toISOString(),
+    kind: "credits.expired",
+    creditsRemoved: 8,
+  };
+  assert.throws(() => read({ ...page, items: [item] }));
+  assert.equal(
+    read({ ...page, items: [{ ...item, kind: "credits.refunded" }] }).refunds,
+    8,
+  );
+});
+
 test("credit reversals reject foreign, duplicate, zero and private fields", () => {
   const organizationId = randomUUID();
   const row = {

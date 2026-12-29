@@ -2508,6 +2508,20 @@ suite(
         const params = new URL(route.request().url()).searchParams;
         expect(params.get("organizationId")).toBe(fixture.org);
         const cursor = params.get("cursor");
+        const kind = params.get("kind");
+        if (kind) {
+          expect(cursor).toBeNull();
+          await route.fulfill({
+            json: {
+              organizationId: fixture.org,
+              kind,
+              take: 10,
+              items: items.filter((row) => row.kind === kind),
+              nextCursor: null,
+            },
+          });
+          return;
+        }
         if (cursor) {
           expect(cursor).toBe(items[9].id);
           if (++laterReads === 1) {
@@ -2554,6 +2568,21 @@ suite(
     await expect(summary).toContainText("expiry: 23");
     await expect(summary).toContainText("refund adjustments: 0");
     await expect(summary).not.toContainText("unverified amounts");
+    const filter = panel.getByLabel("Reversal type");
+    await filter.selectOption("credits.refunded");
+    await expect(summary).toContainText("refund adjustments: 12");
+    await expect(summary).not.toContainText("expiry:");
+    await expect(panel.getByRole("article")).toHaveCount(1);
+    await expect(panel.getByRole("button", { name: "Previous" })).toHaveCount(
+      0,
+    );
+    await filter.selectOption("credits.expired");
+    await expect(summary).toContainText("expiry: 30");
+    await expect(summary).not.toContainText("refund adjustments:");
+    await filter.selectOption("");
+    await expect(summary).toContainText("2 of 10");
+    await panel.getByRole("button", { name: "Next page" }).click();
+    await expect(summary).toContainText("1 of 1");
     await panel.getByRole("button", { name: "Previous" }).click();
     await expect(summary).toContainText("2 of 10");
     await org.fill(fixture.other);

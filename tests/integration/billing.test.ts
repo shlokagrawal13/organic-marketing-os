@@ -677,6 +677,43 @@ test(
       JSON.stringify(list.body),
       /evt_|refund_test|expiry_test|operationKey|reference|payload/i,
     );
+    for (const [index, kind] of [
+      "credits.expired",
+      "credits.refunded",
+    ].entries()) {
+      const filtered = await stripeApiCall(
+        operator,
+        reversals + "&kind=" + kind + "&take=1",
+      );
+      assert.equal(filtered.status, 200);
+      assert.equal(filtered.body.kind, kind);
+      assert.deepEqual(filtered.body.items, [list.body.items[index]]);
+      assert.equal(filtered.body.nextCursor, null);
+      const later = await stripeApiCall(
+        operator,
+        reversals + "&kind=" + kind + "&cursor=" + list.body.items[index].id,
+      );
+      assert.equal(later.status, 200);
+      assert.equal(later.body.kind, kind);
+      assert.deepEqual(later.body.items, []);
+      assert.equal(
+        (
+          await stripeApiCall(
+            operator,
+            reversals +
+              "&kind=" +
+              kind +
+              "&cursor=" +
+              list.body.items[1 - index].id,
+          )
+        ).status,
+        400,
+      );
+    }
+    assert.equal(
+      (await stripeApiCall(operator, reversals + "&kind=invoice.paid")).status,
+      400,
+    );
     const firstPage = await stripeApiCall(operator, reversals + "&take=1");
     assert.equal(firstPage.body.nextCursor, list.body.items[0].id);
     assert.equal(firstPage.body.take, 1);

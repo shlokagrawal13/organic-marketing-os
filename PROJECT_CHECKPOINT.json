@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "admin-invoice-links-20261229",
-  "savedAtUtc": "2026-12-29T00:51:44.507Z",
+  "checkpointRevision": "admin-reversal-filter-20261229",
+  "savedAtUtc": "2026-12-29T01:25:41.876Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "ADMIN-INVOICE-LINKS",
+  "activeTaskId": "ADMIN-REVERSAL-FILTER",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "ADMIN-INVOICE-LINKS",
-  "nextAction": "Check the admin-invoice-links receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check Admin refund reporting and existing credit reversals against master section 54. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
+  "nextTaskId": "ADMIN-REVERSAL-FILTER",
+  "nextAction": "Check the admin-reversal-filter receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Admin credit removal activity and transaction scope. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,9 +91,8 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/platform-admin.ts",
     "apps/api/src/platform-billing.ts",
-    "apps/web/app/platform-activity.tsx",
+    "apps/web/app/platform-billing-model.ts",
     "apps/web/app/platform-billing.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
@@ -105,10 +104,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin-invoice-links-evidence.json",
+    "docs/qa/admin-reversal-filter-evidence.json",
     "docs/qa/verification-summary.json",
     "packages/core/platform-billing.ts",
-    "tests/integration/platform-admin.test.ts",
+    "tests/integration/billing.test.ts",
     "tests/platform-billing-ui.test.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
@@ -6835,8 +6834,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "05c1089b8711a818e50f1af10c2415fb7a7df377",
-    "status": "ADMIN_PAYMENT_SOURCE_VERIFIED_ADMIN_INVOICE_LINKS_AWAITING_EXACT_CI",
+    "commit": "239009216a366af61195f9ae643217f96f48dda2",
+    "status": "ADMIN_INVOICE_LINKS_VERIFIED_ADMIN_REVERSAL_FILTER_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6851,9 +6850,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for ADMIN-INVOICE-LINKS. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for ADMIN-REVERSAL-FILTER. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "05c1089b8711a818e50f1af10c2415fb7a7df377",
+    "lastLocalCheckpointCommit": "239009216a366af61195f9ae643217f96f48dda2",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7160,7 +7159,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-INVOICE-LINKS. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-REVERSAL-FILTER. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7878,14 +7877,14 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "05c1089b8711a818e50f1af10c2415fb7a7df377",
+    "latestApplicationSourceCommit": "239009216a366af61195f9ae643217f96f48dda2",
     "localBranch": "main",
     "publication": {
-      "taskId": "ADMIN-PAYMENT-SOURCE",
-      "commit": "05c1089b8711a818e50f1af10c2415fb7a7df377",
-      "tree": "1faf0625ba282152a15b52caeb49d9b1dc12e4e3",
-      "runId": 52415826803,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52415826803",
+      "taskId": "ADMIN-INVOICE-LINKS",
+      "commit": "239009216a366af61195f9ae643217f96f48dda2",
+      "tree": "f0149899ffa81c377bf8c5d86ce053640e336247",
+      "runId": 52420421491,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52420421491",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7899,15 +7898,15 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-payment-source-final-ci-receipt.json",
-      "sourcePackageSha256": "120c423a5ec2d9e68d8ac309589f87b92e00bec74942002d9a837e73ce763ee8"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-invoice-links-final-ci-receipt.json",
+      "sourcePackageSha256": "95628791dbda3d7ad4b93e5c43a6dffdd872a998cfdfb9af212ab665faf5f2c8"
     },
     "latestPublication": {
-      "taskId": "ADMIN-PAYMENT-SOURCE",
-      "commit": "05c1089b8711a818e50f1af10c2415fb7a7df377",
-      "tree": "1faf0625ba282152a15b52caeb49d9b1dc12e4e3",
-      "runId": 52415826803,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52415826803",
+      "taskId": "ADMIN-INVOICE-LINKS",
+      "commit": "239009216a366af61195f9ae643217f96f48dda2",
+      "tree": "f0149899ffa81c377bf8c5d86ce053640e336247",
+      "runId": 52420421491,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52420421491",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7921,13 +7920,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-payment-source-final-ci-receipt.json",
-      "sourcePackageSha256": "120c423a5ec2d9e68d8ac309589f87b92e00bec74942002d9a837e73ce763ee8"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-invoice-links-final-ci-receipt.json",
+      "sourcePackageSha256": "95628791dbda3d7ad4b93e5c43a6dffdd872a998cfdfb9af212ab665faf5f2c8"
     },
     "currentUploadGate": {
-      "taskId": "ADMIN-INVOICE-LINKS",
+      "taskId": "ADMIN-REVERSAL-FILTER",
       "status": "awaiting_exact_ci",
-      "baseCommit": "05c1089b8711a818e50f1af10c2415fb7a7df377",
+      "baseCommit": "239009216a366af61195f9ae643217f96f48dda2",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7936,9 +7935,8 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/platform-admin.ts",
         "apps/api/src/platform-billing.ts",
-        "apps/web/app/platform-activity.tsx",
+        "apps/web/app/platform-billing-model.ts",
         "apps/web/app/platform-billing.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
@@ -7950,21 +7948,21 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin-invoice-links-evidence.json",
+        "docs/qa/admin-reversal-filter-evidence.json",
         "docs/qa/verification-summary.json",
         "packages/core/platform-billing.ts",
-        "tests/integration/platform-admin.test.ts",
+        "tests/integration/billing.test.ts",
         "tests/platform-billing-ui.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/admin-invoice-links-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-invoice-links-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-invoice-links-final-ci-receipt.json"
+      "evidence": "docs/qa/admin-reversal-filter-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-reversal-filter-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-reversal-filter-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "ADMIN-INVOICE-LINKS",
+      "taskId": "ADMIN-REVERSAL-FILTER",
       "status": "awaiting_exact_ci",
-      "baseCommit": "05c1089b8711a818e50f1af10c2415fb7a7df377",
+      "baseCommit": "239009216a366af61195f9ae643217f96f48dda2",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7973,9 +7971,8 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/platform-admin.ts",
         "apps/api/src/platform-billing.ts",
-        "apps/web/app/platform-activity.tsx",
+        "apps/web/app/platform-billing-model.ts",
         "apps/web/app/platform-billing.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
@@ -7987,26 +7984,33 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin-invoice-links-evidence.json",
+        "docs/qa/admin-reversal-filter-evidence.json",
         "docs/qa/verification-summary.json",
         "packages/core/platform-billing.ts",
-        "tests/integration/platform-admin.test.ts",
+        "tests/integration/billing.test.ts",
         "tests/platform-billing-ui.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/admin-invoice-links-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-invoice-links-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-invoice-links-final-ci-receipt.json"
+      "evidence": "docs/qa/admin-reversal-filter-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-reversal-filter-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-reversal-filter-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "ADMIN-INVOICE-LINKS",
+      "id": "ADMIN-REVERSAL-FILTER",
       "state": "awaiting_exact_ci",
+      "title": "Filter credit reversals by refund adjustment or expiry",
+      "nextAction": "Check the admin-reversal-filter receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Admin credit removal activity and transaction scope. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
+      "currentEvidence": "docs/qa/admin-reversal-filter-evidence.json"
+    },
+    {
+      "id": "ADMIN-INVOICE-LINKS",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Verify workspace ownership of invoice links before displaying paid amounts",
-      "nextAction": "Check the admin-invoice-links receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check Admin refund reporting and existing credit reversals against master section 54. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/admin-invoice-links-evidence.json"
     },
     {
@@ -9789,6 +9793,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-29 ADMIN-REVERSAL-FILTER. Admin Billing filters credit reversals by refund adjustment or expiry. The cursor and results use the same filter. Page totals cover verified product credits only. These signed test events cannot confirm a cash refund.",
     "2026-12-29 ADMIN-INVOICE-LINKS. Admin Billing hides paid amounts and timelines for incomplete payment links. Reports exclude foreign subscription links while preserving invoices with no optional subscription. Current plan changes do not invalidate historical invoices.",
     "2026-12-29 ADMIN-PAYMENT-SOURCE. Daily and monthly payments and currency totals require an applied, processed invoice.paid event in the same workspace and provider. Invalid links count as incomplete. The recording date remains invoice creation time. No stored payment or credit changes.",
     "2026-12-29 ADMIN-MONTHLY-COVERAGE. Monthly payments count included invoices, other currencies and incomplete records over the displayed UTC window. The average uses all included invoices, including zero amounts. Partial months contribute to totals but stay outside month comparisons.",
@@ -10159,10 +10164,43 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/admin-invoice-links-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/admin-reversal-filter-evidence.json",
   "latestStatus": {
-    "taskId": "ADMIN-INVOICE-LINKS",
+    "taskId": "ADMIN-REVERSAL-FILTER",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/platform-billing.ts",
+      "apps/web/app/platform-billing-model.ts",
+      "apps/web/app/platform-billing.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/admin-reversal-filter-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/platform-billing.ts",
+      "tests/integration/billing.test.ts",
+      "tests/platform-billing-ui.test.ts",
+      "tests/ui/platform-operations.spec.ts"
+    ],
+    "nextAction": "Check the admin-reversal-filter receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Admin credit removal activity and transaction scope. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
+  },
+  "previousLatestStatus": {
+    "taskId": "ADMIN-INVOICE-LINKS",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10192,41 +10230,11 @@
       "tests/platform-billing-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Check the admin-invoice-links receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check Admin refund reporting and existing credit reversals against master section 54. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open."
-  },
-  "previousLatestStatus": {
-    "taskId": "ADMIN-PAYMENT-SOURCE",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/platform-admin.ts",
-      "apps/web/app/platform-activity.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-payment-source-evidence.json",
-      "docs/qa/verification-summary.json",
-      "tests/integration/platform-admin.test.ts",
-      "tests/ui/platform-operations.spec.ts"
-    ],
-    "nextAction": "Closed by #806",
-    "commit": "05c1089b8711a818e50f1af10c2415fb7a7df377",
-    "tree": "1faf0625ba282152a15b52caeb49d9b1dc12e4e3",
-    "runId": 52415826803,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52415826803",
+    "nextAction": "Closed by #809",
+    "commit": "239009216a366af61195f9ae643217f96f48dda2",
+    "tree": "f0149899ffa81c377bf8c5d86ce053640e336247",
+    "runId": 52420421491,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52420421491",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
@@ -10239,12 +10247,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-payment-source-final-ci-receipt.json",
-    "sourcePackageSha256": "120c423a5ec2d9e68d8ac309589f87b92e00bec74942002d9a837e73ce763ee8"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-invoice-links-final-ci-receipt.json",
+    "sourcePackageSha256": "95628791dbda3d7ad4b93e5c43a6dffdd872a998cfdfb9af212ab665faf5f2c8"
   },
   "activeTask": {
-    "id": "ADMIN-INVOICE-LINKS",
-    "title": "Verify workspace ownership of invoice links before displaying paid amounts",
+    "id": "ADMIN-REVERSAL-FILTER",
+    "title": "Filter credit reversals by refund adjustment or expiry",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10258,9 +10266,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "ADMIN-INVOICE-LINKS",
+    "taskId": "ADMIN-REVERSAL-FILTER",
     "status": "awaiting_exact_ci",
-    "baseCommit": "05c1089b8711a818e50f1af10c2415fb7a7df377",
+    "baseCommit": "239009216a366af61195f9ae643217f96f48dda2",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10269,9 +10277,8 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-admin.ts",
       "apps/api/src/platform-billing.ts",
-      "apps/web/app/platform-activity.tsx",
+      "apps/web/app/platform-billing-model.ts",
       "apps/web/app/platform-billing.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
@@ -10283,16 +10290,16 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-invoice-links-evidence.json",
+      "docs/qa/admin-reversal-filter-evidence.json",
       "docs/qa/verification-summary.json",
       "packages/core/platform-billing.ts",
-      "tests/integration/platform-admin.test.ts",
+      "tests/integration/billing.test.ts",
       "tests/platform-billing-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/admin-invoice-links-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-invoice-links-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-invoice-links-final-ci-receipt.json"
+    "evidence": "docs/qa/admin-reversal-filter-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-reversal-filter-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-reversal-filter-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10923,11 +10930,11 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "regression": "The browser parser initially discarded paymentLinksMatched. Tests cover malformed flags, foreign and absent subscription links, suppression of identifiers and paid amounts, denied timeline access and an unapplied event in the browser.",
+    "regression": "The parser rejected a valid filtered page before implementation. Tests cover mismatched filters on empty pages, conflicting rows, wrong-kind cursors and changing filters on page two.",
     "schemaVersion": 1,
-    "taskId": "ADMIN-INVOICE-LINKS",
+    "taskId": "ADMIN-REVERSAL-FILTER",
     "status": "awaiting_exact_ci",
-    "baseCommit": "05c1089b8711a818e50f1af10c2415fb7a7df377",
+    "baseCommit": "239009216a366af61195f9ae643217f96f48dda2",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10936,9 +10943,8 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-admin.ts",
       "apps/api/src/platform-billing.ts",
-      "apps/web/app/platform-activity.tsx",
+      "apps/web/app/platform-billing-model.ts",
       "apps/web/app/platform-billing.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
@@ -10950,34 +10956,40 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-invoice-links-evidence.json",
+      "docs/qa/admin-reversal-filter-evidence.json",
       "docs/qa/verification-summary.json",
       "packages/core/platform-billing.ts",
-      "tests/integration/platform-admin.test.ts",
+      "tests/integration/billing.test.ts",
       "tests/platform-billing-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/admin-invoice-links-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-invoice-links-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-invoice-links-final-ci-receipt.json",
-    "title": "Verify workspace ownership of invoice links before displaying paid amounts",
-    "scope": "Admin Billing hides paid amounts and timelines for incomplete payment links. Reports exclude foreign subscription links while preserving invoices with no optional subscription. Current plan changes do not invalidate historical invoices.",
+    "evidence": "docs/qa/admin-reversal-filter-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-reversal-filter-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-reversal-filter-final-ci-receipt.json",
+    "title": "Filter credit reversals by refund adjustment or expiry",
+    "scope": "Admin Billing filters credit reversals by refund adjustment or expiry. The cursor and results use the same filter. Page totals cover verified product credits only. These signed test events cannot confirm a cash refund.",
     "recordedLocalDate": "2026-12-29",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 49,
-      "httpPassed": 1,
+      "unitPassed": 50,
+      "httpPassed": 2,
       "browserPassed": 40,
       "flows": [
         {
           "spec": "platform-operations",
           "http": 1,
           "browser": 40
+        },
+        {
+          "spec": "billing.test.ts",
+          "http": 1,
+          "browser": 0
         }
       ],
       "httpSpecs": [
-        "platform-admin.test.ts"
+        "platform-admin.test.ts",
+        "billing.test.ts"
       ],
       "unit": [
         "platform-billing-ui.test.ts",
@@ -10990,14 +11002,14 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the admin-invoice-links receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Check Admin refund reporting and existing credit reversals against master section 54. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
+    "nextAction": "Check the admin-reversal-filter receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Admin credit removal activity and transaction scope. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open.",
     "prior": [
       {
-        "taskId": "ADMIN-PAYMENT-SOURCE",
-        "commit": "05c1089b8711a818e50f1af10c2415fb7a7df377",
-        "tree": "1faf0625ba282152a15b52caeb49d9b1dc12e4e3",
-        "runId": 52415826803,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52415826803",
+        "taskId": "ADMIN-INVOICE-LINKS",
+        "commit": "239009216a366af61195f9ae643217f96f48dda2",
+        "tree": "f0149899ffa81c377bf8c5d86ce053640e336247",
+        "runId": 52420421491,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52420421491",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
@@ -11011,8 +11023,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-payment-source-final-ci-receipt.json",
-        "sourcePackageSha256": "120c423a5ec2d9e68d8ac309589f87b92e00bec74942002d9a837e73ce763ee8"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-invoice-links-final-ci-receipt.json",
+        "sourcePackageSha256": "95628791dbda3d7ad4b93e5c43a6dffdd872a998cfdfb9af212ab665faf5f2c8"
       }
     ]
   },
@@ -24446,9 +24458,8 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/platform-admin.ts",
     "apps/api/src/platform-billing.ts",
-    "apps/web/app/platform-activity.tsx",
+    "apps/web/app/platform-billing-model.ts",
     "apps/web/app/platform-billing.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
@@ -24460,10 +24471,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin-invoice-links-evidence.json",
+    "docs/qa/admin-reversal-filter-evidence.json",
     "docs/qa/verification-summary.json",
     "packages/core/platform-billing.ts",
-    "tests/integration/platform-admin.test.ts",
+    "tests/integration/billing.test.ts",
     "tests/platform-billing-ui.test.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
@@ -29338,23 +29349,29 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "ADMIN-INVOICE-LINKS",
+    "taskId": "ADMIN-REVERSAL-FILTER",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 49,
-      "httpPassed": 1,
+      "unitPassed": 50,
+      "httpPassed": 2,
       "browserPassed": 40,
       "flows": [
         {
           "spec": "platform-operations",
           "http": 1,
           "browser": 40
+        },
+        {
+          "spec": "billing.test.ts",
+          "http": 1,
+          "browser": 0
         }
       ],
       "httpSpecs": [
-        "platform-admin.test.ts"
+        "platform-admin.test.ts",
+        "billing.test.ts"
       ],
       "unit": [
         "platform-billing-ui.test.ts",
@@ -29367,7 +29384,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/admin-invoice-links-evidence.json"
+    "evidence": "docs/qa/admin-reversal-filter-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

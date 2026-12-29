@@ -1,3 +1,9 @@
+## ADMIN-REVERSAL-FILTER - 2026-12-29
+
+Admin Billing filters credit reversals by refund adjustment or expiry. The cursor and results use the same filter. Page totals cover verified product credits only. These signed test events cannot confirm a cash refund.
+
+Production builds, 50 focused tests, 2 HTTP tests, 40 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin-reversal-filter-evidence.json. ADMIN-INVOICE-LINKS at 23900921 passed all 41 steps of #809 with a paired receipt. Check the admin-reversal-filter receipt. Review handed-off Studio PRs independently. Keep #69, #91 and #92 unchanged. Review Admin credit removal activity and transaction scope. Studio PRs #95 to #97 have completed handoff and six green CI runs. Detailed review remains open. Live providers, devices, deployment and full acceptance remain open.
+
 ## ADMIN-INVOICE-LINKS - 2026-12-29
 
 Admin Billing hides paid amounts and timelines for incomplete payment links. Reports exclude foreign subscription links while preserving invoices with no optional subscription. Current plan changes do not invalidate historical invoices.
@@ -1699,7 +1705,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-INVOICE-LINKS | awaiting_exact_ci | Admin | Invoice link checks | Check exact CI | docs/qa/admin-invoice-links-evidence.json |
+| ADMIN-REVERSAL-FILTER | awaiting_exact_ci | Admin | Credit reversal filters | Check exact CI | docs/qa/admin-reversal-filter-evidence.json |
+| ADMIN-INVOICE-LINKS | completed_published_exact_ci_verified_package_receipt_paired | Admin | Invoice link checks | Closed by #809 | docs/qa/admin-invoice-links-evidence.json |
 | ADMIN-PAYMENT-SOURCE | completed_published_exact_ci_verified_package_receipt_paired | Admin | Paid invoice evidence | Closed by #806 | docs/qa/admin-payment-source-evidence.json |
 | ADMIN-MONTHLY-COVERAGE | completed_published_exact_ci_verified_package_receipt_paired | Admin | Monthly invoice coverage | Closed by #803 | docs/qa/admin-monthly-coverage-evidence.json |
 | ADMIN-PRICE-HISTORY | completed_published_exact_ci_verified_package_receipt_paired | Admin | Monthly price history | Closed by #800 | docs/qa/admin-price-history-evidence.json |

@@ -9,6 +9,7 @@ import type { z } from "zod";
 import {
   billingQuery,
   creditReversalPage,
+  creditReversalQuery,
   billingHistoryQuery,
   webhookFailureQuery,
   webhookAttemptQuery,
@@ -112,14 +113,17 @@ export class PlatformBillingController {
 
   @Get("credit-reversals")
   async creditReversals(@Query() raw: Record<string, unknown>) {
-    const { organizationId, take, cursor } = parse(billingHistoryQuery, raw);
+    const { organizationId, take, cursor, kind } = parse(
+      creditReversalQuery,
+      raw,
+    );
     // Only the signed test adapter currently produces these normalized events.
     const scope = {
       organizationId,
       provider: "test",
       status: "PROCESSED",
       applied: true,
-      type: { in: ["credits.refunded", "credits.expired"] },
+      type: kind ?? { in: ["credits.refunded", "credits.expired"] },
     };
     return this.db.$transaction(
       async (tx) => {
@@ -172,6 +176,7 @@ export class PlatformBillingController {
           entries.map((entry) => [entry.operationKey, entry]),
         );
         return creditReversalPage.parse({
+          kind,
           cursor,
           take,
           organizationId,

@@ -106,7 +106,13 @@ export const billingHistoryQuery = z.strictObject({
   cursor: z.uuid().optional(),
 });
 
+export const reversalKind = z.enum(["credits.refunded", "credits.expired"]);
+export type ReversalKind = z.infer<typeof reversalKind>;
+export const creditReversalQuery = billingHistoryQuery.extend({
+  kind: reversalKind.optional(),
+});
 export const creditReversalPage = z.strictObject({
+  kind: reversalKind.optional(),
   cursor: z.uuid().optional(),
   take: z.int().min(1).max(50),
   organizationId: z.uuid(),
@@ -114,7 +120,7 @@ export const creditReversalPage = z.strictObject({
     .array(
       z.strictObject({
         id: z.uuid(),
-        kind: z.enum(["credits.refunded", "credits.expired"]),
+        kind: reversalKind,
         receivedAt: z.iso.datetime(),
         // A missing or inconsistent ledger match must never appear as zero.
         creditsRemoved: z.int().positive().max(1_000_000).nullable(),
@@ -128,9 +134,12 @@ export function readCreditReversals(
   organizationId: string,
   raw: unknown,
   cursor?: string,
+  kind?: ReversalKind,
 ) {
   const page = creditReversalPage.parse(raw);
   if (
+    page.kind !== kind ||
+    (kind && page.items.some((item) => item.kind !== kind)) ||
     page.cursor !== cursor ||
     page.take !== 10 ||
     page.organizationId !== organizationId ||
