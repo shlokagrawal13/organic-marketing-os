@@ -1,0 +1,162 @@
+{
+  "heads": [
+    "ea6fe9df",
+    "a9e21741"
+  ],
+  "regression": "Before the fix, unit tests accepted an unsolicited lookup row and a continuation containing both repeated and new IDs. Added checks for exact lookup sets, changed identities, conflicting metadata, and legitimate matching overlaps.",
+  "cleanup": "The first OAuth run passed five test bodies but Redis quit reported a closed connection and the test hung. The test now disconnects Prisma in finally. A fresh isolated rerun passed including teardown.",
+  "priorCi": "PR 106 push #842 failed the Studio seek assertion. Its parent branch lacked the focus fix verified on main #845. PR #843 passed. The combined local run includes video-studio-completion.",
+  "schemaVersion": 1,
+  "taskId": "INTEGRATION105-106",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "08e2bbd2fa528fccdd333c8ea3fde5d2fb97de66",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/publication-scheduler.ts",
+    "apps/api/src/social-channel-directory.ts",
+    "apps/api/src/social-connections.ts",
+    "apps/web/app/social-channel-directory-helpers.ts",
+    "apps/web/app/social-connections-panel.module.css",
+    "apps/web/app/social-connections-panel.tsx",
+    "apps/web/app/youtube-policy-review.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/integration105-106-evidence.json",
+    "docs/qa/social-channel-directory-pages.json",
+    "docs/qa/verification-summary.json",
+    "docs/qa/youtube-schedule-grant-window.json",
+    "tests/integration/social-channel-directory.test.ts",
+    "tests/integration/social-oauth.test.ts",
+    "tests/integration/youtube-schedule-grant-window.test.ts",
+    "tests/social-channel-directory.test.ts",
+    "tests/ui/publishing-connections-policy.spec.ts",
+    "tests/ui/social-channel-directory.spec.ts",
+    "tests/ui/social-channel-readiness.spec.ts",
+    "tests/ui/workspace-switch-media-social.spec.ts",
+    "tests/youtube-schedule-grant-window.test.ts"
+  ],
+  "evidence": "docs/qa/integration105-106-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration105-106-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration105-106-final-ci-receipt.json",
+  "title": "Integrate YouTube scheduling and paginated channel selection",
+  "scope": "Schedules reject known refresh grants expiring by the selected time. Connections and policy review can load channels beyond the first 50, including older saved selections. The browser checks requested IDs, matching account metadata and repeated rows before merging pages.",
+  "recordedLocalDate": "2026-12-30",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 55,
+    "httpPassed": 11,
+    "browserPassed": 30,
+    "flows": [
+      {
+        "spec": "social-channel-directory",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "video-studio-completion",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "social-channel-readiness",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "youtube-policy-review-safety",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "publishing-connections-policy",
+        "http": 5,
+        "browser": 5
+      },
+      {
+        "spec": "social-policy-review",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "youtube-policy-dispatch-safety",
+        "http": 1,
+        "browser": 4
+      },
+      {
+        "spec": "workspace-switch-media-social",
+        "http": 0,
+        "browser": 12
+      }
+    ],
+    "httpSpecs": [
+      "social-channel-directory.test.ts",
+      "youtube-schedule-grant-window.test.ts",
+      "social-channel-readiness.test.ts",
+      "youtube-grant-expiry-guard.test.ts",
+      "social-oauth.test.ts",
+      "social-attempts.test.ts",
+      "social-dispatch.test.ts"
+    ],
+    "unit": [
+      "social-channel-directory.test.ts",
+      "youtube-schedule-grant-window.test.ts",
+      "publishing-settings-helpers.test.ts",
+      "social-channel-readiness.test.ts",
+      "social-tokens.test.ts",
+      "youtube-dispatch-controls.test.ts",
+      "youtube-grant-expiry-guard.test.ts",
+      "youtube-live-readiness.test.ts",
+      "youtube-oauth.test.ts",
+      "youtube-policy-action-confirmations.test.ts",
+      "youtube-policy-dispatch-safety.test.ts",
+      "youtube-policy-maintenance.test.ts",
+      "youtube-policy-review-helpers.test.ts",
+      "youtube-policy.test.ts",
+      "youtube-resumable.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the integration105-106 receipt. Review Platform Admin channel reporting against the linked and eligible definitions. Preserve Antigravity Alerts, Command Center and reporting work and #69, #91 and #92.",
+  "prior": [
+    {
+      "taskId": "STUDIO-SEEK-FOCUS",
+      "commit": "08e2bbd2fa528fccdd333c8ea3fde5d2fb97de66",
+      "tree": "4430d848a81d3a9de09d2537eca28fc3450f23fa",
+      "runId": 52612676765,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52612676765",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 965,
+        "http": 160,
+        "browser": 364,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-seek-focus-final-ci-receipt.json",
+      "sourcePackageSha256": "2fd021cab4e029c8fb628cae0d5a1b2f8b18c22fbed430e87c27021bb9a663a1"
+    }
+  ]
+}

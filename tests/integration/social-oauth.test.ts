@@ -60,28 +60,31 @@ before(async () => {
   base = await app.getUrl();
 });
 after(async () => {
-  if (app) await app.close();
-  await db.publicationSchedule.deleteMany({
-    where: { organizationId: { in: orgs } },
-  });
-  await db.publicationAttempt.deleteMany({
-    where: { organizationId: { in: orgs } },
-  });
-  await db.publicationPolicyReview.deleteMany({
-    where: { organizationId: { in: orgs } },
-  });
-  await db.publicationIntent.deleteMany({
-    where: { organizationId: { in: orgs } },
-  });
-  await db.socialConnection.deleteMany({
-    where: { organizationId: { in: orgs } },
-  });
-  await db.contentItem.deleteMany({
-    where: { organizationId: { in: orgs } },
-  });
-  await db.organization.deleteMany({ where: { id: { in: orgs } } });
-  await db.user.deleteMany({ where: { id: { in: users } } });
-  await db.$disconnect();
+  try {
+    if (app) await app.close();
+    await db.publicationSchedule.deleteMany({
+      where: { organizationId: { in: orgs } },
+    });
+    await db.publicationAttempt.deleteMany({
+      where: { organizationId: { in: orgs } },
+    });
+    await db.publicationPolicyReview.deleteMany({
+      where: { organizationId: { in: orgs } },
+    });
+    await db.publicationIntent.deleteMany({
+      where: { organizationId: { in: orgs } },
+    });
+    await db.socialConnection.deleteMany({
+      where: { organizationId: { in: orgs } },
+    });
+    await db.contentItem.deleteMany({
+      where: { organizationId: { in: orgs } },
+    });
+    await db.organization.deleteMany({ where: { id: { in: orgs } } });
+    await db.user.deleteMany({ where: { id: { in: users } } });
+  } finally {
+    await db.$disconnect();
+  }
 });
 type Actor = Awaited<ReturnType<typeof actor>>;
 async function request(path: string, by: Actor, method = "GET") {

@@ -56,6 +56,28 @@
   gap: 0.5rem;
 }
 
+.partialNotice {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.paginationRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  min-width: 0;
+}
+
+.paginationRow button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .accountRow {
   display: flex;
   flex-wrap: wrap;
@@ -190,7 +212,8 @@
 
   .actions button,
   .accountRow button,
-  .filterRow button {
+  .filterRow button,
+  .paginationRow button {
     width: 100%;
   }
 }

@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "studio-seek-focus-20261230",
-  "savedAtUtc": "2026-12-29T20:59:24.842Z",
+  "checkpointRevision": "integration105-106-20261230",
+  "savedAtUtc": "2026-12-29T22:54:51.368Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "STUDIO-SEEK-FOCUS",
+  "activeTaskId": "INTEGRATION105-106",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "STUDIO-SEEK-FOCUS",
-  "nextAction": "Check the studio-seek-focus receipt. Verify Antigravity scheduling and directory handoff for #105 and #106. Preserve #69, #91 and #92.",
+  "nextTaskId": "INTEGRATION105-106",
+  "nextAction": "Check the integration105-106 receipt. Review Platform Admin channel reporting against the linked and eligible definitions. Preserve Antigravity Alerts, Command Center and reporting work and #69, #91 and #92.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,7 +91,13 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/content-workspace.tsx",
+    "apps/api/src/publication-scheduler.ts",
+    "apps/api/src/social-channel-directory.ts",
+    "apps/api/src/social-connections.ts",
+    "apps/web/app/social-channel-directory-helpers.ts",
+    "apps/web/app/social-connections-panel.module.css",
+    "apps/web/app/social-connections-panel.tsx",
+    "apps/web/app/youtube-policy-review.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -101,9 +107,19 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/studio-seek-focus-evidence.json",
+    "docs/qa/integration105-106-evidence.json",
+    "docs/qa/social-channel-directory-pages.json",
     "docs/qa/verification-summary.json",
-    "tests/ui/video-studio-completion.spec.ts"
+    "docs/qa/youtube-schedule-grant-window.json",
+    "tests/integration/social-channel-directory.test.ts",
+    "tests/integration/social-oauth.test.ts",
+    "tests/integration/youtube-schedule-grant-window.test.ts",
+    "tests/social-channel-directory.test.ts",
+    "tests/ui/publishing-connections-policy.spec.ts",
+    "tests/ui/social-channel-directory.spec.ts",
+    "tests/ui/social-channel-readiness.spec.ts",
+    "tests/ui/workspace-switch-media-social.spec.ts",
+    "tests/youtube-schedule-grant-window.test.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6828,8 +6844,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "831814ecc25c248bd6637793e42ea694dc587523",
-    "status": "INTEGRATION103_104_VERIFIED_STUDIO_SEEK_FOCUS_AWAITING_EXACT_CI",
+    "commit": "08e2bbd2fa528fccdd333c8ea3fde5d2fb97de66",
+    "status": "STUDIO_SEEK_FOCUS_VERIFIED_INTEGRATION105_106_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6844,9 +6860,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for STUDIO-SEEK-FOCUS. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for INTEGRATION105-106. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "831814ecc25c248bd6637793e42ea694dc587523",
+    "lastLocalCheckpointCommit": "08e2bbd2fa528fccdd333c8ea3fde5d2fb97de66",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7153,7 +7169,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for STUDIO-SEEK-FOCUS. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for INTEGRATION105-106. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7871,14 +7887,14 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "831814ecc25c248bd6637793e42ea694dc587523",
+    "latestApplicationSourceCommit": "08e2bbd2fa528fccdd333c8ea3fde5d2fb97de66",
     "localBranch": "main",
     "publication": {
-      "taskId": "INTEGRATION103-104",
-      "commit": "831814ecc25c248bd6637793e42ea694dc587523",
-      "tree": "13338a0329617773702194de85a6a544687a6e73",
-      "runId": 52606926475,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52606926475",
+      "taskId": "STUDIO-SEEK-FOCUS",
+      "commit": "08e2bbd2fa528fccdd333c8ea3fde5d2fb97de66",
+      "tree": "4430d848a81d3a9de09d2537eca28fc3450f23fa",
+      "runId": 52612676765,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52612676765",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7892,15 +7908,15 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration103-104-final-ci-receipt.json",
-      "sourcePackageSha256": "e68633d2ba71e671be1933ae725b8864fdcc0d61a5a4d4759b48238bcab64931"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-seek-focus-final-ci-receipt.json",
+      "sourcePackageSha256": "2fd021cab4e029c8fb628cae0d5a1b2f8b18c22fbed430e87c27021bb9a663a1"
     },
     "latestPublication": {
-      "taskId": "INTEGRATION103-104",
-      "commit": "831814ecc25c248bd6637793e42ea694dc587523",
-      "tree": "13338a0329617773702194de85a6a544687a6e73",
-      "runId": 52606926475,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52606926475",
+      "taskId": "STUDIO-SEEK-FOCUS",
+      "commit": "08e2bbd2fa528fccdd333c8ea3fde5d2fb97de66",
+      "tree": "4430d848a81d3a9de09d2537eca28fc3450f23fa",
+      "runId": 52612676765,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52612676765",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7914,13 +7930,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration103-104-final-ci-receipt.json",
-      "sourcePackageSha256": "e68633d2ba71e671be1933ae725b8864fdcc0d61a5a4d4759b48238bcab64931"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-seek-focus-final-ci-receipt.json",
+      "sourcePackageSha256": "2fd021cab4e029c8fb628cae0d5a1b2f8b18c22fbed430e87c27021bb9a663a1"
     },
     "currentUploadGate": {
-      "taskId": "STUDIO-SEEK-FOCUS",
+      "taskId": "INTEGRATION105-106",
       "status": "awaiting_exact_ci",
-      "baseCommit": "831814ecc25c248bd6637793e42ea694dc587523",
+      "baseCommit": "08e2bbd2fa528fccdd333c8ea3fde5d2fb97de66",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7929,7 +7945,13 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/content-workspace.tsx",
+        "apps/api/src/publication-scheduler.ts",
+        "apps/api/src/social-channel-directory.ts",
+        "apps/api/src/social-connections.ts",
+        "apps/web/app/social-channel-directory-helpers.ts",
+        "apps/web/app/social-connections-panel.module.css",
+        "apps/web/app/social-connections-panel.tsx",
+        "apps/web/app/youtube-policy-review.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7939,18 +7961,28 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/studio-seek-focus-evidence.json",
+        "docs/qa/integration105-106-evidence.json",
+        "docs/qa/social-channel-directory-pages.json",
         "docs/qa/verification-summary.json",
-        "tests/ui/video-studio-completion.spec.ts"
+        "docs/qa/youtube-schedule-grant-window.json",
+        "tests/integration/social-channel-directory.test.ts",
+        "tests/integration/social-oauth.test.ts",
+        "tests/integration/youtube-schedule-grant-window.test.ts",
+        "tests/social-channel-directory.test.ts",
+        "tests/ui/publishing-connections-policy.spec.ts",
+        "tests/ui/social-channel-directory.spec.ts",
+        "tests/ui/social-channel-readiness.spec.ts",
+        "tests/ui/workspace-switch-media-social.spec.ts",
+        "tests/youtube-schedule-grant-window.test.ts"
       ],
-      "evidence": "docs/qa/studio-seek-focus-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-seek-focus-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-seek-focus-final-ci-receipt.json"
+      "evidence": "docs/qa/integration105-106-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration105-106-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration105-106-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "STUDIO-SEEK-FOCUS",
+      "taskId": "INTEGRATION105-106",
       "status": "awaiting_exact_ci",
-      "baseCommit": "831814ecc25c248bd6637793e42ea694dc587523",
+      "baseCommit": "08e2bbd2fa528fccdd333c8ea3fde5d2fb97de66",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7959,7 +7991,13 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/content-workspace.tsx",
+        "apps/api/src/publication-scheduler.ts",
+        "apps/api/src/social-channel-directory.ts",
+        "apps/api/src/social-connections.ts",
+        "apps/web/app/social-channel-directory-helpers.ts",
+        "apps/web/app/social-connections-panel.module.css",
+        "apps/web/app/social-connections-panel.tsx",
+        "apps/web/app/youtube-policy-review.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7969,23 +8007,40 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/studio-seek-focus-evidence.json",
+        "docs/qa/integration105-106-evidence.json",
+        "docs/qa/social-channel-directory-pages.json",
         "docs/qa/verification-summary.json",
-        "tests/ui/video-studio-completion.spec.ts"
+        "docs/qa/youtube-schedule-grant-window.json",
+        "tests/integration/social-channel-directory.test.ts",
+        "tests/integration/social-oauth.test.ts",
+        "tests/integration/youtube-schedule-grant-window.test.ts",
+        "tests/social-channel-directory.test.ts",
+        "tests/ui/publishing-connections-policy.spec.ts",
+        "tests/ui/social-channel-directory.spec.ts",
+        "tests/ui/social-channel-readiness.spec.ts",
+        "tests/ui/workspace-switch-media-social.spec.ts",
+        "tests/youtube-schedule-grant-window.test.ts"
       ],
-      "evidence": "docs/qa/studio-seek-focus-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-seek-focus-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-seek-focus-final-ci-receipt.json"
+      "evidence": "docs/qa/integration105-106-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration105-106-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration105-106-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "STUDIO-SEEK-FOCUS",
+      "id": "INTEGRATION105-106",
       "state": "awaiting_exact_ci",
+      "title": "Integrate YouTube scheduling and paginated channel selection",
+      "nextAction": "Check the integration105-106 receipt. Review Platform Admin channel reporting against the linked and eligible definitions. Preserve Antigravity Alerts, Command Center and reporting work and #69, #91 and #92.",
+      "currentEvidence": "docs/qa/integration105-106-evidence.json"
+    },
+    {
+      "id": "STUDIO-SEEK-FOCUS",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Keep keyboard focus on the preview slider after scene navigation",
-      "nextAction": "Check the studio-seek-focus receipt. Verify Antigravity scheduling and directory handoff for #105 and #106. Preserve #69, #91 and #92.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/studio-seek-focus-evidence.json"
     },
     {
@@ -9880,6 +9935,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-30 INTEGRATION105-106. Schedules reject known refresh grants expiring by the selected time. Connections and policy review can load channels beyond the first 50, including older saved selections. The browser checks requested IDs, matching account metadata and repeated rows before merging pages.",
     "2026-12-30 STUDIO-SEEK-FOCUS. Scene navigation still focuses the inspector when requested. If the user moves to another control before the next frame, the pending inspector action leaves that control focused.",
     "2026-12-30 INTEGRATION103-104. Social Connections and YouTube policy review check workspace metadata, upload permissions, access and grant expiry. Keyboard retry waits for the latest read. The API blocks a known expired refresh grant before review or dispatch. Local eligibility cannot prove live provider access.",
     "2026-12-29 STUDIO-CAPTION-PACE. The caption editor offers an optional end-time extension to 20 characters per second for rapid cues with enough free time. It preserves text, starts, adjacent cues and the scene boundary. Changes remain local until the user saves.",
@@ -10266,10 +10322,53 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/studio-seek-focus-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/integration105-106-evidence.json",
   "latestStatus": {
-    "taskId": "STUDIO-SEEK-FOCUS",
+    "taskId": "INTEGRATION105-106",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/publication-scheduler.ts",
+      "apps/api/src/social-channel-directory.ts",
+      "apps/api/src/social-connections.ts",
+      "apps/web/app/social-channel-directory-helpers.ts",
+      "apps/web/app/social-connections-panel.module.css",
+      "apps/web/app/social-connections-panel.tsx",
+      "apps/web/app/youtube-policy-review.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/integration105-106-evidence.json",
+      "docs/qa/social-channel-directory-pages.json",
+      "docs/qa/verification-summary.json",
+      "docs/qa/youtube-schedule-grant-window.json",
+      "tests/integration/social-channel-directory.test.ts",
+      "tests/integration/social-oauth.test.ts",
+      "tests/integration/youtube-schedule-grant-window.test.ts",
+      "tests/social-channel-directory.test.ts",
+      "tests/ui/publishing-connections-policy.spec.ts",
+      "tests/ui/social-channel-directory.spec.ts",
+      "tests/ui/social-channel-readiness.spec.ts",
+      "tests/ui/workspace-switch-media-social.spec.ts",
+      "tests/youtube-schedule-grant-window.test.ts"
+    ],
+    "nextAction": "Check the integration105-106 receipt. Review Platform Admin channel reporting against the linked and eligible definitions. Preserve Antigravity Alerts, Command Center and reporting work and #69, #91 and #92."
+  },
+  "previousLatestStatus": {
+    "taskId": "STUDIO-SEEK-FOCUS",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10292,56 +10391,11 @@
       "docs/qa/verification-summary.json",
       "tests/ui/video-studio-completion.spec.ts"
     ],
-    "nextAction": "Check the studio-seek-focus receipt. Verify Antigravity scheduling and directory handoff for #105 and #106. Preserve #69, #91 and #92."
-  },
-  "previousLatestStatus": {
-    "taskId": "INTEGRATION103-104",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/publication-attempts.ts",
-      "apps/api/src/social-connections.ts",
-      "apps/web/app/publishing-settings-helpers.ts",
-      "apps/web/app/social-channel-helpers.ts",
-      "apps/web/app/social-connections-panel.module.css",
-      "apps/web/app/social-connections-panel.tsx",
-      "apps/web/app/youtube-policy-review-helpers.ts",
-      "apps/web/app/youtube-policy-review.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/integration103-104-evidence.json",
-      "docs/qa/social-channel-readiness-evidence.json",
-      "docs/qa/verification-summary.json",
-      "docs/qa/youtube-grant-expiry-guard.json",
-      "scripts/verify-local.mjs",
-      "tests/integration/generated-media.test.ts",
-      "tests/integration/social-channel-readiness.test.ts",
-      "tests/integration/youtube-grant-expiry-guard.test.ts",
-      "tests/publishing-settings-helpers.test.ts",
-      "tests/social-channel-readiness.test.ts",
-      "tests/ui/social-channel-readiness.spec.ts",
-      "tests/ui/workspace-switch-media-social.spec.ts",
-      "tests/youtube-grant-expiry-guard.test.ts",
-      "tests/youtube-policy-review-helpers.test.ts"
-    ],
-    "nextAction": "Closed by #844",
-    "commit": "831814ecc25c248bd6637793e42ea694dc587523",
-    "tree": "13338a0329617773702194de85a6a544687a6e73",
-    "runId": 52606926475,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52606926475",
+    "nextAction": "Closed by #845",
+    "commit": "08e2bbd2fa528fccdd333c8ea3fde5d2fb97de66",
+    "tree": "4430d848a81d3a9de09d2537eca28fc3450f23fa",
+    "runId": 52612676765,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52612676765",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
@@ -10354,12 +10408,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration103-104-final-ci-receipt.json",
-    "sourcePackageSha256": "e68633d2ba71e671be1933ae725b8864fdcc0d61a5a4d4759b48238bcab64931"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-seek-focus-final-ci-receipt.json",
+    "sourcePackageSha256": "2fd021cab4e029c8fb628cae0d5a1b2f8b18c22fbed430e87c27021bb9a663a1"
   },
   "activeTask": {
-    "id": "STUDIO-SEEK-FOCUS",
-    "title": "Keep keyboard focus on the preview slider after scene navigation",
+    "id": "INTEGRATION105-106",
+    "title": "Integrate YouTube scheduling and paginated channel selection",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10373,9 +10427,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "STUDIO-SEEK-FOCUS",
+    "taskId": "INTEGRATION105-106",
     "status": "awaiting_exact_ci",
-    "baseCommit": "831814ecc25c248bd6637793e42ea694dc587523",
+    "baseCommit": "08e2bbd2fa528fccdd333c8ea3fde5d2fb97de66",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10384,7 +10438,13 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/content-workspace.tsx",
+      "apps/api/src/publication-scheduler.ts",
+      "apps/api/src/social-channel-directory.ts",
+      "apps/api/src/social-connections.ts",
+      "apps/web/app/social-channel-directory-helpers.ts",
+      "apps/web/app/social-connections-panel.module.css",
+      "apps/web/app/social-connections-panel.tsx",
+      "apps/web/app/youtube-policy-review.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10394,13 +10454,23 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/studio-seek-focus-evidence.json",
+      "docs/qa/integration105-106-evidence.json",
+      "docs/qa/social-channel-directory-pages.json",
       "docs/qa/verification-summary.json",
-      "tests/ui/video-studio-completion.spec.ts"
+      "docs/qa/youtube-schedule-grant-window.json",
+      "tests/integration/social-channel-directory.test.ts",
+      "tests/integration/social-oauth.test.ts",
+      "tests/integration/youtube-schedule-grant-window.test.ts",
+      "tests/social-channel-directory.test.ts",
+      "tests/ui/publishing-connections-policy.spec.ts",
+      "tests/ui/social-channel-directory.spec.ts",
+      "tests/ui/social-channel-readiness.spec.ts",
+      "tests/ui/workspace-switch-media-social.spec.ts",
+      "tests/youtube-schedule-grant-window.test.ts"
     ],
-    "evidence": "docs/qa/studio-seek-focus-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-seek-focus-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-seek-focus-final-ci-receipt.json"
+    "evidence": "docs/qa/integration105-106-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration105-106-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration105-106-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -11031,11 +11101,17 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "regression": "Run #842 observed the final cue after End. Forcing a move to the slider before inspector focus ran reproduced lost focus locally. The test now checks normal inspector navigation, focus retention, End at 9 seconds with no cue and Home at zero. The two round-trip suite tests passed again in a second isolated run.",
+    "heads": [
+      "ea6fe9df",
+      "a9e21741"
+    ],
+    "regression": "Before the fix, unit tests accepted an unsolicited lookup row and a continuation containing both repeated and new IDs. Added checks for exact lookup sets, changed identities, conflicting metadata, and legitimate matching overlaps.",
+    "cleanup": "The first OAuth run passed five test bodies but Redis quit reported a closed connection and the test hung. The test now disconnects Prisma in finally. A fresh isolated rerun passed including teardown.",
+    "priorCi": "PR 106 push #842 failed the Studio seek assertion. Its parent branch lacked the focus fix verified on main #845. PR #843 passed. The combined local run includes video-studio-completion.",
     "schemaVersion": 1,
-    "taskId": "STUDIO-SEEK-FOCUS",
+    "taskId": "INTEGRATION105-106",
     "status": "awaiting_exact_ci",
-    "baseCommit": "831814ecc25c248bd6637793e42ea694dc587523",
+    "baseCommit": "08e2bbd2fa528fccdd333c8ea3fde5d2fb97de66",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -11044,7 +11120,13 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/content-workspace.tsx",
+      "apps/api/src/publication-scheduler.ts",
+      "apps/api/src/social-channel-directory.ts",
+      "apps/api/src/social-connections.ts",
+      "apps/web/app/social-channel-directory-helpers.ts",
+      "apps/web/app/social-connections-panel.module.css",
+      "apps/web/app/social-connections-panel.tsx",
+      "apps/web/app/youtube-policy-review.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -11054,51 +11136,99 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/studio-seek-focus-evidence.json",
+      "docs/qa/integration105-106-evidence.json",
+      "docs/qa/social-channel-directory-pages.json",
       "docs/qa/verification-summary.json",
-      "tests/ui/video-studio-completion.spec.ts"
+      "docs/qa/youtube-schedule-grant-window.json",
+      "tests/integration/social-channel-directory.test.ts",
+      "tests/integration/social-oauth.test.ts",
+      "tests/integration/youtube-schedule-grant-window.test.ts",
+      "tests/social-channel-directory.test.ts",
+      "tests/ui/publishing-connections-policy.spec.ts",
+      "tests/ui/social-channel-directory.spec.ts",
+      "tests/ui/social-channel-readiness.spec.ts",
+      "tests/ui/workspace-switch-media-social.spec.ts",
+      "tests/youtube-schedule-grant-window.test.ts"
     ],
-    "evidence": "docs/qa/studio-seek-focus-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-studio-seek-focus-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-seek-focus-final-ci-receipt.json",
-    "title": "Keep keyboard focus on the preview slider after scene navigation",
-    "scope": "Scene navigation still focuses the inspector when requested. If the user moves to another control before the next frame, the pending inspector action leaves that control focused.",
+    "evidence": "docs/qa/integration105-106-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration105-106-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration105-106-final-ci-receipt.json",
+    "title": "Integrate YouTube scheduling and paginated channel selection",
+    "scope": "Schedules reject known refresh grants expiring by the selected time. Connections and policy review can load channels beyond the first 50, including older saved selections. The browser checks requested IDs, matching account metadata and repeated rows before merging pages.",
     "recordedLocalDate": "2026-12-30",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 25,
-      "httpPassed": 1,
-      "browserPassed": 9,
+      "unitPassed": 55,
+      "httpPassed": 11,
+      "browserPassed": 30,
       "flows": [
+        {
+          "spec": "social-channel-directory",
+          "http": 1,
+          "browser": 1
+        },
         {
           "spec": "video-studio-completion",
           "http": 1,
           "browser": 2
         },
         {
-          "spec": "caption-editor-tools",
-          "http": 0,
+          "spec": "social-channel-readiness",
+          "http": 1,
           "browser": 2
         },
         {
-          "spec": "scene-subtitle-import",
-          "http": 0,
-          "browser": 2
-        },
-        {
-          "spec": "video-studio-review-fixes",
-          "http": 0,
+          "spec": "youtube-policy-review-safety",
+          "http": 1,
           "browser": 3
+        },
+        {
+          "spec": "publishing-connections-policy",
+          "http": 5,
+          "browser": 5
+        },
+        {
+          "spec": "social-policy-review",
+          "http": 1,
+          "browser": 1
+        },
+        {
+          "spec": "youtube-policy-dispatch-safety",
+          "http": 1,
+          "browser": 4
+        },
+        {
+          "spec": "workspace-switch-media-social",
+          "http": 0,
+          "browser": 12
         }
       ],
       "httpSpecs": [
-        "video-studio-completion.test.ts"
+        "social-channel-directory.test.ts",
+        "youtube-schedule-grant-window.test.ts",
+        "social-channel-readiness.test.ts",
+        "youtube-grant-expiry-guard.test.ts",
+        "social-oauth.test.ts",
+        "social-attempts.test.ts",
+        "social-dispatch.test.ts"
       ],
       "unit": [
-        "video-studio-completion.test.ts",
-        "caption-editor-tools.test.ts",
-        "scene-subtitle-import.test.ts"
+        "social-channel-directory.test.ts",
+        "youtube-schedule-grant-window.test.ts",
+        "publishing-settings-helpers.test.ts",
+        "social-channel-readiness.test.ts",
+        "social-tokens.test.ts",
+        "youtube-dispatch-controls.test.ts",
+        "youtube-grant-expiry-guard.test.ts",
+        "youtube-live-readiness.test.ts",
+        "youtube-oauth.test.ts",
+        "youtube-policy-action-confirmations.test.ts",
+        "youtube-policy-dispatch-safety.test.ts",
+        "youtube-policy-maintenance.test.ts",
+        "youtube-policy-review-helpers.test.ts",
+        "youtube-policy.test.ts",
+        "youtube-resumable.test.ts"
       ],
       "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
       "populatedUpgrade": true,
@@ -11106,14 +11236,14 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the studio-seek-focus receipt. Verify Antigravity scheduling and directory handoff for #105 and #106. Preserve #69, #91 and #92.",
+    "nextAction": "Check the integration105-106 receipt. Review Platform Admin channel reporting against the linked and eligible definitions. Preserve Antigravity Alerts, Command Center and reporting work and #69, #91 and #92.",
     "prior": [
       {
-        "taskId": "INTEGRATION103-104",
-        "commit": "831814ecc25c248bd6637793e42ea694dc587523",
-        "tree": "13338a0329617773702194de85a6a544687a6e73",
-        "runId": 52606926475,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52606926475",
+        "taskId": "STUDIO-SEEK-FOCUS",
+        "commit": "08e2bbd2fa528fccdd333c8ea3fde5d2fb97de66",
+        "tree": "4430d848a81d3a9de09d2537eca28fc3450f23fa",
+        "runId": 52612676765,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52612676765",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
@@ -11127,8 +11257,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration103-104-final-ci-receipt.json",
-        "sourcePackageSha256": "e68633d2ba71e671be1933ae725b8864fdcc0d61a5a4d4759b48238bcab64931"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/studio-seek-focus-final-ci-receipt.json",
+        "sourcePackageSha256": "2fd021cab4e029c8fb628cae0d5a1b2f8b18c22fbed430e87c27021bb9a663a1"
       }
     ]
   },
@@ -24562,7 +24692,13 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/content-workspace.tsx",
+    "apps/api/src/publication-scheduler.ts",
+    "apps/api/src/social-channel-directory.ts",
+    "apps/api/src/social-connections.ts",
+    "apps/web/app/social-channel-directory-helpers.ts",
+    "apps/web/app/social-connections-panel.module.css",
+    "apps/web/app/social-connections-panel.tsx",
+    "apps/web/app/youtube-policy-review.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -24572,9 +24708,19 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/studio-seek-focus-evidence.json",
+    "docs/qa/integration105-106-evidence.json",
+    "docs/qa/social-channel-directory-pages.json",
     "docs/qa/verification-summary.json",
-    "tests/ui/video-studio-completion.spec.ts"
+    "docs/qa/youtube-schedule-grant-window.json",
+    "tests/integration/social-channel-directory.test.ts",
+    "tests/integration/social-oauth.test.ts",
+    "tests/integration/youtube-schedule-grant-window.test.ts",
+    "tests/social-channel-directory.test.ts",
+    "tests/ui/publishing-connections-policy.spec.ts",
+    "tests/ui/social-channel-directory.spec.ts",
+    "tests/ui/social-channel-readiness.spec.ts",
+    "tests/ui/workspace-switch-media-social.spec.ts",
+    "tests/youtube-schedule-grant-window.test.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -29447,43 +29593,81 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "STUDIO-SEEK-FOCUS",
+    "taskId": "INTEGRATION105-106",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 25,
-      "httpPassed": 1,
-      "browserPassed": 9,
+      "unitPassed": 55,
+      "httpPassed": 11,
+      "browserPassed": 30,
       "flows": [
+        {
+          "spec": "social-channel-directory",
+          "http": 1,
+          "browser": 1
+        },
         {
           "spec": "video-studio-completion",
           "http": 1,
           "browser": 2
         },
         {
-          "spec": "caption-editor-tools",
-          "http": 0,
+          "spec": "social-channel-readiness",
+          "http": 1,
           "browser": 2
         },
         {
-          "spec": "scene-subtitle-import",
-          "http": 0,
-          "browser": 2
-        },
-        {
-          "spec": "video-studio-review-fixes",
-          "http": 0,
+          "spec": "youtube-policy-review-safety",
+          "http": 1,
           "browser": 3
+        },
+        {
+          "spec": "publishing-connections-policy",
+          "http": 5,
+          "browser": 5
+        },
+        {
+          "spec": "social-policy-review",
+          "http": 1,
+          "browser": 1
+        },
+        {
+          "spec": "youtube-policy-dispatch-safety",
+          "http": 1,
+          "browser": 4
+        },
+        {
+          "spec": "workspace-switch-media-social",
+          "http": 0,
+          "browser": 12
         }
       ],
       "httpSpecs": [
-        "video-studio-completion.test.ts"
+        "social-channel-directory.test.ts",
+        "youtube-schedule-grant-window.test.ts",
+        "social-channel-readiness.test.ts",
+        "youtube-grant-expiry-guard.test.ts",
+        "social-oauth.test.ts",
+        "social-attempts.test.ts",
+        "social-dispatch.test.ts"
       ],
       "unit": [
-        "video-studio-completion.test.ts",
-        "caption-editor-tools.test.ts",
-        "scene-subtitle-import.test.ts"
+        "social-channel-directory.test.ts",
+        "youtube-schedule-grant-window.test.ts",
+        "publishing-settings-helpers.test.ts",
+        "social-channel-readiness.test.ts",
+        "social-tokens.test.ts",
+        "youtube-dispatch-controls.test.ts",
+        "youtube-grant-expiry-guard.test.ts",
+        "youtube-live-readiness.test.ts",
+        "youtube-oauth.test.ts",
+        "youtube-policy-action-confirmations.test.ts",
+        "youtube-policy-dispatch-safety.test.ts",
+        "youtube-policy-maintenance.test.ts",
+        "youtube-policy-review-helpers.test.ts",
+        "youtube-policy.test.ts",
+        "youtube-resumable.test.ts"
       ],
       "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
       "populatedUpgrade": true,
@@ -29491,7 +29675,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/studio-seek-focus-evidence.json"
+    "evidence": "docs/qa/integration105-106-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

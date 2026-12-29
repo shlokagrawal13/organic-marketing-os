@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "STUDIO-SEEK-FOCUS",
+    "taskId": "INTEGRATION105-106",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/studio-seek-focus-evidence.json",
-    "scope": "Scene navigation still focuses the inspector when requested. If the user moves to another control before the next frame, the pending inspector action leaves that control focused.",
-    "nextAction": "Check the studio-seek-focus receipt. Verify Antigravity scheduling and directory handoff for #105 and #106. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/integration105-106-evidence.json",
+    "scope": "Schedules reject known refresh grants expiring by the selected time. Connections and policy review can load channels beyond the first 50, including older saved selections. The browser checks requested IDs, matching account metadata and repeated rows before merging pages.",
+    "nextAction": "Check the integration105-106 receipt. Review Platform Admin channel reporting against the linked and eligible definitions. Preserve Antigravity Alerts, Command Center and reporting work and #69, #91 and #92."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,48 +841,86 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "STUDIO-SEEK-FOCUS",
+    "taskId": "INTEGRATION105-106",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 25,
-    "httpPassed": 1,
-    "browserPassed": 9,
+    "unitPassed": 55,
+    "httpPassed": 11,
+    "browserPassed": 30,
     "flows": [
+      {
+        "spec": "social-channel-directory",
+        "http": 1,
+        "browser": 1
+      },
       {
         "spec": "video-studio-completion",
         "http": 1,
         "browser": 2
       },
       {
-        "spec": "caption-editor-tools",
-        "http": 0,
+        "spec": "social-channel-readiness",
+        "http": 1,
         "browser": 2
       },
       {
-        "spec": "scene-subtitle-import",
-        "http": 0,
-        "browser": 2
-      },
-      {
-        "spec": "video-studio-review-fixes",
-        "http": 0,
+        "spec": "youtube-policy-review-safety",
+        "http": 1,
         "browser": 3
+      },
+      {
+        "spec": "publishing-connections-policy",
+        "http": 5,
+        "browser": 5
+      },
+      {
+        "spec": "social-policy-review",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "youtube-policy-dispatch-safety",
+        "http": 1,
+        "browser": 4
+      },
+      {
+        "spec": "workspace-switch-media-social",
+        "http": 0,
+        "browser": 12
       }
     ],
     "httpSpecs": [
-      "video-studio-completion.test.ts"
+      "social-channel-directory.test.ts",
+      "youtube-schedule-grant-window.test.ts",
+      "social-channel-readiness.test.ts",
+      "youtube-grant-expiry-guard.test.ts",
+      "social-oauth.test.ts",
+      "social-attempts.test.ts",
+      "social-dispatch.test.ts"
     ],
     "unit": [
-      "video-studio-completion.test.ts",
-      "caption-editor-tools.test.ts",
-      "scene-subtitle-import.test.ts"
+      "social-channel-directory.test.ts",
+      "youtube-schedule-grant-window.test.ts",
+      "publishing-settings-helpers.test.ts",
+      "social-channel-readiness.test.ts",
+      "social-tokens.test.ts",
+      "youtube-dispatch-controls.test.ts",
+      "youtube-grant-expiry-guard.test.ts",
+      "youtube-live-readiness.test.ts",
+      "youtube-oauth.test.ts",
+      "youtube-policy-action-confirmations.test.ts",
+      "youtube-policy-dispatch-safety.test.ts",
+      "youtube-policy-maintenance.test.ts",
+      "youtube-policy-review-helpers.test.ts",
+      "youtube-policy.test.ts",
+      "youtube-resumable.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/studio-seek-focus-evidence.json"
+    "evidence": "docs/qa/integration105-106-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7631,13 +7669,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/studio-seek-focus-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/integration105-106-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "STUDIO-SEEK-FOCUS",
+    "taskId": "INTEGRATION105-106",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/studio-seek-focus-evidence.json",
-    "scope": "Scene navigation still focuses the inspector when requested. If the user moves to another control before the next frame, the pending inspector action leaves that control focused.",
-    "nextAction": "Check the studio-seek-focus receipt. Verify Antigravity scheduling and directory handoff for #105 and #106. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/integration105-106-evidence.json",
+    "scope": "Schedules reject known refresh grants expiring by the selected time. Connections and policy review can load channels beyond the first 50, including older saved selections. The browser checks requested IDs, matching account metadata and repeated rows before merging pages.",
+    "nextAction": "Check the integration105-106 receipt. Review Platform Admin channel reporting against the linked and eligible definitions. Preserve Antigravity Alerts, Command Center and reporting work and #69, #91 and #92."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13336,13 +13374,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "STUDIO-SEEK-FOCUS",
+  "taskId": "INTEGRATION105-106",
   "currentWork": {
-    "taskId": "STUDIO-SEEK-FOCUS",
+    "taskId": "INTEGRATION105-106",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/studio-seek-focus-evidence.json",
-    "scope": "Scene navigation still focuses the inspector when requested. If the user moves to another control before the next frame, the pending inspector action leaves that control focused.",
-    "nextAction": "Check the studio-seek-focus receipt. Verify Antigravity scheduling and directory handoff for #105 and #106. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/integration105-106-evidence.json",
+    "scope": "Schedules reject known refresh grants expiring by the selected time. Connections and policy review can load channels beyond the first 50, including older saved selections. The browser checks requested IDs, matching account metadata and repeated rows before merging pages.",
+    "nextAction": "Check the integration105-106 receipt. Review Platform Admin channel reporting against the linked and eligible definitions. Preserve Antigravity Alerts, Command Center and reporting work and #69, #91 and #92."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13997,7 +14035,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused Studio checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused integration checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15295,55 +15333,93 @@
     }
   },
   "currentLocal": {
-    "taskId": "STUDIO-SEEK-FOCUS",
+    "taskId": "INTEGRATION105-106",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 25,
-    "httpPassed": 1,
-    "browserPassed": 9,
+    "unitPassed": 55,
+    "httpPassed": 11,
+    "browserPassed": 30,
     "flows": [
+      {
+        "spec": "social-channel-directory",
+        "http": 1,
+        "browser": 1
+      },
       {
         "spec": "video-studio-completion",
         "http": 1,
         "browser": 2
       },
       {
-        "spec": "caption-editor-tools",
-        "http": 0,
+        "spec": "social-channel-readiness",
+        "http": 1,
         "browser": 2
       },
       {
-        "spec": "scene-subtitle-import",
-        "http": 0,
-        "browser": 2
-      },
-      {
-        "spec": "video-studio-review-fixes",
-        "http": 0,
+        "spec": "youtube-policy-review-safety",
+        "http": 1,
         "browser": 3
+      },
+      {
+        "spec": "publishing-connections-policy",
+        "http": 5,
+        "browser": 5
+      },
+      {
+        "spec": "social-policy-review",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "youtube-policy-dispatch-safety",
+        "http": 1,
+        "browser": 4
+      },
+      {
+        "spec": "workspace-switch-media-social",
+        "http": 0,
+        "browser": 12
       }
     ],
     "httpSpecs": [
-      "video-studio-completion.test.ts"
+      "social-channel-directory.test.ts",
+      "youtube-schedule-grant-window.test.ts",
+      "social-channel-readiness.test.ts",
+      "youtube-grant-expiry-guard.test.ts",
+      "social-oauth.test.ts",
+      "social-attempts.test.ts",
+      "social-dispatch.test.ts"
     ],
     "unit": [
-      "video-studio-completion.test.ts",
-      "caption-editor-tools.test.ts",
-      "scene-subtitle-import.test.ts"
+      "social-channel-directory.test.ts",
+      "youtube-schedule-grant-window.test.ts",
+      "publishing-settings-helpers.test.ts",
+      "social-channel-readiness.test.ts",
+      "social-tokens.test.ts",
+      "youtube-dispatch-controls.test.ts",
+      "youtube-grant-expiry-guard.test.ts",
+      "youtube-live-readiness.test.ts",
+      "youtube-oauth.test.ts",
+      "youtube-policy-action-confirmations.test.ts",
+      "youtube-policy-dispatch-safety.test.ts",
+      "youtube-policy-maintenance.test.ts",
+      "youtube-policy-review-helpers.test.ts",
+      "youtube-policy.test.ts",
+      "youtube-resumable.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/studio-seek-focus-evidence.json"
+    "evidence": "docs/qa/integration105-106-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "STUDIO-SEEK-FOCUS",
+    "taskId": "INTEGRATION105-106",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/studio-seek-focus-evidence.json",
-    "scope": "Scene navigation still focuses the inspector when requested. If the user moves to another control before the next frame, the pending inspector action leaves that control focused.",
-    "nextAction": "Check the studio-seek-focus receipt. Verify Antigravity scheduling and directory handoff for #105 and #106. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/integration105-106-evidence.json",
+    "scope": "Schedules reject known refresh grants expiring by the selected time. Connections and policy review can load channels beyond the first 50, including older saved selections. The browser checks requested IDs, matching account metadata and repeated rows before merging pages.",
+    "nextAction": "Check the integration105-106 receipt. Review Platform Admin channel reporting against the linked and eligible definitions. Preserve Antigravity Alerts, Command Center and reporting work and #69, #91 and #92."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

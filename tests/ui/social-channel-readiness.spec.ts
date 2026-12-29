@@ -165,7 +165,46 @@ test("Social Connections: health summary, filter/reset focus, expiry timer + tab
       mutatingCalls.push(`${req.method()} ${req.url()}`);
     }
   });
-  await page.route(listRoute, async (route) => {
+  const listRouteRe = new RegExp(
+    `/workspaces/${org.id}/social-connections(?:\\?|$)`,
+  );
+  const pageEnvelope = (items: unknown[]) => ({
+    organizationId: org.id,
+    items,
+    includedItems: [],
+    missingIncludedIds: [],
+    totalCount: items.length,
+    nonRevokedCount: items.filter(
+      (r) => !(r as { revokedAt?: string | null }).revokedAt,
+    ).length,
+    locallyEligibleCount: items.filter((r) => {
+      const row = r as {
+        provider?: string;
+        revokedAt?: string | null;
+        refreshPendingAt?: string | null;
+        tokenExpiresAt?: string | null;
+        refreshTokenExpiresAt?: string | null;
+        scopes?: string[];
+      };
+      return (
+        row.provider === "YOUTUBE" &&
+        !row.revokedAt &&
+        !row.refreshPendingAt &&
+        Boolean(
+          row.tokenExpiresAt && Date.parse(row.tokenExpiresAt) > baseNow,
+        ) &&
+        (!row.refreshTokenExpiresAt ||
+          Date.parse(row.refreshTokenExpiresAt) > baseNow) &&
+        Boolean(row.scopes?.includes(SCOPE))
+      );
+    }).length,
+    take: 50,
+    nextCursor: null,
+    hasMore: false,
+    truncated: false,
+    evaluatedAt: new Date(baseNow).toISOString(),
+  });
+  await page.route(listRouteRe, async (route) => {
     if (route.request().method() !== "GET") return route.continue();
     const planned = pendingReads.shift();
     const reqMode = planned?.mode ?? defaultMode;
@@ -177,25 +216,25 @@ test("Social Connections: health summary, filter/reset focus, expiry timer + tab
     }
     if (reqMode === "foreign") {
       return route.fulfill({
-        json: [
+        json: pageEnvelope([
           {
             ...mixedRows[0],
             organizationId: "99999999-9999-4999-8999-999999999999",
           },
-        ],
+        ]),
       });
     }
     if (reqMode === "duplicate") {
       return route.fulfill({
-        json: [
+        json: pageEnvelope([
           mixedRows[0],
           { ...mixedRows[0], externalAccountId: "UC-DUP-2" },
-        ],
+        ]),
       });
     }
     if (reqMode === "missingProvider") {
       const { provider: _p, ...withoutProvider } = mixedRows[0];
-      return route.fulfill({ json: [withoutProvider] });
+      return route.fulfill({ json: pageEnvelope([withoutProvider]) });
     }
     if (reqMode === "fail") {
       return route.fulfill({
@@ -203,7 +242,7 @@ test("Social Connections: health summary, filter/reset focus, expiry timer + tab
         json: { error: { message: "Temporary secret Bearer ya29.leak" } },
       });
     }
-    return route.fulfill({ json: mixedRows });
+    return route.fulfill({ json: pageEnvelope(mixedRows) });
   });
 
   await signIn(page, owner.headers.cookie);
@@ -541,24 +580,34 @@ test("YouTube Policy Review: filters unsupported provider, catches expiry during
   await page.clock.install({ time: now });
 
   // Inject an extra valid unsupported provider row alongside real DB rows
-  await page.route(`${root}/social-connections`, async (route) => {
-    const response = await route.fetch();
-    const json = await response.json();
-    json.push({
-      id: "ig-excluded",
-      organizationId: org.id,
-      provider: "INSTAGRAM",
-      externalAccountId: "IG-99",
-      accountLabel: "Instagram Excluded",
-      scopes: [],
-      tokenExpiresAt: new Date(now + 86_400_000).toISOString(),
-      refreshTokenExpiresAt: null,
-      refreshPendingAt: null,
-      revokedAt: null,
-      createdAt: new Date(now - 60_000).toISOString(),
-    });
-    await route.fulfill({ response, json });
-  });
+  await page.route(
+    new RegExp(`/workspaces/${org.id}/social-connections(?:\\?|$)`),
+    async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      const extraRow = {
+        id: "ig-excluded",
+        organizationId: org.id,
+        provider: "INSTAGRAM",
+        externalAccountId: "IG-99",
+        accountLabel: "Instagram Excluded",
+        scopes: [],
+        tokenExpiresAt: new Date(now + 86_400_000).toISOString(),
+        refreshTokenExpiresAt: null,
+        refreshPendingAt: null,
+        revokedAt: null,
+        createdAt: new Date(now - 60_000).toISOString(),
+      };
+      if (Array.isArray(json)) {
+        json.push(extraRow);
+      } else if (Array.isArray(json?.items)) {
+        json.items.push(extraRow);
+        json.totalCount += 1;
+        json.nonRevokedCount += 1;
+      }
+      await route.fulfill({ response, json });
+    },
+  );
 
   await page.goto("/");
   await page

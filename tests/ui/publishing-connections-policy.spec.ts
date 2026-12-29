@@ -97,7 +97,8 @@ test("Batch C1: SocialConnections hides stale rows after confirmed revoke when r
       });
     },
   );
-  await page.route(`**${root}/social-connections`, (route) =>
+  const listRouteRe = new RegExp(`${root}/social-connections(?:\\?|$)`);
+  await page.route(listRouteRe, (route) =>
     route.request().method() === "GET"
       ? route.fulfill({
           status: 503,
@@ -129,13 +130,13 @@ test("Batch C1: SocialConnections hides stale rows after confirmed revoke when r
   expect(revokeCalls).toBe(1);
 
   // Read-only retry does not repeat revoke and restores list.
-  await page.unroute(`**${root}/social-connections`);
+  await page.unroute(listRouteRe);
   await social.getByRole("button", { name: "Retry loading channels" }).click();
   await expect(social.getByText(conn.accountLabel)).toBeVisible();
   expect(revokeCalls).toBe(1);
 
   // Workspace 404 on Refresh channels clears rows, hides actions, and focuses heading.
-  await page.route(`**${root}/social-connections`, (route) =>
+  await page.route(listRouteRe, (route) =>
     route.fulfill({
       status: 404,
       contentType: "application/json",

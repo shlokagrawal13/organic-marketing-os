@@ -1,4 +1,10 @@
 import {
+  loadSocialDirectoryPage,
+  parseSocialDirectoryQuery,
+  SOCIAL_DIRECTORY_DEFAULT_TAKE,
+  socialConnectionMetadataSelect,
+} from "./social-channel-directory";
+import {
   ConflictException,
   Controller,
   Delete,
@@ -69,19 +75,7 @@ export class YoutubeOAuthProvider {
   }
 }
 
-const metadata = {
-  id: true,
-  organizationId: true,
-  provider: true,
-  externalAccountId: true,
-  accountLabel: true,
-  scopes: true,
-  tokenExpiresAt: true,
-  refreshTokenExpiresAt: true,
-  refreshPendingAt: true,
-  revokedAt: true,
-  createdAt: true,
-} as const;
+const metadata = socialConnectionMetadataSelect;
 
 @Controller("workspaces/:organizationId/social-connections")
 @UseGuards(TenantGuard)
@@ -92,12 +86,19 @@ export class SocialConnectionsController {
     private provider: YoutubeOAuthProvider,
   ) {}
 
-  @Get() @Roles(...writerRoles) list(@Req() req: AuthedRequest) {
+  @Get() @Roles(...writerRoles) list(
+    @Req() req: AuthedRequest,
+    @Query() rawQuery: Record<string, unknown>,
+  ) {
+    const query = parseSocialDirectoryQuery(rawQuery);
+    if (query.mode === "paged") {
+      return loadSocialDirectoryPage(this.db, req.organizationId, query);
+    }
     return this.db.socialConnection.findMany({
       where: { organizationId: req.organizationId },
       select: metadata,
-      orderBy: { createdAt: "desc" },
-      take: 50,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: SOCIAL_DIRECTORY_DEFAULT_TAKE,
     });
   }
 

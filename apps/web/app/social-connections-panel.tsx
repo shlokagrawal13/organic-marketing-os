@@ -13,10 +13,16 @@ import {
   accessDenialMessage,
   isSocialConnectionMissing,
   isWorkspaceAccessDenial,
-  parseSocialConnections,
   sanitizeSocialMessage,
   SocialConnectionItem,
 } from "./publishing-settings-helpers";
+import {
+  buildSocialDirectoryPath,
+  isInvalidChannelCursorError,
+  mergeUniqueChannels,
+  parseSocialChannelDirectoryPage,
+  SOCIAL_DIRECTORY_PAGE_SIZE,
+} from "./social-channel-directory-helpers";
 import {
   classifyChannelHealth,
   extractWorkspaceIdFromBase,
@@ -49,6 +55,16 @@ export default function SocialConnectionsPanel({
   onWritePendingChange?: (pending: boolean) => void;
 }) {
   const [connections, setConnections] = useState<SocialConnectionItem[]>([]);
+  const [directoryTotals, setDirectoryTotals] = useState<{
+    totalCount: number;
+    nonRevokedCount: number;
+    locallyEligibleCount: number;
+    evaluatedAt: string;
+  } | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -62,12 +78,17 @@ export default function SocialConnectionsPanel({
   const expectedOrgId = extractWorkspaceIdFromBase(base);
   const scopeGenRef = useRef(0);
   const loadGenRef = useRef(0);
+  const loadAbortRef = useRef<AbortController | null>(null);
+  const loadMoreLockRef = useRef(false);
   const activeBaseRef = useRef(base);
   const activeRoleRef = useRef(role);
   const actionLockRef = useRef(false);
+  const connectionsRef = useRef<SocialConnectionItem[]>([]);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const filterSelectRef = useRef<HTMLSelectElement | null>(null);
+  const loadMoreBtnRef = useRef<HTMLButtonElement | null>(null);
   const filterSelectId = useId();
+  connectionsRef.current = connections;
   activeBaseRef.current = base;
   activeRoleRef.current = role;
   const writePendingCbRef = useRef(onWritePendingChange);
@@ -84,11 +105,19 @@ export default function SocialConnectionsPanel({
   useEffect(() => {
     scopeGenRef.current += 1;
     loadGenRef.current += 1;
+    loadAbortRef.current?.abort();
+    loadAbortRef.current = null;
+    loadMoreLockRef.current = false;
     actionLockRef.current = false;
     setDenied(false);
     setStaleAfterWrite(false);
     setHealthFilter("ALL");
     setConnections([]);
+    setDirectoryTotals(null);
+    setNextCursor(null);
+    setHasMore(false);
+    setLoadingMore(false);
+    setLoadMoreError("");
     setError("");
     setNotice("");
     setBusy(false);
@@ -97,6 +126,9 @@ export default function SocialConnectionsPanel({
     return () => {
       scopeGenRef.current += 1;
       loadGenRef.current += 1;
+      loadAbortRef.current?.abort();
+      loadAbortRef.current = null;
+      loadMoreLockRef.current = false;
       actionLockRef.current = false;
       tracker?.clear();
     };
@@ -125,8 +157,16 @@ export default function SocialConnectionsPanel({
     // Invalidate overlapping reads and writes, including pending OAuth redirects.
     scopeGenRef.current += 1;
     loadGenRef.current += 1;
+    loadAbortRef.current?.abort();
+    loadAbortRef.current = null;
+    loadMoreLockRef.current = false;
     actionLockRef.current = false;
     setConnections([]);
+    setDirectoryTotals(null);
+    setNextCursor(null);
+    setHasMore(false);
+    setLoadingMore(false);
+    setLoadMoreError("");
     setStaleAfterWrite(false);
     setHealthFilter("ALL");
     setNotice("");
@@ -145,18 +185,28 @@ export default function SocialConnectionsPanel({
     }): Promise<boolean> => {
       const scopeGen = scopeGenRef.current;
       const reqGen = ++loadGenRef.current;
+      loadAbortRef.current?.abort();
+      const controller = new AbortController();
+      loadAbortRef.current = controller;
+      loadMoreLockRef.current = false;
       const reqBase = base;
       const reqRole = role;
       const reqOrgId = expectedOrgId;
       const isManualRetry = Boolean(options?.fromRetry);
+      setNextCursor(null);
+      setHasMore(false);
+      setLoadingMore(false);
+      setLoadMoreError("");
       if (!canRead) {
         setConnections([]);
+        setDirectoryTotals(null);
         setStaleAfterWrite(false);
         setLoading(false);
         return false;
       }
       if (!reqOrgId) {
         setConnections([]);
+        setDirectoryTotals(null);
         setStaleAfterWrite(false);
         setLoading(false);
         setError("Workspace identity is invalid. Reload and try again.");
@@ -165,8 +215,16 @@ export default function SocialConnectionsPanel({
       setError("");
       setLoading(true);
       try {
-        const next = await api(reqBase + "/social-connections");
+        const next = await api(
+          buildSocialDirectoryPath(reqBase, {
+            take: SOCIAL_DIRECTORY_PAGE_SIZE,
+          }),
+          "GET",
+          undefined,
+          controller.signal,
+        );
         if (
+          controller.signal.aborted ||
           scopeGen !== scopeGenRef.current ||
           reqGen !== loadGenRef.current ||
           reqBase !== activeBaseRef.current ||
@@ -174,9 +232,19 @@ export default function SocialConnectionsPanel({
         ) {
           return false;
         }
-        const parsed = parseSocialConnections(next, reqOrgId);
+        const page = parseSocialChannelDirectoryPage(next, reqOrgId, {
+          expectedTake: SOCIAL_DIRECTORY_PAGE_SIZE,
+        });
         setNowMs(Date.now());
-        setConnections(parsed);
+        setConnections(page.items);
+        setDirectoryTotals({
+          totalCount: page.totalCount,
+          nonRevokedCount: page.nonRevokedCount,
+          locallyEligibleCount: page.locallyEligibleCount,
+          evaluatedAt: page.evaluatedAt,
+        });
+        setNextCursor(page.nextCursor);
+        setHasMore(page.hasMore);
         setStaleAfterWrite(false);
         setError("");
         if (isManualRetry) {
@@ -185,6 +253,8 @@ export default function SocialConnectionsPanel({
         return true;
       } catch (err) {
         if (
+          controller.signal.aborted ||
+          (err as { name?: unknown })?.name === "AbortError" ||
           scopeGen !== scopeGenRef.current ||
           reqGen !== loadGenRef.current ||
           reqBase !== activeBaseRef.current ||
@@ -194,6 +264,9 @@ export default function SocialConnectionsPanel({
         }
         if (handleDenial(err)) return false;
         setConnections([]);
+        setDirectoryTotals(null);
+        setNextCursor(null);
+        setHasMore(false);
         if (options?.hideOnError) {
           // After a confirmed or uncertain revocation, never leave stale
           // pre-revocation rows or actionable revoke buttons on screen if the
@@ -209,6 +282,9 @@ export default function SocialConnectionsPanel({
         );
         return false;
       } finally {
+        if (loadAbortRef.current === controller) {
+          loadAbortRef.current = null;
+        }
         if (
           scopeGen === scopeGenRef.current &&
           reqGen === loadGenRef.current &&
@@ -221,6 +297,138 @@ export default function SocialConnectionsPanel({
     },
     [base, role, canRead, expectedOrgId, handleDenial],
   );
+
+  const loadMore = useCallback(async () => {
+    if (
+      denied ||
+      !canRead ||
+      !expectedOrgId ||
+      !hasMore ||
+      !nextCursor ||
+      loading ||
+      busy ||
+      loadMoreLockRef.current
+    ) {
+      return;
+    }
+    loadMoreLockRef.current = true;
+    const scopeGen = scopeGenRef.current;
+    const reqGen = loadGenRef.current;
+    const reqBase = base;
+    const reqRole = role;
+    const reqOrgId = expectedOrgId;
+    const cursorToUse = nextCursor;
+    const controller = new AbortController();
+    loadAbortRef.current = controller;
+    setLoadingMore(true);
+    setLoadMoreError("");
+    try {
+      const next = await api(
+        buildSocialDirectoryPath(reqBase, {
+          take: SOCIAL_DIRECTORY_PAGE_SIZE,
+          cursor: cursorToUse,
+        }),
+        "GET",
+        undefined,
+        controller.signal,
+      );
+      if (
+        controller.signal.aborted ||
+        scopeGen !== scopeGenRef.current ||
+        reqGen !== loadGenRef.current ||
+        reqBase !== activeBaseRef.current ||
+        reqRole !== activeRoleRef.current
+      ) {
+        return;
+      }
+      const page = parseSocialChannelDirectoryPage(next, reqOrgId, {
+        expectedTake: SOCIAL_DIRECTORY_PAGE_SIZE,
+      });
+      setNowMs(Date.now());
+      let mergedRows: SocialConnectionItem[];
+      try {
+        mergedRows = mergeUniqueChannels(
+          connectionsRef.current,
+          page.items,
+          reqOrgId,
+          { requireNewRowWhenNonEmpty: true },
+        ).merged;
+      } catch {
+        setNextCursor(null);
+        setHasMore(false);
+        setLoadMoreError(
+          "Channel pagination returned invalid or repeated entries. Refresh channels to reload from page 1.",
+        );
+        return;
+      }
+      connectionsRef.current = mergedRows;
+      setConnections(mergedRows);
+      setDirectoryTotals({
+        totalCount: page.totalCount,
+        nonRevokedCount: page.nonRevokedCount,
+        locallyEligibleCount: page.locallyEligibleCount,
+        evaluatedAt: page.evaluatedAt,
+      });
+      setNextCursor(page.nextCursor);
+      setHasMore(page.hasMore);
+      if (!page.hasMore) {
+        requestAnimationFrame(() => headingRef.current?.focus());
+      } else {
+        requestAnimationFrame(() => loadMoreBtnRef.current?.focus());
+      }
+    } catch (err) {
+      if (
+        controller.signal.aborted ||
+        (err as { name?: unknown })?.name === "AbortError" ||
+        scopeGen !== scopeGenRef.current ||
+        reqGen !== loadGenRef.current ||
+        reqBase !== activeBaseRef.current ||
+        reqRole !== activeRoleRef.current
+      ) {
+        return;
+      }
+      if (handleDenial(err)) return;
+      if (isInvalidChannelCursorError(err)) {
+        setNextCursor(null);
+        setHasMore(false);
+        setLoadMoreError(
+          "The channel list changed while paging. Refresh channels to load the latest list.",
+        );
+      } else {
+        setLoadMoreError(
+          sanitizeSocialMessage(
+            (err as Error).message,
+            "Could not load additional channels. Loaded rows are preserved; retry or refresh.",
+            SOCIAL_SAFE_ERRORS,
+          ),
+        );
+      }
+    } finally {
+      if (loadAbortRef.current === controller) {
+        loadAbortRef.current = null;
+      }
+      if (
+        scopeGen === scopeGenRef.current &&
+        reqGen === loadGenRef.current &&
+        reqBase === activeBaseRef.current &&
+        reqRole === activeRoleRef.current
+      ) {
+        loadMoreLockRef.current = false;
+        setLoadingMore(false);
+      }
+    }
+  }, [
+    base,
+    busy,
+    canRead,
+    denied,
+    expectedOrgId,
+    handleDenial,
+    hasMore,
+    loading,
+    nextCursor,
+    role,
+  ]);
 
   useEffect(() => {
     void load();
@@ -397,6 +605,9 @@ export default function SocialConnectionsPanel({
 
   function resetFilter() {
     setHealthFilter("ALL");
+    if (hasMore || nextCursor) {
+      void load();
+    }
     requestAnimationFrame(() => filterSelectRef.current?.focus());
   }
 
@@ -489,7 +700,25 @@ export default function SocialConnectionsPanel({
             aria-label="Channel health summary"
           >
             <ul className={styles.summaryCounts}>
-              <li className="pill">Total: {summary.total}</li>
+              <li className="pill">
+                {hasMore
+                  ? `Loaded: ${summary.total}`
+                  : `Total: ${summary.total}`}
+              </li>
+              {directoryTotals && hasMore && (
+                <>
+                  <li className="pill">
+                    Directory total: {directoryTotals.totalCount}
+                  </li>
+                  <li className="pill">
+                    Linked (directory): {directoryTotals.nonRevokedCount}
+                  </li>
+                  <li className="pill">
+                    Locally eligible (directory):{" "}
+                    {directoryTotals.locallyEligibleCount}
+                  </li>
+                </>
+              )}
               <li className="pill">
                 Needs attention: {summary.needsAttention}
               </li>
@@ -532,6 +761,13 @@ export default function SocialConnectionsPanel({
               Read-only local metadata check. Never confirms live provider
               availability, active grant validity, or successful upload.
             </p>
+            {hasMore && directoryTotals && (
+              <p className={styles.partialNotice} role="status">
+                Showing {connections.length} of {directoryTotals.totalCount}{" "}
+                channels. Health breakdown and filter below cover loaded
+                channels only.
+              </p>
+            )}
             <div className={styles.filterRow}>
               <div className={styles.filterField}>
                 <label htmlFor={filterSelectId}>Health status filter</label>
@@ -540,9 +776,12 @@ export default function SocialConnectionsPanel({
                   ref={filterSelectRef}
                   value={healthFilter}
                   disabled={busy}
-                  onChange={(event) =>
-                    setHealthFilter(event.target.value as ChannelHealthFilter)
-                  }
+                  onChange={(event) => {
+                    setHealthFilter(event.target.value as ChannelHealthFilter);
+                    if (hasMore || nextCursor) {
+                      void load();
+                    }
+                  }}
                 >
                   <option value="ALL">All channels ({summary.total})</option>
                   <option value="NEEDS_ATTENTION">
@@ -636,6 +875,41 @@ export default function SocialConnectionsPanel({
                 </div>
               );
             })
+          )}
+          {loadMoreError && (
+            <div className={styles.alertBox}>
+              <p className={`alert error ${styles.alertText}`} role="alert">
+                {loadMoreError}
+              </p>
+              {hasMore && nextCursor && (
+                <div className={styles.retryRow}>
+                  <button
+                    className="button"
+                    type="button"
+                    disabled={busy || loadingMore}
+                    onClick={() => void loadMore()}
+                  >
+                    Retry loading more channels
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {hasMore && nextCursor && directoryTotals && (
+            <div className={styles.paginationRow}>
+              <button
+                ref={loadMoreBtnRef}
+                className="button"
+                type="button"
+                disabled={busy || loadingMore}
+                onClick={() => void loadMore()}
+              >
+                {loadingMore
+                  ? "Loading more channels…"
+                  : `Load more channels (${connections.length} of ${directoryTotals.totalCount})`}
+              </button>
+            </div>
           )}
         </>
       )}
