@@ -1,4 +1,5 @@
 "use client";
+import { parseMediaStatus } from "./generated-media-status";
 import { accessDenied, readProtectedSnapshot } from "./protected-snapshot";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Sparkles, RefreshCw, Download, CheckCircle2 } from "lucide-react";
@@ -33,6 +34,9 @@ import {
 import historyStyles from "./generated-media-history.module.css";
 import {
   extractReusablePromptJob,
+  validatePickerAssetPage,
+  validatePickerContentPage,
+  PickerClientError,
   reconcileSourceSelection,
   reconcileTargetAfterSelfAttach,
   reconcileTargetSelection,
@@ -45,6 +49,10 @@ import {
   ReferenceImagePicker,
   TargetContentScenePicker,
 } from "./generated-media-source-picker";
+const INVALID_REFERENCES =
+  "Generation references could not be verified. Refresh generations to try again.";
+const INVALID_SETTINGS =
+  "Generation settings could not be verified. Refresh generations to try again.";
 type RecordData = Record<string, any>;
 const stateLabels: Record<string, string> = {
   QUEUED: "Queued",
@@ -112,6 +120,7 @@ export default function GeneratedMediaPanel({
   const [hiddenCreatedNotice, setHiddenCreatedNotice] = useState(false);
   const mounted = useRef(true),
     scopeGenRef = useRef(0),
+    settingsRef = useRef<ReturnType<typeof parseMediaStatus>>(null),
     loadGenRef = useRef(0),
     historyGenRef = useRef(0),
     historyCtrlRef = useRef<AbortController | null>(null),
@@ -184,6 +193,7 @@ export default function GeneratedMediaPanel({
     setUncertainPending(false);
     setActiveJobAction(null);
     seenAssets.current.clear();
+    settingsRef.current = null;
     setStatus(null);
     setJobs([]);
     setNextCursor(null);
@@ -255,7 +265,46 @@ export default function GeneratedMediaPanel({
           return;
         if (denied.current) setError("");
         denied.current = false;
-        setStatus(configuration);
+        const organizationId = orgIdFromBase(reqBase);
+        let referencesValid = true;
+        try {
+          const contentPage = validatePickerContentPage(
+            drafts,
+            organizationId,
+            0,
+          );
+          const assetPage = validatePickerAssetPage(assets, organizationId, 0);
+          setContent(contentPage.items);
+          setContentTotal(contentPage.total);
+          setImages(assetPage.items);
+          setImagesTotal(assetPage.total);
+        } catch (error) {
+          if (!(error instanceof PickerClientError)) throw error;
+          referencesValid = false;
+          setContent([]);
+          setContentTotal(null);
+          setImages([]);
+          setImagesTotal(null);
+        }
+        const settings = referencesValid
+          ? parseMediaStatus(configuration)
+          : null;
+        // Keep the same reference across identical polls. A changed quote
+        // must invalidate any source/scene checks already in progress.
+        if (JSON.stringify(settingsRef.current) !== JSON.stringify(settings)) {
+          settingsRef.current = settings;
+          setStatus(settings);
+          setAcceptedCost(false);
+        }
+        if (!settings) {
+          setError(referencesValid ? INVALID_SETTINGS : INVALID_REFERENCES);
+        } else {
+          setError((previous) =>
+            previous === INVALID_SETTINGS || previous === INVALID_REFERENCES
+              ? ""
+              : previous,
+          );
+        }
         if (retry) {
           historyFailedRef.current = false;
           setHistoryError("");
@@ -273,12 +322,6 @@ export default function GeneratedMediaPanel({
           }
           setTotalHistoryCount(validated.totalCount);
         }
-        setContent(Array.isArray(drafts?.items) ? drafts.items : []);
-        setContentTotal(
-          typeof drafts?.total === "number" ? drafts.total : null,
-        );
-        setImages(Array.isArray(assets?.items) ? assets.items : []);
-        setImagesTotal(typeof assets?.total === "number" ? assets.total : null);
         const newAssets = validated.items.filter(
           (j: RecordData) => j.assetId && !seenAssets.current.has(j.assetId),
         );
@@ -515,6 +558,8 @@ export default function GeneratedMediaPanel({
     if (
       denied.current ||
       lock.current ||
+      !status?.workerOnline ||
+      !status.storageConfigured ||
       !model ||
       !pricing ||
       !rights ||
@@ -640,6 +685,22 @@ export default function GeneratedMediaPanel({
         if (mounted.current) setBusy(false);
         return;
       }
+    }
+    if (
+      !mounted.current ||
+      scopeGen !== scopeGenRef.current ||
+      reqBase !== activeBaseRef.current
+    )
+      return;
+    if (status !== settingsRef.current || denied.current) {
+      lock.current = false;
+      setBusy(false);
+      if (!denied.current && settingsRef.current) {
+        setError(
+          "Generation settings changed. Review the updated estimate before starting.",
+        );
+      }
+      return;
     }
     const request = {
       kind,

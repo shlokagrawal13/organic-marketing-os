@@ -191,7 +191,7 @@ test(
         Buffer.concat([sourceBytes, Buffer.from("second-reference")]),
       );
       const editInput = envelope("image", "Synthetic reference edit");
-      const sourceResponse = await call(path, "POST", {
+      const editPayload = {
         ...editInput,
         maxCredits: 3,
         request: {
@@ -206,7 +206,44 @@ test(
             },
           },
         },
+      };
+      const original = await db.asset.findUniqueOrThrow({
+        where: { id: sourceAssetId },
+        select: { bytes: true, mimeType: true, objectKey: true },
       });
+      const counts = async () => ({
+        jobs: await db.mediaGeneration.count({
+          where: { organizationId: org.id },
+        }),
+        reservations: await db.creditReservation.count({
+          where: { organizationId: org.id },
+        }),
+      });
+      const beforeInvalid = await counts();
+      for (const invalid of [
+        { bytes: 8 * 1024 * 1024 + 1 },
+        { bytes: 0 },
+        { mimeType: "image/gif" },
+        { objectKey: otherOrg.id + "/private/reference.png" },
+        { archivedAt: new Date() },
+      ]) {
+        await db.asset.update({ where: { id: sourceAssetId }, data: invalid });
+        try {
+          const rejected = await call(path, "POST", editPayload);
+          assert.equal(rejected.status, 400);
+          assert.doesNotMatch(
+            JSON.stringify(rejected.body),
+            /private\/reference/,
+          );
+          assert.deepEqual(await counts(), beforeInvalid);
+        } finally {
+          await db.asset.update({
+            where: { id: sourceAssetId },
+            data: { ...original, archivedAt: null },
+          });
+        }
+      }
+      const sourceResponse = await call(path, "POST", editPayload);
       assert.equal(
         sourceResponse.status,
         201,
@@ -220,6 +257,22 @@ test(
         )
       ).body;
       assert.ok(edited.assetId);
+      const afterValid = await counts();
+      await db.asset.update({
+        where: { id: sourceAssetId },
+        data: { archivedAt: new Date() },
+      });
+      try {
+        const replayed = await call(path, "POST", editPayload);
+        assert.equal(replayed.status, 201);
+        assert.equal(replayed.body.id, sourceResponse.body.id);
+        assert.deepEqual(await counts(), afterValid);
+      } finally {
+        await db.asset.update({
+          where: { id: sourceAssetId },
+          data: { archivedAt: null },
+        });
+      }
       assert.equal(edited.quotedCostUsd, 0.2);
       assert.equal(edited.quotedCredits, 3);
       assert.deepEqual(edited.request.options.image, {

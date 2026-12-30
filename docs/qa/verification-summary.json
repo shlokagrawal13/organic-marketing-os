@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "INTEGRATION107-108",
+    "taskId": "MEDIA-STATUS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration107-108-evidence.json",
-    "scope": "Alerts and Value use workspace channel health. Analytics and Attribution distinguish linked accounts from live external measurement. Incomplete aggregates cannot imply zero channels, and attribution exports require explicit availability flags before printing linked counts.",
-    "nextAction": "Check the integration107-108 receipt. Inspect AI Media against master requirements and current ownership. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/media-status-evidence.json",
+    "scope": "Media and render status check worker heartbeat freshness. The browser checks generation settings and initial picker pages. Invalid settings or references withdraw consent. A changed quote during target verification blocks submission and preserves the draft. The API locks active reference images during reservation and checks workspace storage paths, accepted formats and the 8 MiB limit before creating jobs. Workers recheck metadata and private file integrity.",
+    "nextAction": "Check the media-status receipt. Review AI Media target revision integrity and remaining requirements. Preserve #69, #91 and #92."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,69 +841,64 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "INTEGRATION107-108",
+    "taskId": "MEDIA-STATUS",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 50,
+    "unitPassed": 44,
     "httpPassed": 2,
-    "browserPassed": 27,
+    "browserPassed": 20,
     "flows": [
       {
-        "spec": "social-health-alerts-value",
+        "spec": "generated-media-status",
         "http": 1,
-        "browser": 2
+        "browser": 3
       },
       {
-        "spec": "social-reporting-coverage",
+        "spec": "generated-media",
         "http": 1,
         "browser": 1
       },
       {
-        "spec": "attribution",
+        "spec": "generated-media-history",
         "http": 0,
-        "browser": 4
+        "browser": 1
       },
       {
-        "spec": "analytics",
+        "spec": "generated-media-workflow-polish",
         "http": 0,
-        "browser": 9
+        "browser": 1
       },
       {
-        "spec": "alerts",
+        "spec": "generated-media-source-picker",
         "http": 0,
         "browser": 2
       },
       {
-        "spec": "command-center-safety",
+        "spec": "workspace-switch-media-social",
         "http": 0,
-        "browser": 2
-      },
-      {
-        "spec": "value",
-        "http": 0,
-        "browser": 7
+        "browser": 12
       }
     ],
     "httpSpecs": [
-      "social-health-alerts-value.test.ts",
-      "social-reporting-coverage.test.ts"
+      "generated-media-history.test.ts",
+      "generated-media.test.ts"
     ],
     "unit": [
-      "social-health-alerts-value.test.ts",
-      "social-reporting-coverage.test.ts",
-      "alerts.test.ts",
-      "command-center-safety.test.ts",
-      "value-ui.test.ts",
-      "analytics-ui.test.ts",
-      "analytics.test.ts",
-      "attribution.test.ts"
+      "openai-media.test.ts",
+      "media-worker-status.test.ts",
+      "generated-media-status.test.ts",
+      "generated-media.test.ts",
+      "generated-media-history.test.ts",
+      "generated-media-workflow-polish.test.ts",
+      "generated-media-source-picker.test.ts",
+      "platform-operations.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/integration107-108-evidence.json"
+    "evidence": "docs/qa/media-status-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7652,13 +7647,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/integration107-108-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/media-status-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "INTEGRATION107-108",
+    "taskId": "MEDIA-STATUS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration107-108-evidence.json",
-    "scope": "Alerts and Value use workspace channel health. Analytics and Attribution distinguish linked accounts from live external measurement. Incomplete aggregates cannot imply zero channels, and attribution exports require explicit availability flags before printing linked counts.",
-    "nextAction": "Check the integration107-108 receipt. Inspect AI Media against master requirements and current ownership. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/media-status-evidence.json",
+    "scope": "Media and render status check worker heartbeat freshness. The browser checks generation settings and initial picker pages. Invalid settings or references withdraw consent. A changed quote during target verification blocks submission and preserves the draft. The API locks active reference images during reservation and checks workspace storage paths, accepted formats and the 8 MiB limit before creating jobs. Workers recheck metadata and private file integrity.",
+    "nextAction": "Check the media-status receipt. Review AI Media target revision integrity and remaining requirements. Preserve #69, #91 and #92."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13357,13 +13352,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "INTEGRATION107-108",
+  "taskId": "MEDIA-STATUS",
   "currentWork": {
-    "taskId": "INTEGRATION107-108",
+    "taskId": "MEDIA-STATUS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration107-108-evidence.json",
-    "scope": "Alerts and Value use workspace channel health. Analytics and Attribution distinguish linked accounts from live external measurement. Incomplete aggregates cannot imply zero channels, and attribution exports require explicit availability flags before printing linked counts.",
-    "nextAction": "Check the integration107-108 receipt. Inspect AI Media against master requirements and current ownership. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/media-status-evidence.json",
+    "scope": "Media and render status check worker heartbeat freshness. The browser checks generation settings and initial picker pages. Invalid settings or references withdraw consent. A changed quote during target verification blocks submission and preserves the draft. The API locks active reference images during reservation and checks workspace storage paths, accepted formats and the 8 MiB limit before creating jobs. Workers recheck metadata and private file integrity.",
+    "nextAction": "Check the media-status receipt. Review AI Media target revision integrity and remaining requirements. Preserve #69, #91 and #92."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -15316,76 +15311,71 @@
     }
   },
   "currentLocal": {
-    "taskId": "INTEGRATION107-108",
+    "taskId": "MEDIA-STATUS",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 50,
+    "unitPassed": 44,
     "httpPassed": 2,
-    "browserPassed": 27,
+    "browserPassed": 20,
     "flows": [
       {
-        "spec": "social-health-alerts-value",
+        "spec": "generated-media-status",
         "http": 1,
-        "browser": 2
+        "browser": 3
       },
       {
-        "spec": "social-reporting-coverage",
+        "spec": "generated-media",
         "http": 1,
         "browser": 1
       },
       {
-        "spec": "attribution",
+        "spec": "generated-media-history",
         "http": 0,
-        "browser": 4
+        "browser": 1
       },
       {
-        "spec": "analytics",
+        "spec": "generated-media-workflow-polish",
         "http": 0,
-        "browser": 9
+        "browser": 1
       },
       {
-        "spec": "alerts",
+        "spec": "generated-media-source-picker",
         "http": 0,
         "browser": 2
       },
       {
-        "spec": "command-center-safety",
+        "spec": "workspace-switch-media-social",
         "http": 0,
-        "browser": 2
-      },
-      {
-        "spec": "value",
-        "http": 0,
-        "browser": 7
+        "browser": 12
       }
     ],
     "httpSpecs": [
-      "social-health-alerts-value.test.ts",
-      "social-reporting-coverage.test.ts"
+      "generated-media-history.test.ts",
+      "generated-media.test.ts"
     ],
     "unit": [
-      "social-health-alerts-value.test.ts",
-      "social-reporting-coverage.test.ts",
-      "alerts.test.ts",
-      "command-center-safety.test.ts",
-      "value-ui.test.ts",
-      "analytics-ui.test.ts",
-      "analytics.test.ts",
-      "attribution.test.ts"
+      "openai-media.test.ts",
+      "media-worker-status.test.ts",
+      "generated-media-status.test.ts",
+      "generated-media.test.ts",
+      "generated-media-history.test.ts",
+      "generated-media-workflow-polish.test.ts",
+      "generated-media-source-picker.test.ts",
+      "platform-operations.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/integration107-108-evidence.json"
+    "evidence": "docs/qa/media-status-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "INTEGRATION107-108",
+    "taskId": "MEDIA-STATUS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration107-108-evidence.json",
-    "scope": "Alerts and Value use workspace channel health. Analytics and Attribution distinguish linked accounts from live external measurement. Incomplete aggregates cannot imply zero channels, and attribution exports require explicit availability flags before printing linked counts.",
-    "nextAction": "Check the integration107-108 receipt. Inspect AI Media against master requirements and current ownership. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/media-status-evidence.json",
+    "scope": "Media and render status check worker heartbeat freshness. The browser checks generation settings and initial picker pages. Invalid settings or references withdraw consent. A changed quote during target verification blocks submission and preserves the draft. The API locks active reference images during reservation and checks workspace storage paths, accepted formats and the 8 MiB limit before creating jobs. Workers recheck metadata and private file integrity.",
+    "nextAction": "Check the media-status receipt. Review AI Media target revision integrity and remaining requirements. Preserve #69, #91 and #92."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

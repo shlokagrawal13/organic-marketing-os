@@ -1,3 +1,4 @@
+import { isWorkerHeartbeatFresh } from "../../../packages/core/platform-operations";
 import {
   Controller,
   Get,
@@ -186,9 +187,9 @@ export class AssetsController {
       configured: this.store.configured,
       available,
       maxUploadBytes: MAX_UPLOAD_BYTES,
-      renderWorkerOnline: Boolean(
+      renderWorkerOnline: isWorkerHeartbeatFresh(
         await this.cache.client.get("render:heartbeat"),
-      ),
+      ).alive,
     };
   }
   @Get() async list(@Req() req: AuthedRequest, @Query() query: unknown) {

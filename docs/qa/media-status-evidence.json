@@ -1,0 +1,126 @@
+{
+  "regression": "Both status endpoints accepted invalid heartbeat text. The original browser accepted malformed availability and initial pages with a foreign target. New tests cover fresh and expired heartbeats, malformed quotes, settings recovery and a changed price during delayed target verification with zero writes. An oversized reference returned 201 before the fix. Invalid metadata now returns 400 without jobs or reservations. Replays return the original job even after a reference is archived.",
+  "schemaVersion": 1,
+  "taskId": "MEDIA-STATUS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "f1faf44f5a33f6252d6dd76d6d1b882d570d2945",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/assets.ts",
+    "apps/api/src/generated-media.ts",
+    "apps/web/app/generated-media-panel.tsx",
+    "apps/web/app/generated-media-status.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/media-status-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/generation-source.ts",
+    "packages/core/media-generation-runtime.ts",
+    "tests/generated-media-status.test.ts",
+    "tests/integration/generated-media.test.ts",
+    "tests/media-worker-status.test.ts",
+    "tests/ui/generated-media-status.spec.ts"
+  ],
+  "evidence": "docs/qa/media-status-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-status-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-status-final-ci-receipt.json",
+  "title": "Verify media availability, references and estimates before generation",
+  "scope": "Media and render status check worker heartbeat freshness. The browser checks generation settings and initial picker pages. Invalid settings or references withdraw consent. A changed quote during target verification blocks submission and preserves the draft. The API locks active reference images during reservation and checks workspace storage paths, accepted formats and the 8 MiB limit before creating jobs. Workers recheck metadata and private file integrity.",
+  "recordedLocalDate": "2026-12-30",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 44,
+    "httpPassed": 2,
+    "browserPassed": 20,
+    "flows": [
+      {
+        "spec": "generated-media-status",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "generated-media",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-history",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-workflow-polish",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-source-picker",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "workspace-switch-media-social",
+        "http": 0,
+        "browser": 12
+      }
+    ],
+    "httpSpecs": [
+      "generated-media-history.test.ts",
+      "generated-media.test.ts"
+    ],
+    "unit": [
+      "openai-media.test.ts",
+      "media-worker-status.test.ts",
+      "generated-media-status.test.ts",
+      "generated-media.test.ts",
+      "generated-media-history.test.ts",
+      "generated-media-workflow-polish.test.ts",
+      "generated-media-source-picker.test.ts",
+      "platform-operations.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the media-status receipt. Review AI Media target revision integrity and remaining requirements. Preserve #69, #91 and #92.",
+  "prior": [
+    {
+      "taskId": "INTEGRATION107-108",
+      "commit": "f1faf44f5a33f6252d6dd76d6d1b882d570d2945",
+      "tree": "13de8652d929bcbb4e8e28bd6ac1857db5c1d5cd",
+      "runId": 52651462608,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52651462608",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 984,
+        "http": 164,
+        "browser": 368,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration107-108-final-ci-receipt.json",
+      "sourcePackageSha256": "04863d1ce287874d1d72cf002ae61f1fe964bf204b4d076d19647da4d729f455"
+    }
+  ]
+}

@@ -3,6 +3,10 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import {
+  MAX_SOURCE_IMAGE_BYTES,
+  validSourceImageMetadata,
+} from "./generation-source";
 import { generationRequestSchema } from "./generated-media";
 import {
   mediaConfigurationSchema,
@@ -23,7 +27,7 @@ import { reviewCredits, settleCredits } from "./credits";
 const activeStates = ["SUBMITTING", "PENDING", "OUTPUT_READY"] as const;
 const LEASE_MS = 60000;
 class InvalidOutput extends Error {}
-const MAX_SOURCE_IMAGE_BYTES = 8 * 1024 * 1024;
+
 export async function loadGenerationSourceImages(
   db: PrismaClient,
   store: ObjectStore,
@@ -47,10 +51,7 @@ export async function loadGenerationSourceImages(
   return Promise.all(
     request.sourceAssetIds.map(async (id) => {
       const asset = byId.get(id)!;
-      if (
-        !asset.objectKey.startsWith(`${job.organizationId}/`) ||
-        asset.bytes > MAX_SOURCE_IMAGE_BYTES
-      )
+      if (!validSourceImageMetadata(job.organizationId, asset))
         throw new Error("A source image is unavailable or too large.");
       const bytes = await store.read(asset.objectKey, MAX_SOURCE_IMAGE_BYTES);
       const detected = sniffMedia(bytes);

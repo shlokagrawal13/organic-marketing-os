@@ -1,3 +1,4 @@
+import { isWorkerHeartbeatFresh } from "../../../packages/core/platform-operations";
 import {
   Body,
   Controller,
@@ -16,7 +17,8 @@ import {
 } from "@nestjs/common";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
-import { MediaGeneration } from "@prisma/client";
+import { validSourceImageMetadata } from "../../../packages/core/generation-source";
+import { MediaGeneration, Prisma } from "@prisma/client";
 import {
   Db,
   Cache,
@@ -112,18 +114,39 @@ export class GeneratedMediaController {
       .catch("free")
       .parse(subscription.planId);
   }
-  private async assertSourceAssets(org: string, ids: string[]) {
+  private async assertSourceAssets(
+    tx: Prisma.TransactionClient,
+    org: string,
+    ids: string[],
+  ) {
     if (!ids.length) return;
     const unique = [...new Set(ids)];
     if (unique.length !== ids.length)
       throw new BadRequestException("Source assets must be unique.");
-    const rows = await this.db.asset.findMany({
-      where: { organizationId: org, id: { in: unique }, archivedAt: null },
-      select: { id: true, kind: true },
-    });
+    // Keep selected rows active until the job and its reservation commit.
+    // Lock in ID order without changing the requested image order.
+    const rows = await tx.$queryRaw<
+      Array<{
+        kind: string;
+        objectKey: string;
+        bytes: number;
+        mimeType: string;
+      }>
+    >`
+      SELECT kind::text AS kind, "objectKey", bytes, "mimeType"
+      FROM "Asset"
+      WHERE "organizationId" = ${org} AND "archivedAt" IS NULL
+        AND id IN (${Prisma.join(unique)})
+      ORDER BY id FOR SHARE
+    `;
     if (rows.length !== unique.length)
       throw new BadRequestException("Source asset not found.");
-    if (rows.some((asset) => asset.kind !== "IMAGE"))
+    if (
+      rows.some(
+        (asset) =>
+          asset.kind !== "IMAGE" || !validSourceImageMetadata(org, asset),
+      )
+    )
       throw new BadRequestException(
         "Only active image assets can be used as generation references.",
       );
@@ -168,9 +191,9 @@ export class GeneratedMediaController {
     return {
       models,
       currentPlan: plan,
-      workerOnline: Boolean(
+      workerOnline: isWorkerHeartbeatFresh(
         await this.cache.client.get("media-generation:heartbeat"),
-      ),
+      ).alive,
       storageConfigured: this.store.configured,
       billingMode: creditPolicy().mode,
       costNotice:
@@ -237,7 +260,6 @@ export class GeneratedMediaController {
         "This media provider is not configured.",
       );
     const plan = await this.mediaPlan(org);
-    await this.assertSourceAssets(org, data.request.sourceAssetIds);
     try {
       validateMediaPreset(data.request, config, plan);
     } catch (e) {
@@ -260,6 +282,7 @@ export class GeneratedMediaController {
       await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${org} FOR UPDATE`;
       const duplicate = await tx.mediaGeneration.findUnique({ where });
       if (duplicate) return replay(duplicate);
+      await this.assertSourceAssets(tx, org, data.request.sourceAssetIds);
       const active = await tx.mediaGeneration.count({
         where: { organizationId: org, state: { in: [...activeStates] } },
       });
