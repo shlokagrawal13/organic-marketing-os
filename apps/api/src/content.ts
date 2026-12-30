@@ -33,6 +33,8 @@ import { assertSceneAssets } from "./assets";
 import {
   claimReviewInput,
   claimReviewView,
+  claimPolicyForContent,
+  claimOverflowMessage,
   currentClaimPolicy,
   requireCurrentClaimReview,
   validateClaimReviewSubmission,
@@ -160,6 +162,7 @@ export class ContentController {
         policyVersion: claimPolicy.policyVersion,
         claimSetFingerprint: claimPolicy.claimSetFingerprint,
         claims: claimPolicy.claims,
+        overflowMessage: claimPolicy.overflow ? claimOverflowMessage : null,
         disclaimer: claimPolicy.disclaimer,
         complete: claimPolicy.complete,
       },
@@ -355,6 +358,8 @@ export class ContentController {
       throw new ConflictException(
         "Content changed. Reload before requesting review.",
       );
+    if (claimPolicyForContent(row).overflow)
+      throw new BadRequestException(claimOverflowMessage);
     const quality = checkContent(draftSchema.strip().parse(row));
     if (!quality.passed)
       throw new BadRequestException(

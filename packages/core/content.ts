@@ -14,10 +14,17 @@ export function checkContent(content: z.infer<typeof draftSchema>) {
     severity: content.title.trim() ? "pass" : "block",
   });
   const text = [
+    content.title,
     content.hook,
     content.body,
     content.cta,
-    ...content.scenes.map((s) => s.voiceover),
+    ...content.scenes.flatMap((s) => [
+      s.voiceover,
+      s.onScreenText,
+      s.caption,
+      s.cta,
+      ...(s.captionCues ?? []).map((cue) => cue.text),
+    ]),
   ].join(" ");
   const exists =
     content.body.trim().length > 0 ||

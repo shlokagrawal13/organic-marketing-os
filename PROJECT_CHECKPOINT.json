@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "calendar-approval-page-20261230",
-  "savedAtUtc": "2026-12-30T02:57:26.666Z",
+  "checkpointRevision": "timed-claims-20261230",
+  "savedAtUtc": "2026-12-30T13:36:47.461Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "CALENDAR-APPROVAL-PAGE",
+  "activeTaskId": "TIMED-CLAIMS",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "CALENDAR-APPROVAL-PAGE",
-  "nextAction": "Check the calendar-approval-page receipt. Review claim evidence and unsupported guarantees in timed captions. Preserve #69, #91 and #92.",
+  "nextTaskId": "TIMED-CLAIMS",
+  "nextAction": "Check the timed-claims receipt. Review remaining semantic policy checks and media generation limits against the master requirements. Preserve #69, #91 and #92.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,21 +91,27 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/content-calendar.ts",
+    "apps/api/src/claim-reviews.ts",
+    "apps/api/src/content.ts",
+    "apps/api/src/publication-attempts.ts",
+    "apps/web/app/content-workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
-    "docs/CONTENT_CALENDAR.md",
     "docs/HANDOFF.md",
+    "docs/POLICY_ENGINE.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/calendar-approval-page-evidence.json",
+    "docs/qa/timed-claims-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/content-calendar-scale.test.ts",
-    "tests/content-calendar.test.ts"
+    "packages/core/claim-policy.ts",
+    "packages/core/content.ts",
+    "tests/integration/claim-policy.test.ts",
+    "tests/timed-claim-policy.test.ts",
+    "tests/ui/claim-policy.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6830,8 +6836,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "65c618739ae6eb0299e94770e93d97c74af2d81e",
-    "status": "MEDIA_TARGET_VERIFIED_CALENDAR_APPROVAL_PAGE_AWAITING_EXACT_CI",
+    "commit": "5a4d45e31b0f81bf9ee359664bab31a71ac1a451",
+    "status": "CALENDAR_APPROVAL_PAGE_VERIFIED_TIMED_CLAIMS_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6846,9 +6852,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for CALENDAR-APPROVAL-PAGE. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for TIMED-CLAIMS. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "65c618739ae6eb0299e94770e93d97c74af2d81e",
+    "lastLocalCheckpointCommit": "5a4d45e31b0f81bf9ee359664bab31a71ac1a451",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7155,7 +7161,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for CALENDAR-APPROVAL-PAGE. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for TIMED-CLAIMS. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7873,14 +7879,14 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "65c618739ae6eb0299e94770e93d97c74af2d81e",
+    "latestApplicationSourceCommit": "5a4d45e31b0f81bf9ee359664bab31a71ac1a451",
     "localBranch": "main",
     "publication": {
-      "taskId": "MEDIA-TARGET",
-      "commit": "65c618739ae6eb0299e94770e93d97c74af2d81e",
-      "tree": "8935e0c91a57869972d9aacdf272d70bd462a07c",
-      "runId": 52663040973,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52663040973",
+      "taskId": "CALENDAR-APPROVAL-PAGE",
+      "commit": "5a4d45e31b0f81bf9ee359664bab31a71ac1a451",
+      "tree": "622afc889025d8376fe5596092ce4814cce163af",
+      "runId": 52667018463,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52667018463",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7894,15 +7900,15 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-target-final-ci-receipt.json",
-      "sourcePackageSha256": "464c5150f238ac6acdad48d5859018d47b18b7a2e18865ba79c5fbd713aaf8b7"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-approval-page-final-ci-receipt.json",
+      "sourcePackageSha256": "3517a779f72d26b169e05513c85a0ae7dc29b8af421dacdf47e9d3d67df56466"
     },
     "latestPublication": {
-      "taskId": "MEDIA-TARGET",
-      "commit": "65c618739ae6eb0299e94770e93d97c74af2d81e",
-      "tree": "8935e0c91a57869972d9aacdf272d70bd462a07c",
-      "runId": 52663040973,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52663040973",
+      "taskId": "CALENDAR-APPROVAL-PAGE",
+      "commit": "5a4d45e31b0f81bf9ee359664bab31a71ac1a451",
+      "tree": "622afc889025d8376fe5596092ce4814cce163af",
+      "runId": 52667018463,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52667018463",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7916,13 +7922,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-target-final-ci-receipt.json",
-      "sourcePackageSha256": "464c5150f238ac6acdad48d5859018d47b18b7a2e18865ba79c5fbd713aaf8b7"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-approval-page-final-ci-receipt.json",
+      "sourcePackageSha256": "3517a779f72d26b169e05513c85a0ae7dc29b8af421dacdf47e9d3d67df56466"
     },
     "currentUploadGate": {
-      "taskId": "CALENDAR-APPROVAL-PAGE",
+      "taskId": "TIMED-CLAIMS",
       "status": "awaiting_exact_ci",
-      "baseCommit": "65c618739ae6eb0299e94770e93d97c74af2d81e",
+      "baseCommit": "5a4d45e31b0f81bf9ee359664bab31a71ac1a451",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7931,30 +7937,36 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/content-calendar.ts",
+        "apps/api/src/claim-reviews.ts",
+        "apps/api/src/content.ts",
+        "apps/api/src/publication-attempts.ts",
+        "apps/web/app/content-workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
-        "docs/CONTENT_CALENDAR.md",
         "docs/HANDOFF.md",
+        "docs/POLICY_ENGINE.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/calendar-approval-page-evidence.json",
+        "docs/qa/timed-claims-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/content-calendar-scale.test.ts",
-        "tests/content-calendar.test.ts"
+        "packages/core/claim-policy.ts",
+        "packages/core/content.ts",
+        "tests/integration/claim-policy.test.ts",
+        "tests/timed-claim-policy.test.ts",
+        "tests/ui/claim-policy.spec.ts"
       ],
-      "evidence": "docs/qa/calendar-approval-page-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-approval-page-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-approval-page-final-ci-receipt.json"
+      "evidence": "docs/qa/timed-claims-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-timed-claims-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/timed-claims-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "CALENDAR-APPROVAL-PAGE",
+      "taskId": "TIMED-CLAIMS",
       "status": "awaiting_exact_ci",
-      "baseCommit": "65c618739ae6eb0299e94770e93d97c74af2d81e",
+      "baseCommit": "5a4d45e31b0f81bf9ee359664bab31a71ac1a451",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7963,35 +7975,48 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/content-calendar.ts",
+        "apps/api/src/claim-reviews.ts",
+        "apps/api/src/content.ts",
+        "apps/api/src/publication-attempts.ts",
+        "apps/web/app/content-workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
-        "docs/CONTENT_CALENDAR.md",
         "docs/HANDOFF.md",
+        "docs/POLICY_ENGINE.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/calendar-approval-page-evidence.json",
+        "docs/qa/timed-claims-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/content-calendar-scale.test.ts",
-        "tests/content-calendar.test.ts"
+        "packages/core/claim-policy.ts",
+        "packages/core/content.ts",
+        "tests/integration/claim-policy.test.ts",
+        "tests/timed-claim-policy.test.ts",
+        "tests/ui/claim-policy.spec.ts"
       ],
-      "evidence": "docs/qa/calendar-approval-page-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-approval-page-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-approval-page-final-ci-receipt.json"
+      "evidence": "docs/qa/timed-claims-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-timed-claims-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/timed-claims-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "CALENDAR-APPROVAL-PAGE",
+      "id": "TIMED-CLAIMS",
       "state": "awaiting_exact_ci",
+      "title": "Review claims in timed captions and block incomplete evidence",
+      "nextAction": "Check the timed-claims receipt. Review remaining semantic policy checks and media generation limits against the master requirements. Preserve #69, #91 and #92.",
+      "currentEvidence": "docs/qa/timed-claims-evidence.json"
+    },
+    {
+      "id": "CALENDAR-APPROVAL-PAGE",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Fetch approved renders only for returned Calendar rows",
-      "nextAction": "Check the calendar-approval-page receipt. Review claim evidence and unsupported guarantees in timed captions. Preserve #69, #91 and #92.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/calendar-approval-page-evidence.json"
     },
     {
@@ -9928,6 +9953,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-30 TIMED-CLAIMS. Timed captions require evidence for each detected claim. The fifty-first signal blocks review and invalidates partial evidence. Visible guarantees block structural checks, including during publication of older approvals.",
     "2026-12-30 CALENDAR-APPROVAL-PAGE. Calendar reads approved renders for the returned page in one workspace and revision scoped query inside the original snapshot. Empty pages skip this read. Filtered scans still evaluate all candidates for readiness, totals and ordering.",
     "2026-12-30 MEDIA-TARGET. AI Media rejects duplicate scene identifiers before reserving credits or attaching an asset. The picker filters ambiguous drafts and checks fresh scene identifiers before generation and after attachment. A failed check preserves the prompt and saved content.",
     "2026-12-30 MEDIA-STATUS. Media and render status check worker heartbeat freshness. The browser checks generation settings and initial picker pages. Invalid settings or references withdraw consent. A changed quote during target verification blocks submission and preserves the draft. The API locks active reference images during reservation and checks workspace storage paths, accepted formats and the 8 MiB limit before creating jobs. Workers recheck metadata and private file integrity.",
@@ -10320,10 +10346,45 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/calendar-approval-page-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/timed-claims-evidence.json",
   "latestStatus": {
-    "taskId": "CALENDAR-APPROVAL-PAGE",
+    "taskId": "TIMED-CLAIMS",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/claim-reviews.ts",
+      "apps/api/src/content.ts",
+      "apps/api/src/publication-attempts.ts",
+      "apps/web/app/content-workspace.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/POLICY_ENGINE.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/timed-claims-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/claim-policy.ts",
+      "packages/core/content.ts",
+      "tests/integration/claim-policy.test.ts",
+      "tests/timed-claim-policy.test.ts",
+      "tests/ui/claim-policy.spec.ts"
+    ],
+    "nextAction": "Check the timed-claims receipt. Review remaining semantic policy checks and media generation limits against the master requirements. Preserve #69, #91 and #92."
+  },
+  "previousLatestStatus": {
+    "taskId": "CALENDAR-APPROVAL-PAGE",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10348,43 +10409,11 @@
       "tests/content-calendar-scale.test.ts",
       "tests/content-calendar.test.ts"
     ],
-    "nextAction": "Check the calendar-approval-page receipt. Review claim evidence and unsupported guarantees in timed captions. Preserve #69, #91 and #92."
-  },
-  "previousLatestStatus": {
-    "taskId": "MEDIA-TARGET",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/generated-media.ts",
-      "apps/web/app/generated-media-picker-helpers.ts",
-      "apps/web/app/workspace-switch-guards.ts",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/media-target-evidence.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/generation-target.ts",
-      "tests/generated-media-source-picker.test.ts",
-      "tests/integration/generated-media.test.ts",
-      "tests/ui/generated-media-status.spec.ts"
-    ],
-    "nextAction": "Closed by #854",
-    "commit": "65c618739ae6eb0299e94770e93d97c74af2d81e",
-    "tree": "8935e0c91a57869972d9aacdf272d70bd462a07c",
-    "runId": 52663040973,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52663040973",
+    "nextAction": "Closed by #855",
+    "commit": "5a4d45e31b0f81bf9ee359664bab31a71ac1a451",
+    "tree": "622afc889025d8376fe5596092ce4814cce163af",
+    "runId": 52667018463,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52667018463",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
@@ -10397,12 +10426,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-target-final-ci-receipt.json",
-    "sourcePackageSha256": "464c5150f238ac6acdad48d5859018d47b18b7a2e18865ba79c5fbd713aaf8b7"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-approval-page-final-ci-receipt.json",
+    "sourcePackageSha256": "3517a779f72d26b169e05513c85a0ae7dc29b8af421dacdf47e9d3d67df56466"
   },
   "activeTask": {
-    "id": "CALENDAR-APPROVAL-PAGE",
-    "title": "Fetch approved renders only for returned Calendar rows",
+    "id": "TIMED-CLAIMS",
+    "title": "Review claims in timed captions and block incomplete evidence",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10416,9 +10445,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "CALENDAR-APPROVAL-PAGE",
+    "taskId": "TIMED-CLAIMS",
     "status": "awaiting_exact_ci",
-    "baseCommit": "65c618739ae6eb0299e94770e93d97c74af2d81e",
+    "baseCommit": "5a4d45e31b0f81bf9ee359664bab31a71ac1a451",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10427,25 +10456,31 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/content-calendar.ts",
+      "apps/api/src/claim-reviews.ts",
+      "apps/api/src/content.ts",
+      "apps/api/src/publication-attempts.ts",
+      "apps/web/app/content-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
-      "docs/CONTENT_CALENDAR.md",
       "docs/HANDOFF.md",
+      "docs/POLICY_ENGINE.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/calendar-approval-page-evidence.json",
+      "docs/qa/timed-claims-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/content-calendar-scale.test.ts",
-      "tests/content-calendar.test.ts"
+      "packages/core/claim-policy.ts",
+      "packages/core/content.ts",
+      "tests/integration/claim-policy.test.ts",
+      "tests/timed-claim-policy.test.ts",
+      "tests/ui/claim-policy.spec.ts"
     ],
-    "evidence": "docs/qa/calendar-approval-page-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-approval-page-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-approval-page-final-ci-receipt.json"
+    "evidence": "docs/qa/timed-claims-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-timed-claims-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/timed-claims-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -11076,11 +11111,11 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "regression": "A 101-row filtered scan previously queried 100 and 1 render candidates for a two-row result. The regression now requires one query for the returned pair, exact workspace and revision boundaries, and no render query on empty results.",
+    "regression": "Before the fixes timed cues produced no signals, visible guarantees passed structural checks and evidence for 50 claims remained valid with a fifty-first match. Tests cover individual cue identities, overflow, review and approval, and rejection of legacy content before reserving a publication attempt.",
     "schemaVersion": 1,
-    "taskId": "CALENDAR-APPROVAL-PAGE",
+    "taskId": "TIMED-CLAIMS",
     "status": "awaiting_exact_ci",
-    "baseCommit": "65c618739ae6eb0299e94770e93d97c74af2d81e",
+    "baseCommit": "5a4d45e31b0f81bf9ee359664bab31a71ac1a451",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -11089,202 +11124,88 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/content-calendar.ts",
+      "apps/api/src/claim-reviews.ts",
+      "apps/api/src/content.ts",
+      "apps/api/src/publication-attempts.ts",
+      "apps/web/app/content-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
-      "docs/CONTENT_CALENDAR.md",
       "docs/HANDOFF.md",
+      "docs/POLICY_ENGINE.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/calendar-approval-page-evidence.json",
+      "docs/qa/timed-claims-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/content-calendar-scale.test.ts",
-      "tests/content-calendar.test.ts"
+      "packages/core/claim-policy.ts",
+      "packages/core/content.ts",
+      "tests/integration/claim-policy.test.ts",
+      "tests/timed-claim-policy.test.ts",
+      "tests/ui/claim-policy.spec.ts"
     ],
-    "evidence": "docs/qa/calendar-approval-page-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-approval-page-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-approval-page-final-ci-receipt.json",
-    "title": "Fetch approved renders only for returned Calendar rows",
-    "scope": "Calendar reads approved renders for the returned page in one workspace and revision scoped query inside the original snapshot. Empty pages skip this read. Filtered scans still evaluate all candidates for readiness, totals and ordering.",
+    "evidence": "docs/qa/timed-claims-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-timed-claims-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/timed-claims-final-ci-receipt.json",
+    "title": "Review claims in timed captions and block incomplete evidence",
+    "scope": "Timed captions require evidence for each detected claim. The fifty-first signal blocks review and invalidates partial evidence. Visible guarantees block structural checks, including during publication of older approvals.",
     "recordedLocalDate": "2026-12-30",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 36,
-      "httpPassed": 2,
-      "browserPassed": 22,
+      "unitPassed": 27,
+      "httpPassed": 6,
+      "browserPassed": 25,
       "flows": [
         {
-          "spec": "content-calendar",
-          "http": 2,
-          "browser": 19
+          "spec": "claim-policy",
+          "http": 3,
+          "browser": 3
         },
         {
-          "spec": "calendar-schedule-overlap",
-          "http": 0,
+          "spec": "caption-editor-tools",
+          "http": 1,
           "browser": 2
         },
         {
-          "spec": "calendar-timezone-comparison",
-          "http": 0,
+          "spec": "media",
+          "http": 1,
           "browser": 1
+        },
+        {
+          "spec": "content-calendar",
+          "http": 1,
+          "browser": 19
         }
       ],
       "httpSpecs": [
-        "content-calendar.test.ts"
+        "claim-policy.test.ts",
+        "social-attempts.test.ts",
+        "social-dispatch.test.ts",
+        "publications.test.ts"
       ],
       "unit": [
+        "claim-policy.test.ts",
+        "timed-claim-policy.test.ts",
         "content-calendar.test.ts",
-        "calendar-schedule-overlap.test.ts",
-        "calendar-timezone-comparison.test.ts",
-        "content-calendar-scale.test.ts",
-        "content-calendar-ui.test.ts"
+        "media.test.ts"
       ],
       "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
-      "fullAuditVulnerabilities": 0,
-      "benchmark": {
-        "environment": "Isolated PostgreSQL, five samples after one warmup. Local timings only. No concurrent writes or EXPLAIN.",
-        "profiles": [
-          {
-            "profile": "1k",
-            "cases": [
-              {
-                "name": "unfiltered_page1_take25",
-                "matched": 1000,
-                "queriesBefore": 8,
-                "queriesAfter": 8,
-                "medianBeforeMs": 18.594,
-                "medianAfterMs": 18.172
-              },
-              {
-                "name": "unfiltered_campaign_platform_page1",
-                "matched": 0,
-                "queriesBefore": 4,
-                "queriesAfter": 4,
-                "medianBeforeMs": 9.411,
-                "medianAfterMs": 9.419
-              },
-              {
-                "name": "filtered_readiness_blocked_take25",
-                "matched": 904,
-                "queriesBefore": 43,
-                "queriesAfter": 34,
-                "medianBeforeMs": 214.662,
-                "medianAfterMs": 181.667
-              },
-              {
-                "name": "filtered_readiness_publish_ready_take25",
-                "matched": 96,
-                "queriesBefore": 14,
-                "queriesAfter": 12,
-                "medianBeforeMs": 61.107,
-                "medianAfterMs": 58.285
-              },
-              {
-                "name": "filtered_approval_awaiting_take25",
-                "matched": 547,
-                "queriesBefore": 30,
-                "queriesAfter": 24,
-                "medianBeforeMs": 138.324,
-                "medianAfterMs": 112.901
-              },
-              {
-                "name": "filtered_combined_format_approval_blocked",
-                "matched": 126,
-                "queriesBefore": 14,
-                "queriesAfter": 12,
-                "medianBeforeMs": 59.737,
-                "medianAfterMs": 49.197
-              },
-              {
-                "name": "empty_match_status_draft_approval_approved",
-                "matched": 0,
-                "queriesBefore": 0,
-                "queriesAfter": 0,
-                "medianBeforeMs": 1.415,
-                "medianAfterMs": 1.259
-              }
-            ]
-          },
-          {
-            "profile": "10k",
-            "cases": [
-              {
-                "name": "unfiltered_page1_take25",
-                "matched": 10000,
-                "queriesBefore": 8,
-                "queriesAfter": 8,
-                "medianBeforeMs": 66.544,
-                "medianAfterMs": 88.348
-              },
-              {
-                "name": "unfiltered_campaign_platform_page1",
-                "matched": 0,
-                "queriesBefore": 4,
-                "queriesAfter": 4,
-                "medianBeforeMs": 20.71,
-                "medianAfterMs": 26.55
-              },
-              {
-                "name": "filtered_readiness_blocked_take25",
-                "matched": 9025,
-                "queriesBefore": 403,
-                "queriesAfter": 304,
-                "medianBeforeMs": 4185.012,
-                "medianAfterMs": 3697.015
-              },
-              {
-                "name": "filtered_readiness_publish_ready_take25",
-                "matched": 975,
-                "queriesBefore": 103,
-                "queriesAfter": 79,
-                "medianBeforeMs": 928.811,
-                "medianAfterMs": 629.886
-              },
-              {
-                "name": "filtered_approval_awaiting_take25",
-                "matched": 5451,
-                "queriesBefore": 263,
-                "queriesAfter": 199,
-                "medianBeforeMs": 2514.815,
-                "medianAfterMs": 1866.407
-              },
-              {
-                "name": "filtered_combined_format_approval_blocked",
-                "matched": 1262,
-                "queriesBefore": 103,
-                "queriesAfter": 79,
-                "medianBeforeMs": 1010.3,
-                "medianAfterMs": 747.503
-              },
-              {
-                "name": "empty_match_status_draft_approval_approved",
-                "matched": 0,
-                "queriesBefore": 0,
-                "queriesAfter": 0,
-                "medianBeforeMs": 1.021,
-                "medianAfterMs": 1.684
-              }
-            ]
-          }
-        ]
-      }
+      "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the calendar-approval-page receipt. Review claim evidence and unsupported guarantees in timed captions. Preserve #69, #91 and #92.",
+    "nextAction": "Check the timed-claims receipt. Review remaining semantic policy checks and media generation limits against the master requirements. Preserve #69, #91 and #92.",
     "prior": [
       {
-        "taskId": "MEDIA-TARGET",
-        "commit": "65c618739ae6eb0299e94770e93d97c74af2d81e",
-        "tree": "8935e0c91a57869972d9aacdf272d70bd462a07c",
-        "runId": 52663040973,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52663040973",
+        "taskId": "CALENDAR-APPROVAL-PAGE",
+        "commit": "5a4d45e31b0f81bf9ee359664bab31a71ac1a451",
+        "tree": "622afc889025d8376fe5596092ce4814cce163af",
+        "runId": 52667018463,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52667018463",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
@@ -11298,8 +11219,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-target-final-ci-receipt.json",
-        "sourcePackageSha256": "464c5150f238ac6acdad48d5859018d47b18b7a2e18865ba79c5fbd713aaf8b7"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-approval-page-final-ci-receipt.json",
+        "sourcePackageSha256": "3517a779f72d26b169e05513c85a0ae7dc29b8af421dacdf47e9d3d67df56466"
       }
     ]
   },
@@ -24733,21 +24654,27 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/content-calendar.ts",
+    "apps/api/src/claim-reviews.ts",
+    "apps/api/src/content.ts",
+    "apps/api/src/publication-attempts.ts",
+    "apps/web/app/content-workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
-    "docs/CONTENT_CALENDAR.md",
     "docs/HANDOFF.md",
+    "docs/POLICY_ENGINE.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/calendar-approval-page-evidence.json",
+    "docs/qa/timed-claims-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/content-calendar-scale.test.ts",
-    "tests/content-calendar.test.ts"
+    "packages/core/claim-policy.ts",
+    "packages/core/content.ts",
+    "tests/integration/claim-policy.test.ts",
+    "tests/timed-claim-policy.test.ts",
+    "tests/ui/claim-policy.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -29620,175 +29547,55 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "CALENDAR-APPROVAL-PAGE",
+    "taskId": "TIMED-CLAIMS",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 36,
-      "httpPassed": 2,
-      "browserPassed": 22,
+      "unitPassed": 27,
+      "httpPassed": 6,
+      "browserPassed": 25,
       "flows": [
         {
-          "spec": "content-calendar",
-          "http": 2,
-          "browser": 19
+          "spec": "claim-policy",
+          "http": 3,
+          "browser": 3
         },
         {
-          "spec": "calendar-schedule-overlap",
-          "http": 0,
+          "spec": "caption-editor-tools",
+          "http": 1,
           "browser": 2
         },
         {
-          "spec": "calendar-timezone-comparison",
-          "http": 0,
+          "spec": "media",
+          "http": 1,
           "browser": 1
+        },
+        {
+          "spec": "content-calendar",
+          "http": 1,
+          "browser": 19
         }
       ],
       "httpSpecs": [
-        "content-calendar.test.ts"
+        "claim-policy.test.ts",
+        "social-attempts.test.ts",
+        "social-dispatch.test.ts",
+        "publications.test.ts"
       ],
       "unit": [
+        "claim-policy.test.ts",
+        "timed-claim-policy.test.ts",
         "content-calendar.test.ts",
-        "calendar-schedule-overlap.test.ts",
-        "calendar-timezone-comparison.test.ts",
-        "content-calendar-scale.test.ts",
-        "content-calendar-ui.test.ts"
+        "media.test.ts"
       ],
       "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
-      "fullAuditVulnerabilities": 0,
-      "benchmark": {
-        "environment": "Isolated PostgreSQL, five samples after one warmup. Local timings only. No concurrent writes or EXPLAIN.",
-        "profiles": [
-          {
-            "profile": "1k",
-            "cases": [
-              {
-                "name": "unfiltered_page1_take25",
-                "matched": 1000,
-                "queriesBefore": 8,
-                "queriesAfter": 8,
-                "medianBeforeMs": 18.594,
-                "medianAfterMs": 18.172
-              },
-              {
-                "name": "unfiltered_campaign_platform_page1",
-                "matched": 0,
-                "queriesBefore": 4,
-                "queriesAfter": 4,
-                "medianBeforeMs": 9.411,
-                "medianAfterMs": 9.419
-              },
-              {
-                "name": "filtered_readiness_blocked_take25",
-                "matched": 904,
-                "queriesBefore": 43,
-                "queriesAfter": 34,
-                "medianBeforeMs": 214.662,
-                "medianAfterMs": 181.667
-              },
-              {
-                "name": "filtered_readiness_publish_ready_take25",
-                "matched": 96,
-                "queriesBefore": 14,
-                "queriesAfter": 12,
-                "medianBeforeMs": 61.107,
-                "medianAfterMs": 58.285
-              },
-              {
-                "name": "filtered_approval_awaiting_take25",
-                "matched": 547,
-                "queriesBefore": 30,
-                "queriesAfter": 24,
-                "medianBeforeMs": 138.324,
-                "medianAfterMs": 112.901
-              },
-              {
-                "name": "filtered_combined_format_approval_blocked",
-                "matched": 126,
-                "queriesBefore": 14,
-                "queriesAfter": 12,
-                "medianBeforeMs": 59.737,
-                "medianAfterMs": 49.197
-              },
-              {
-                "name": "empty_match_status_draft_approval_approved",
-                "matched": 0,
-                "queriesBefore": 0,
-                "queriesAfter": 0,
-                "medianBeforeMs": 1.415,
-                "medianAfterMs": 1.259
-              }
-            ]
-          },
-          {
-            "profile": "10k",
-            "cases": [
-              {
-                "name": "unfiltered_page1_take25",
-                "matched": 10000,
-                "queriesBefore": 8,
-                "queriesAfter": 8,
-                "medianBeforeMs": 66.544,
-                "medianAfterMs": 88.348
-              },
-              {
-                "name": "unfiltered_campaign_platform_page1",
-                "matched": 0,
-                "queriesBefore": 4,
-                "queriesAfter": 4,
-                "medianBeforeMs": 20.71,
-                "medianAfterMs": 26.55
-              },
-              {
-                "name": "filtered_readiness_blocked_take25",
-                "matched": 9025,
-                "queriesBefore": 403,
-                "queriesAfter": 304,
-                "medianBeforeMs": 4185.012,
-                "medianAfterMs": 3697.015
-              },
-              {
-                "name": "filtered_readiness_publish_ready_take25",
-                "matched": 975,
-                "queriesBefore": 103,
-                "queriesAfter": 79,
-                "medianBeforeMs": 928.811,
-                "medianAfterMs": 629.886
-              },
-              {
-                "name": "filtered_approval_awaiting_take25",
-                "matched": 5451,
-                "queriesBefore": 263,
-                "queriesAfter": 199,
-                "medianBeforeMs": 2514.815,
-                "medianAfterMs": 1866.407
-              },
-              {
-                "name": "filtered_combined_format_approval_blocked",
-                "matched": 1262,
-                "queriesBefore": 103,
-                "queriesAfter": 79,
-                "medianBeforeMs": 1010.3,
-                "medianAfterMs": 747.503
-              },
-              {
-                "name": "empty_match_status_draft_approval_approved",
-                "matched": 0,
-                "queriesBefore": 0,
-                "queriesAfter": 0,
-                "medianBeforeMs": 1.021,
-                "medianAfterMs": 1.684
-              }
-            ]
-          }
-        ]
-      }
+      "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/calendar-approval-page-evidence.json"
+    "evidence": "docs/qa/timed-claims-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

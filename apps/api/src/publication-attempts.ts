@@ -5,6 +5,8 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { PrismaClient, Prisma } from "@prisma/client";
+import { draftSchema } from "../../../packages/core/ai";
+import { checkContent } from "../../../packages/core/content";
 import { digest } from "../../../packages/core/security";
 import { decryptSocialToken, encryptSocialToken } from "../../../packages/core/social-tokens";
 import { youtubePolicyFingerprint } from "../../../packages/core/youtube-policy";
@@ -46,6 +48,9 @@ export async function currentApproval(
     throw new ConflictException(
       "Approve the current content revision before submission.",
     );
+  // Older approvals can predate new structural checks on visible copy.
+  if (!checkContent(draftSchema.strip().parse(content)).passed)
+    throw new ConflictException("Content did not pass structural checks.");
   const currentClaims = await requireCurrentPublicationClaimReview(
     tx,
     org,

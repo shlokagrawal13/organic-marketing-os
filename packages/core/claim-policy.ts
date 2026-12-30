@@ -20,6 +20,7 @@ export type ClaimPolicyContent = {
     voiceover?: string;
     onScreenText?: string;
     caption?: string;
+    captionCues?: ReadonlyArray<{ text: string }>;
     cta?: string;
   }>;
 };
@@ -53,6 +54,10 @@ const fields = (content: ClaimPolicyContent) =>
       [`scenes[${index}].onScreenText`, scene.onScreenText || ""],
       [`scenes[${index}].caption`, scene.caption || ""],
       [`scenes[${index}].cta`, scene.cta || ""],
+      ...(scene.captionCues ?? []).map((cue, cueIndex) => [
+        `scenes[${index}].captionCues[${cueIndex}].text`,
+        cue.text,
+      ]),
     ]),
   ] as Array<[string, string]>;
 
@@ -62,7 +67,9 @@ const excerptAround = (text: string, start: number, length: number) => {
   return text.slice(from, to).replace(/\s+/gu, " ").trim();
 };
 
-export function detectClaimSignals(content: ClaimPolicyContent): ClaimSignal[] {
+export const claimSignalLimit = 50;
+
+function scanClaimSignals(content: ClaimPolicyContent) {
   const found: ClaimSignal[] = [];
   const seen = new Set<string>();
   for (const [location, text] of fields(content)) {
@@ -72,6 +79,8 @@ export function detectClaimSignals(content: ClaimPolicyContent): ClaimSignal[] {
         const excerpt = excerptAround(text, match.index || 0, match[0].length);
         const identity = `${rule.kind}\u0000${location}\u0000${match[0].toLocaleLowerCase("en-US")}\u0000${match.index}`;
         if (seen.has(identity)) continue;
+        if (found.length === claimSignalLimit)
+          return { claims: found, overflow: true };
         seen.add(identity);
         found.push({
           id: digest(`${claimPolicyVersion}\u0000${identity}`),
@@ -79,11 +88,14 @@ export function detectClaimSignals(content: ClaimPolicyContent): ClaimSignal[] {
           location,
           excerpt,
         });
-        if (found.length === 50) return found;
       }
     }
   }
-  return found;
+  return { claims: found, overflow: false };
+}
+
+export function detectClaimSignals(content: ClaimPolicyContent): ClaimSignal[] {
+  return scanClaimSignals(content).claims;
 }
 
 export const claimSetFingerprint = (claims: ClaimSignal[]) =>
@@ -100,8 +112,9 @@ export const claimSetFingerprint = (claims: ClaimSignal[]) =>
   );
 
 export function evaluateClaimPolicy(content: ClaimPolicyContent) {
-  const claims = detectClaimSignals(content);
+  const { claims, overflow } = scanClaimSignals(content);
   return {
+    overflow,
     policyVersion: claimPolicyVersion,
     claimSetFingerprint: claimSetFingerprint(claims),
     claims,

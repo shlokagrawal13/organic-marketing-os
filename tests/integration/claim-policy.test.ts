@@ -199,11 +199,45 @@ test("claim evidence is rechecked at scheduling, reservation, due claim, and sub
     };
   }
 
-  const expiredAt = new Date(Date.now() - claimEvidenceMaximumAgeMs - 1000);
   const immediate = await prepareClaimVideo(
     "Immediate claim freshness fixture",
     new Date(),
   );
+  // Simulate an approval saved before timed captions were checked.
+  for (const [text, reason] of [
+    ["Trusted by 500 customers", /Claim evidence is no longer current/u],
+    ["Guaranteed results", /Content did not pass structural checks/u],
+  ] as const) {
+    await db.contentItem.update({
+      where: { id: immediate.contentId },
+      data: {
+        scenes: [{ ...scene, captionCues: [{ start: 0, end: 1, text }] }],
+      },
+    });
+    await assert.rejects(
+      () =>
+        reservePublicationAttempt(db, {
+          organizationId: organization.id,
+          intentId: immediate.intentId,
+          connectionId: connection.id,
+          requestKey: randomUUID(),
+          actorId: owner.id,
+          media: immediate.media,
+        }),
+      reason,
+    );
+    assert.equal(
+      await db.publicationAttempt.count({
+        where: { intentId: immediate.intentId },
+      }),
+      0,
+    );
+  }
+  await db.contentItem.update({
+    where: { id: immediate.contentId },
+    data: { scenes: [scene] },
+  });
+  const expiredAt = new Date(Date.now() - claimEvidenceMaximumAgeMs - 1000);
   const expire = (resolutions: any[], checkedAt: Date) =>
     resolutions.map((resolution) => ({
       ...resolution,
@@ -608,4 +642,64 @@ test("claim evidence is tenant and revision bound, owner overrides are audited, 
   const revised = await owner.call(root + `/content/${contentId}`);
   assert.equal(revised.body.claimPolicy.complete, false);
   assert.equal(revised.body.claimReview, null);
+});
+
+test("timed caption evidence gates approval even when all other copy is neutral", async () => {
+  const org = await db.organization.create({
+    data: { name: "Timed caption review" },
+  });
+  organizations.push(org.id);
+  const owner = await actor(org.id);
+  users.push(owner.id);
+  const root = "/workspaces/" + org.id + "/content";
+  const created = await owner.call(root, "POST", {
+    ...draft,
+    title: "Introduction",
+    hook: "Our workflow",
+    body: "Plan a campaign.",
+    cta: "See more",
+    platform: "YouTube",
+    format: "Video",
+    scenes: [
+      {
+        ...scene,
+        captionCues: [{ start: 0, end: 1, text: "Trusted by 500 customers" }],
+      },
+    ],
+  });
+  assert.equal(created.status, 201);
+  const item = root + "/" + created.body.id;
+  assert.equal(
+    (await owner.call(item + "/review", "POST", { revision: 1 })).status,
+    201,
+  );
+  const approve = () =>
+    owner.call(item + "/approve", "POST", {
+      revision: 1,
+      factsAndRightsReviewed: true,
+    });
+  assert.equal((await approve()).status, 409);
+  const detail = await owner.call(item);
+  assert.equal(detail.status, 200);
+  const { claims, policyVersion, claimSetFingerprint } =
+    detail.body.claimPolicy;
+  assert.equal(claims.length, 1);
+  assert.equal(claims[0].location, "scenes[0].captionCues[0].text");
+  const reviewed = await owner.call(item + "/claim-review", "POST", {
+    revision: 1,
+    policyVersion,
+    claimSetFingerprint,
+    resolutions: [
+      {
+        claimId: claims[0].id,
+        disposition: "EVIDENCE",
+        sourceUrl: "https://example.com/report",
+        sourceLabel: "Customer count",
+        checkedAt: new Date().toISOString(),
+        acknowledged: true,
+      },
+    ],
+  });
+  assert.equal(reviewed.status, 201);
+  assert.equal((await approve()).status, 201);
 });

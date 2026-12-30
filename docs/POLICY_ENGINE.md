@@ -62,6 +62,12 @@ Every EVIDENCE resolution must declare a review timestamp within the last 30 day
 
 The 30-day rule is a versioned application choice, not automated fact-checking or a platform rule. Later scheduled/live dispatch revalidation is outside this increment. Human facts/rights/platform review, broader semantic policy and authorized live acceptance remain required. See `docs/qa/policy01b-evidence-source-evidence.json` for current-source checks and limits. Earlier sections describe historical increments.
 
+## Timed caption review — 2026-12-30
+
+Each saved cue is checked at its own scene and cue index. Repeated lines in different cues need separate evidence when detected. Existing reviews remain valid only if the revision, workspace, policy, fingerprint and evidence freshness still match. The detector reports up to 50 signals. One additional match blocks review, approval and publication until the copy is revised. Evidence for the first 50 cannot clear this block. Reviewers must check the entire video, including claims spread across cues or outside the supported patterns.
+
+The structural check for obvious guarantees also covers titles, on-screen copy, scene captions, scene calls to action and timed cues. A source or owner override cannot clear a structural block. Publication rechecks the current draft under lock before scheduling, reserving an attempt or starting submission, including for previously approved revisions. Correct blocked copy and submit the new revision for review.
+
 ## POLICY-01A bounded claim evidence gate (local, unpublished) — 2026-10-14 UTC
 
 Policy version `bounded-claims-2026-10-14` deterministically inspects the saved title, hook, body, CTA and each scene's voiceover, on-screen text, caption and CTA. It emits at most 50 field-bound signals for numeric results, selected superlative/comparative phrases and selected proof assertions. Signal IDs and the ordered claim-set fingerprint are SHA-256 bound to the policy version and exact field occurrence.

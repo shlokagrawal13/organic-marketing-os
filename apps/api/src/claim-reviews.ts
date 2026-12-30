@@ -10,6 +10,7 @@ import {
 import { draftSchema } from "../../../packages/core/ai";
 import {
   claimPolicyVersion,
+  claimSignalLimit,
   evaluateClaimPolicy,
   type ClaimSignal,
 } from "../../../packages/core/claim-policy";
@@ -51,12 +52,13 @@ export const claimResolutionSchema = z.discriminatedUnion("disposition", [
   evidenceResolution,
   overrideResolution,
 ]);
+export const claimOverflowMessage = `Reduce the draft to at most ${claimSignalLimit} detected claims before requesting review.`;
 export const claimReviewInput = z
   .object({
     revision: z.number().int().positive(),
     policyVersion: z.literal(claimPolicyVersion),
     claimSetFingerprint: z.string().regex(/^[a-f0-9]{64}$/u),
-    resolutions: z.array(claimResolutionSchema).max(50),
+    resolutions: z.array(claimResolutionSchema).max(claimSignalLimit),
   })
   .strict();
 
@@ -70,7 +72,10 @@ function validateResolutionSet(
   value: unknown,
   now = new Date(),
 ) {
-  const resolutions = z.array(claimResolutionSchema).max(50).parse(value);
+  const resolutions = z
+    .array(claimResolutionSchema)
+    .max(claimSignalLimit)
+    .parse(value);
   const expected = new Set(claims.map((claim) => claim.id));
   if (
     resolutions.length !== expected.size ||
@@ -119,6 +124,7 @@ export function validateClaimReviewSubmission(
   value: z.infer<typeof claimReviewInput>,
 ) {
   const policy = claimPolicyForContent(content);
+  if (policy.overflow) throw new ConflictException(claimOverflowMessage);
   if (value.policyVersion !== policy.policyVersion)
     throw new ConflictException(
       "The claim policy changed. Reload and review again.",
@@ -168,6 +174,7 @@ export function isCurrentClaimEvidence(
   now: Date,
 ) {
   if (
+    policy.overflow ||
     !review ||
     review.organizationId !== organizationId ||
     review.policyVersion !== policy.policyVersion ||
@@ -189,6 +196,7 @@ export async function currentClaimPolicy(
   now = new Date(),
 ) {
   const policy = claimPolicyForContent(content);
+  if (policy.overflow) return { ...policy, complete: false, review: null };
   if (!policy.claims.length) return { ...policy, complete: true, review: null };
   const review = await tx.contentClaimReview.findUnique({
     where: {

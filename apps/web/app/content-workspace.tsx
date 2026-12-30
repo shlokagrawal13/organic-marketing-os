@@ -2718,7 +2718,11 @@ export default function ContentWorkspace({
                     </div>
                   ))
                 )}
+                {!dirty && detail.claimPolicy?.overflowMessage && (
+                  <p role="alert">{detail.claimPolicy.overflowMessage}</p>
+                )}
                 {!dirty &&
+                  !detail.claimPolicy?.overflowMessage &&
                   detail.item.status === "REVIEW" &&
                   approver &&
                   detail.claimPolicy?.claims?.length > 0 && (
@@ -2856,7 +2860,11 @@ export default function ContentWorkspace({
                   <button
                     className="button primary wide"
                     disabled={
-                      busy || dirty || !editable || !detail.quality?.passed
+                      busy ||
+                      dirty ||
+                      !editable ||
+                      !!detail.claimPolicy?.overflowMessage ||
+                      !detail.quality?.passed
                     }
                     onClick={() => transition("review")}
                   >

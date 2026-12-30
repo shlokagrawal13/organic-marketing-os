@@ -1,0 +1,114 @@
+{
+  "regression": "Before the fixes timed cues produced no signals, visible guarantees passed structural checks and evidence for 50 claims remained valid with a fifty-first match. Tests cover individual cue identities, overflow, review and approval, and rejection of legacy content before reserving a publication attempt.",
+  "schemaVersion": 1,
+  "taskId": "TIMED-CLAIMS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "5a4d45e31b0f81bf9ee359664bab31a71ac1a451",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/claim-reviews.ts",
+    "apps/api/src/content.ts",
+    "apps/api/src/publication-attempts.ts",
+    "apps/web/app/content-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/POLICY_ENGINE.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/timed-claims-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/claim-policy.ts",
+    "packages/core/content.ts",
+    "tests/integration/claim-policy.test.ts",
+    "tests/timed-claim-policy.test.ts",
+    "tests/ui/claim-policy.spec.ts"
+  ],
+  "evidence": "docs/qa/timed-claims-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-timed-claims-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/timed-claims-final-ci-receipt.json",
+  "title": "Review claims in timed captions and block incomplete evidence",
+  "scope": "Timed captions require evidence for each detected claim. The fifty-first signal blocks review and invalidates partial evidence. Visible guarantees block structural checks, including during publication of older approvals.",
+  "recordedLocalDate": "2026-12-30",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 27,
+    "httpPassed": 6,
+    "browserPassed": 25,
+    "flows": [
+      {
+        "spec": "claim-policy",
+        "http": 3,
+        "browser": 3
+      },
+      {
+        "spec": "caption-editor-tools",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "media",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "content-calendar",
+        "http": 1,
+        "browser": 19
+      }
+    ],
+    "httpSpecs": [
+      "claim-policy.test.ts",
+      "social-attempts.test.ts",
+      "social-dispatch.test.ts",
+      "publications.test.ts"
+    ],
+    "unit": [
+      "claim-policy.test.ts",
+      "timed-claim-policy.test.ts",
+      "content-calendar.test.ts",
+      "media.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the timed-claims receipt. Review remaining semantic policy checks and media generation limits against the master requirements. Preserve #69, #91 and #92.",
+  "prior": [
+    {
+      "taskId": "CALENDAR-APPROVAL-PAGE",
+      "commit": "5a4d45e31b0f81bf9ee359664bab31a71ac1a451",
+      "tree": "622afc889025d8376fe5596092ce4814cce163af",
+      "runId": 52667018463,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52667018463",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 990,
+        "http": 164,
+        "browser": 372,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-approval-page-final-ci-receipt.json",
+      "sourcePackageSha256": "3517a779f72d26b169e05513c85a0ae7dc29b8af421dacdf47e9d3d67df56466"
+    }
+  ]
+}
