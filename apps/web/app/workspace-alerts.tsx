@@ -273,6 +273,56 @@ export default function WorkspaceAlertsView({
                       </span>
                     </div>
                     <p className={styles.alertSummary}>{item.summary}</p>
+                    {item.id === "PROVIDER_UNAVAILABLE" &&
+                      typeof item.details.aiProblemCount === "number" && (
+                        <div className={styles.detailGroups}>
+                          <div className={styles.detailGroup}>
+                            <span className="pill">
+                              AI circuits:{" "}
+                              {String(item.details.configuredProviders ?? 0)}{" "}
+                              configured · {String(item.details.aiProblemCount)}{" "}
+                              issue(s)
+                            </span>
+                            {item.details.socialHealthUnavailable === true ? (
+                              <span className="pill">
+                                Channel readiness: unavailable
+                              </span>
+                            ) : (
+                              <>
+                                <span className="pill">
+                                  Channels linked:{" "}
+                                  {String(item.details.socialLinkedCount ?? 0)}
+                                </span>
+                                <span className="pill">
+                                  Locally eligible:{" "}
+                                  {String(
+                                    item.details.socialLocallyEligibleCount ??
+                                      0,
+                                  )}
+                                </span>
+                                <span className="pill">
+                                  Needs attention:{" "}
+                                  {String(
+                                    item.details.socialNeedsAttentionCount ?? 0,
+                                  )}
+                                </span>
+                                {typeof item.details.socialExpiringSoonCount ===
+                                  "number" &&
+                                  item.details.socialExpiringSoonCount > 0 && (
+                                    <span className="pill">
+                                      Expiring within{" "}
+                                      {String(
+                                        item.details
+                                          .socialExpiringWindowHours ?? 48,
+                                      )}
+                                      h: {item.details.socialExpiringSoonCount}
+                                    </span>
+                                  )}
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     {currentData.includeFinancial &&
                       item.state !== "RESTRICTED" &&
                       typeof item.details.recentAiCoverage === "string" && (

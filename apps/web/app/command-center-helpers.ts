@@ -489,5 +489,84 @@ export function parseAndValidateCommandCenterResponse(
     throw new Error(COMMAND_CENTER_INVALID_RESPONSE_MESSAGE);
   }
 
+  if (raw.socialHealth !== undefined) {
+    const sh = raw.socialHealth;
+    if (!isRecord(sh) || typeof sh.availableForRole !== "boolean") {
+      throw new Error(COMMAND_CENTER_INVALID_RESPONSE_MESSAGE);
+    }
+    if (sh.availableForRole === false) {
+      const restrictedKeys = Object.keys(sh);
+      if (
+        !isNonEmptyString(sh.reason) ||
+        restrictedKeys.some((k) => k !== "availableForRole" && k !== "reason")
+      ) {
+        throw new Error(COMMAND_CENTER_INVALID_RESPONSE_MESSAGE);
+      }
+    } else {
+      if (!canReadTimeSaved(expected.role)) {
+        throw new Error(COMMAND_CENTER_INVALID_RESPONSE_MESSAGE);
+      }
+      const allowedKeys = new Set([
+        "availableForRole",
+        "organizationId",
+        "evaluatedAt",
+        "liveVerified",
+        "expiringWindowHours",
+        "linkedCount",
+        "locallyEligibleCount",
+        "needsAttentionCount",
+        "expiringSoonCount",
+        "unknownRefreshExpiryCount",
+        "reasons",
+      ]);
+      if (Object.keys(sh).some((k) => !allowedKeys.has(k))) {
+        throw new Error(COMMAND_CENTER_INVALID_RESPONSE_MESSAGE);
+      }
+      if (
+        sh.organizationId !== expected.organizationId ||
+        !isValidIsoDatetime(sh.evaluatedAt) ||
+        sh.liveVerified !== false ||
+        !isNonNegativeInt(sh.expiringWindowHours) ||
+        sh.expiringWindowHours < 1 ||
+        !isNonNegativeInt(sh.linkedCount) ||
+        !isNonNegativeInt(sh.locallyEligibleCount) ||
+        !isNonNegativeInt(sh.needsAttentionCount) ||
+        !isNonNegativeInt(sh.expiringSoonCount) ||
+        !isNonNegativeInt(sh.unknownRefreshExpiryCount) ||
+        sh.linkedCount !== sh.locallyEligibleCount + sh.needsAttentionCount ||
+        sh.expiringSoonCount > sh.locallyEligibleCount ||
+        sh.unknownRefreshExpiryCount > sh.locallyEligibleCount
+      ) {
+        throw new Error(COMMAND_CENTER_INVALID_RESPONSE_MESSAGE);
+      }
+      const reasons = sh.reasons;
+      if (!isRecord(reasons)) {
+        throw new Error(COMMAND_CENTER_INVALID_RESPONSE_MESSAGE);
+      }
+      const reasonKeys = [
+        "unsupportedProvider",
+        "refreshUncertain",
+        "grantExpired",
+        "accessTokenExpired",
+        "missingUploadScope",
+      ] as const;
+      if (
+        Object.keys(reasons).length !== reasonKeys.length ||
+        reasonKeys.some((k) => !isNonNegativeInt(reasons[k]))
+      ) {
+        throw new Error(COMMAND_CENTER_INVALID_RESPONSE_MESSAGE);
+      }
+      const reasonSum =
+        (reasons.unsupportedProvider as number) +
+        (reasons.refreshUncertain as number) +
+        (reasons.grantExpired as number) +
+        (reasons.accessTokenExpired as number) +
+        (reasons.missingUploadScope as number);
+      if (reasonSum !== sh.needsAttentionCount) {
+        throw new Error(COMMAND_CENTER_INVALID_RESPONSE_MESSAGE);
+      }
+    }
+  }
+
   return raw as unknown as CommandCenterResponse;
 }

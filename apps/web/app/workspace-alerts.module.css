@@ -88,6 +88,26 @@
   overflow-wrap: anywhere;
 }
 
+.detailGroups {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.detailGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.detailGroup :global(.pill) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .alertsContainer button:focus-visible,
 .alertsContainer select:focus-visible {
   outline: 2px solid var(--accent);

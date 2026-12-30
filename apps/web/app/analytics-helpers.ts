@@ -1279,6 +1279,31 @@ export function canExportAnalyticsReport(
   return true;
 }
 
+export function validateAnalyticsOverview(
+  overview: unknown,
+): asserts overview is AnalyticsOverview {
+  if (!overview || typeof overview !== "object") {
+    throw new Error("Analytics overview response is invalid.");
+  }
+  const ov = overview as Record<string, unknown>;
+  if (ov.readOnly !== true || ov.externalAnalyticsAvailable !== false) {
+    throw new Error(
+      "Analytics overview contradicted read-only or external availability contract.",
+    );
+  }
+  const publishing = ov.publishing as Record<string, unknown> | undefined;
+  const activeConnections = publishing?.activeConnections;
+  if (
+    typeof activeConnections !== "number" ||
+    !Number.isSafeInteger(activeConnections) ||
+    activeConnections < 0
+  ) {
+    throw new Error(
+      "Analytics overview contained an invalid linked channel count.",
+    );
+  }
+}
+
 export function buildAnalyticsReportPayload(input: {
   role: string;
   accessRevoked?: boolean;
@@ -1313,6 +1338,7 @@ export function buildAnalyticsReportPayload(input: {
       "Analytics report is incomplete for the current selection.",
     );
   }
+  validateAnalyticsOverview(input.overview);
   if (
     !analyticsWindowsMatch(input.overview.window, expectedWindow) ||
     !analyticsWindowsMatch(input.campaigns.window, expectedWindow) ||

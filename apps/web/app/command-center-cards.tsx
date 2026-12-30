@@ -41,6 +41,7 @@ export default function CommandCenterCards({
   const todaysPlanHeadingId = useId();
   const contentReadyHeadingId = useId();
   const timeSavedHeadingId = useId();
+  const channelReadinessHeadingId = useId();
   const alertsHeadingId = useId();
 
   const expectedOrgId = extractWorkspaceIdFromBase(base);
@@ -442,6 +443,113 @@ export default function CommandCenterCards({
                 </p>
               )}
             </section>
+
+            {data.socialHealth && (
+              <section
+                className="panel"
+                aria-labelledby={channelReadinessHeadingId}
+              >
+                <div className="section-top">
+                  <h2 id={channelReadinessHeadingId}>Channel readiness</h2>
+                  {data.socialHealth.availableForRole &&
+                    timeSavedRoleAllowed && (
+                      <span className="pill">
+                        {data.socialHealth.needsAttentionCount > 0
+                          ? `${data.socialHealth.needsAttentionCount} need attention`
+                          : data.socialHealth.expiringSoonCount > 0
+                            ? `${data.socialHealth.expiringSoonCount} expiring soon`
+                            : data.socialHealth.linkedCount === 0
+                              ? "No channel linked"
+                              : "Locally eligible"}
+                      </span>
+                    )}
+                </div>
+                {data.socialHealth.availableForRole && timeSavedRoleAllowed ? (
+                  <>
+                    <div className={styles.readinessStats}>
+                      <span className="pill">
+                        Linked: {data.socialHealth.linkedCount}
+                      </span>
+                      <span className="pill">
+                        Locally eligible:{" "}
+                        {data.socialHealth.locallyEligibleCount}
+                      </span>
+                      <span className="pill">
+                        Needs attention: {data.socialHealth.needsAttentionCount}
+                      </span>
+                      {data.socialHealth.expiringSoonCount > 0 && (
+                        <span className="pill">
+                          Expiring within{" "}
+                          {data.socialHealth.expiringWindowHours}h:{" "}
+                          {data.socialHealth.expiringSoonCount}
+                        </span>
+                      )}
+                    </div>
+                    {data.socialHealth.needsAttentionCount > 0 && (
+                      <ul
+                        className={styles.reasonList}
+                        aria-label="Channel readiness issues"
+                      >
+                        {data.socialHealth.reasons.unsupportedProvider > 0 && (
+                          <li>
+                            {data.socialHealth.reasons.unsupportedProvider}{" "}
+                            unsupported provider
+                          </li>
+                        )}
+                        {data.socialHealth.reasons.refreshUncertain > 0 && (
+                          <li>
+                            {data.socialHealth.reasons.refreshUncertain} refresh
+                            uncertain (reconnect required)
+                          </li>
+                        )}
+                        {data.socialHealth.reasons.grantExpired > 0 && (
+                          <li>
+                            {data.socialHealth.reasons.grantExpired} grant
+                            expired (reconnect required)
+                          </li>
+                        )}
+                        {data.socialHealth.reasons.accessTokenExpired > 0 && (
+                          <li>
+                            {data.socialHealth.reasons.accessTokenExpired}{" "}
+                            access token expired or missing
+                          </li>
+                        )}
+                        {data.socialHealth.reasons.missingUploadScope > 0 && (
+                          <li>
+                            {data.socialHealth.reasons.missingUploadScope}{" "}
+                            missing YouTube upload permission
+                          </li>
+                        )}
+                      </ul>
+                    )}
+                    <p className="muted">
+                      {data.socialHealth.linkedCount === 0
+                        ? "Link a YouTube channel in Connections before upload review."
+                        : "Having a linked account does not guarantee upload review readiness. Expired access does not confirm provider revocation; live provider status is not verified here."}
+                      {data.socialHealth.unknownRefreshExpiryCount > 0
+                        ? ` ${data.socialHealth.unknownRefreshExpiryCount} eligible channel(s) have unknown refresh expiry.`
+                        : ""}
+                    </p>
+                    <div className={styles.cardFooter}>
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => onNavigate("integrations")}
+                      >
+                        Open Connections{" "}
+                        <ArrowRight size={15} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <p className="muted">
+                    {!data.socialHealth.availableForRole
+                      ? data.socialHealth.reason
+                      : "Social channel readiness counts are restricted to workspace staff."}
+                  </p>
+                )}
+              </section>
+            )}
           </div>
 
           <section className="panel" aria-labelledby={alertsHeadingId}>

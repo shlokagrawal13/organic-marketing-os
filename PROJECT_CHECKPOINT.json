@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "admin-social-eligibility-20261230",
-  "savedAtUtc": "2026-12-30T00:35:43.179Z",
+  "checkpointRevision": "integration107-108-20261230",
+  "savedAtUtc": "2026-12-30T01:04:51.317Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "ADMIN-SOCIAL-ELIGIBILITY",
+  "activeTaskId": "INTEGRATION107-108",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "ADMIN-SOCIAL-ELIGIBILITY",
-  "nextAction": "Check the admin-social-eligibility receipt. Verify Antigravity handoff for #107 and #108. Inspect AI Media gaps against the master requirements. Preserve #69, #91 and #92.",
+  "nextTaskId": "INTEGRATION107-108",
+  "nextAction": "Check the integration107-108 receipt. Inspect AI Media against master requirements and current ownership. Preserve #69, #91 and #92.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,10 +91,19 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/platform-admin.ts",
-    "apps/api/src/social-channel-directory.ts",
-    "apps/web/app/platform-directory-model.ts",
-    "apps/web/app/platform-directory.tsx",
+    "apps/api/src/alerts.ts",
+    "apps/api/src/attribution.ts",
+    "apps/api/src/social-health-summary.ts",
+    "apps/api/src/value.ts",
+    "apps/web/app/analytics-helpers.ts",
+    "apps/web/app/analytics-panel.tsx",
+    "apps/web/app/attribution-panel.tsx",
+    "apps/web/app/command-center-cards.module.css",
+    "apps/web/app/command-center-cards.tsx",
+    "apps/web/app/command-center-helpers.ts",
+    "apps/web/app/value-helpers.ts",
+    "apps/web/app/workspace-alerts.module.css",
+    "apps/web/app/workspace-alerts.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -104,13 +113,19 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin-social-eligibility-evidence.json",
+    "docs/qa/integration107-108-evidence.json",
+    "docs/qa/social-health-alerts-value.json",
+    "docs/qa/social-reporting-coverage.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-admin.ts",
-    "tests/integration/platform-admin.test.ts",
-    "tests/platform-admin.test.ts",
-    "tests/platform-directory-ui.test.ts",
-    "tests/ui/platform-operations.spec.ts"
+    "packages/core/analytics.ts",
+    "packages/core/attribution.ts",
+    "tests/integration/social-health-alerts-value.test.ts",
+    "tests/integration/social-reporting-coverage.test.ts",
+    "tests/social-health-alerts-value.test.ts",
+    "tests/social-reporting-coverage.test.ts",
+    "tests/support/social-fixture.ts",
+    "tests/ui/social-health-alerts-value.spec.ts",
+    "tests/ui/social-reporting-coverage.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6835,8 +6850,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "48bc9bbe86505d3d1fcfbf86dac3747093e9c119",
-    "status": "INTEGRATION105_106_VERIFIED_ADMIN_SOCIAL_ELIGIBILITY_AWAITING_EXACT_CI",
+    "commit": "707e262da9fdb2e14d25cb42e59e2d7d7c68e1e6",
+    "status": "ADMIN_SOCIAL_ELIGIBILITY_VERIFIED_INTEGRATION107_108_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6851,9 +6866,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for ADMIN-SOCIAL-ELIGIBILITY. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for INTEGRATION107-108. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "48bc9bbe86505d3d1fcfbf86dac3747093e9c119",
+    "lastLocalCheckpointCommit": "707e262da9fdb2e14d25cb42e59e2d7d7c68e1e6",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7160,7 +7175,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-SOCIAL-ELIGIBILITY. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for INTEGRATION107-108. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7878,14 +7893,14 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "48bc9bbe86505d3d1fcfbf86dac3747093e9c119",
+    "latestApplicationSourceCommit": "707e262da9fdb2e14d25cb42e59e2d7d7c68e1e6",
     "localBranch": "main",
     "publication": {
-      "taskId": "INTEGRATION105-106",
-      "commit": "48bc9bbe86505d3d1fcfbf86dac3747093e9c119",
-      "tree": "57558efed008a3bed448a560138fe69c64f49d17",
-      "runId": 52631915738,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52631915738",
+      "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
+      "commit": "707e262da9fdb2e14d25cb42e59e2d7d7c68e1e6",
+      "tree": "9fe04e72dc7338635d91d25326ebb21a2d93c501",
+      "runId": 52647182833,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52647182833",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7899,15 +7914,15 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration105-106-final-ci-receipt.json",
-      "sourcePackageSha256": "d9a4b450594520f20b3bee72a19120a7fb5a7203d7ab87c767bfd4ba1a105b03"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-social-eligibility-final-ci-receipt.json",
+      "sourcePackageSha256": "d352fe743632bb6e6b835365f71c9b0b685348968b270cf98aad2b696ffe500c"
     },
     "latestPublication": {
-      "taskId": "INTEGRATION105-106",
-      "commit": "48bc9bbe86505d3d1fcfbf86dac3747093e9c119",
-      "tree": "57558efed008a3bed448a560138fe69c64f49d17",
-      "runId": 52631915738,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52631915738",
+      "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
+      "commit": "707e262da9fdb2e14d25cb42e59e2d7d7c68e1e6",
+      "tree": "9fe04e72dc7338635d91d25326ebb21a2d93c501",
+      "runId": 52647182833,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52647182833",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7921,13 +7936,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration105-106-final-ci-receipt.json",
-      "sourcePackageSha256": "d9a4b450594520f20b3bee72a19120a7fb5a7203d7ab87c767bfd4ba1a105b03"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-social-eligibility-final-ci-receipt.json",
+      "sourcePackageSha256": "d352fe743632bb6e6b835365f71c9b0b685348968b270cf98aad2b696ffe500c"
     },
     "currentUploadGate": {
-      "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
+      "taskId": "INTEGRATION107-108",
       "status": "awaiting_exact_ci",
-      "baseCommit": "48bc9bbe86505d3d1fcfbf86dac3747093e9c119",
+      "baseCommit": "707e262da9fdb2e14d25cb42e59e2d7d7c68e1e6",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7936,10 +7951,19 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/platform-admin.ts",
-        "apps/api/src/social-channel-directory.ts",
-        "apps/web/app/platform-directory-model.ts",
-        "apps/web/app/platform-directory.tsx",
+        "apps/api/src/alerts.ts",
+        "apps/api/src/attribution.ts",
+        "apps/api/src/social-health-summary.ts",
+        "apps/api/src/value.ts",
+        "apps/web/app/analytics-helpers.ts",
+        "apps/web/app/analytics-panel.tsx",
+        "apps/web/app/attribution-panel.tsx",
+        "apps/web/app/command-center-cards.module.css",
+        "apps/web/app/command-center-cards.tsx",
+        "apps/web/app/command-center-helpers.ts",
+        "apps/web/app/value-helpers.ts",
+        "apps/web/app/workspace-alerts.module.css",
+        "apps/web/app/workspace-alerts.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7949,22 +7973,28 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin-social-eligibility-evidence.json",
+        "docs/qa/integration107-108-evidence.json",
+        "docs/qa/social-health-alerts-value.json",
+        "docs/qa/social-reporting-coverage.json",
         "docs/qa/verification-summary.json",
-        "packages/core/platform-admin.ts",
-        "tests/integration/platform-admin.test.ts",
-        "tests/platform-admin.test.ts",
-        "tests/platform-directory-ui.test.ts",
-        "tests/ui/platform-operations.spec.ts"
+        "packages/core/analytics.ts",
+        "packages/core/attribution.ts",
+        "tests/integration/social-health-alerts-value.test.ts",
+        "tests/integration/social-reporting-coverage.test.ts",
+        "tests/social-health-alerts-value.test.ts",
+        "tests/social-reporting-coverage.test.ts",
+        "tests/support/social-fixture.ts",
+        "tests/ui/social-health-alerts-value.spec.ts",
+        "tests/ui/social-reporting-coverage.spec.ts"
       ],
-      "evidence": "docs/qa/admin-social-eligibility-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-social-eligibility-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-social-eligibility-final-ci-receipt.json"
+      "evidence": "docs/qa/integration107-108-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration107-108-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration107-108-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
+      "taskId": "INTEGRATION107-108",
       "status": "awaiting_exact_ci",
-      "baseCommit": "48bc9bbe86505d3d1fcfbf86dac3747093e9c119",
+      "baseCommit": "707e262da9fdb2e14d25cb42e59e2d7d7c68e1e6",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7973,10 +8003,19 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/platform-admin.ts",
-        "apps/api/src/social-channel-directory.ts",
-        "apps/web/app/platform-directory-model.ts",
-        "apps/web/app/platform-directory.tsx",
+        "apps/api/src/alerts.ts",
+        "apps/api/src/attribution.ts",
+        "apps/api/src/social-health-summary.ts",
+        "apps/api/src/value.ts",
+        "apps/web/app/analytics-helpers.ts",
+        "apps/web/app/analytics-panel.tsx",
+        "apps/web/app/attribution-panel.tsx",
+        "apps/web/app/command-center-cards.module.css",
+        "apps/web/app/command-center-cards.tsx",
+        "apps/web/app/command-center-helpers.ts",
+        "apps/web/app/value-helpers.ts",
+        "apps/web/app/workspace-alerts.module.css",
+        "apps/web/app/workspace-alerts.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7986,27 +8025,40 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin-social-eligibility-evidence.json",
+        "docs/qa/integration107-108-evidence.json",
+        "docs/qa/social-health-alerts-value.json",
+        "docs/qa/social-reporting-coverage.json",
         "docs/qa/verification-summary.json",
-        "packages/core/platform-admin.ts",
-        "tests/integration/platform-admin.test.ts",
-        "tests/platform-admin.test.ts",
-        "tests/platform-directory-ui.test.ts",
-        "tests/ui/platform-operations.spec.ts"
+        "packages/core/analytics.ts",
+        "packages/core/attribution.ts",
+        "tests/integration/social-health-alerts-value.test.ts",
+        "tests/integration/social-reporting-coverage.test.ts",
+        "tests/social-health-alerts-value.test.ts",
+        "tests/social-reporting-coverage.test.ts",
+        "tests/support/social-fixture.ts",
+        "tests/ui/social-health-alerts-value.spec.ts",
+        "tests/ui/social-reporting-coverage.spec.ts"
       ],
-      "evidence": "docs/qa/admin-social-eligibility-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-social-eligibility-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-social-eligibility-final-ci-receipt.json"
+      "evidence": "docs/qa/integration107-108-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration107-108-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration107-108-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "ADMIN-SOCIAL-ELIGIBILITY",
+      "id": "INTEGRATION107-108",
       "state": "awaiting_exact_ci",
+      "title": "Integrate channel health and reporting coverage",
+      "nextAction": "Check the integration107-108 receipt. Inspect AI Media against master requirements and current ownership. Preserve #69, #91 and #92.",
+      "currentEvidence": "docs/qa/integration107-108-evidence.json"
+    },
+    {
+      "id": "ADMIN-SOCIAL-ELIGIBILITY",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Distinguish linked accounts from local YouTube eligibility in Admin",
-      "nextAction": "Check the admin-social-eligibility receipt. Verify Antigravity handoff for #107 and #108. Inspect AI Media gaps against the master requirements. Preserve #69, #91 and #92.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/admin-social-eligibility-evidence.json"
     },
     {
@@ -9915,6 +9967,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-30 INTEGRATION107-108. Alerts and Value use workspace channel health. Analytics and Attribution distinguish linked accounts from live external measurement. Incomplete aggregates cannot imply zero channels, and attribution exports require explicit availability flags before printing linked counts.",
     "2026-12-30 ADMIN-SOCIAL-ELIGIBILITY. Platform organization details distinguish linked social accounts from locally eligible YouTube accounts. Both counts use one repeatable-read snapshot. The directory and Admin use the same eligibility conditions. Live upload access remains unverified.",
     "2026-12-30 INTEGRATION105-106. Schedules reject known refresh grants expiring by the selected time. Connections and policy review can load channels beyond the first 50, including older saved selections. The browser checks requested IDs, matching account metadata and repeated rows before merging pages.",
     "2026-12-30 STUDIO-SEEK-FOCUS. Scene navigation still focuses the inspector when requested. If the user moves to another control before the next frame, the pending inspector action leaves that control focused.",
@@ -10303,10 +10356,59 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/admin-social-eligibility-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/integration107-108-evidence.json",
   "latestStatus": {
-    "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
+    "taskId": "INTEGRATION107-108",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/alerts.ts",
+      "apps/api/src/attribution.ts",
+      "apps/api/src/social-health-summary.ts",
+      "apps/api/src/value.ts",
+      "apps/web/app/analytics-helpers.ts",
+      "apps/web/app/analytics-panel.tsx",
+      "apps/web/app/attribution-panel.tsx",
+      "apps/web/app/command-center-cards.module.css",
+      "apps/web/app/command-center-cards.tsx",
+      "apps/web/app/command-center-helpers.ts",
+      "apps/web/app/value-helpers.ts",
+      "apps/web/app/workspace-alerts.module.css",
+      "apps/web/app/workspace-alerts.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/integration107-108-evidence.json",
+      "docs/qa/social-health-alerts-value.json",
+      "docs/qa/social-reporting-coverage.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/analytics.ts",
+      "packages/core/attribution.ts",
+      "tests/integration/social-health-alerts-value.test.ts",
+      "tests/integration/social-reporting-coverage.test.ts",
+      "tests/social-health-alerts-value.test.ts",
+      "tests/social-reporting-coverage.test.ts",
+      "tests/support/social-fixture.ts",
+      "tests/ui/social-health-alerts-value.spec.ts",
+      "tests/ui/social-reporting-coverage.spec.ts"
+    ],
+    "nextAction": "Check the integration107-108 receipt. Inspect AI Media against master requirements and current ownership. Preserve #69, #91 and #92."
+  },
+  "previousLatestStatus": {
+    "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10336,54 +10438,11 @@
       "tests/platform-directory-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Check the admin-social-eligibility receipt. Verify Antigravity handoff for #107 and #108. Inspect AI Media gaps against the master requirements. Preserve #69, #91 and #92."
-  },
-  "previousLatestStatus": {
-    "taskId": "INTEGRATION105-106",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/publication-scheduler.ts",
-      "apps/api/src/social-channel-directory.ts",
-      "apps/api/src/social-connections.ts",
-      "apps/web/app/social-channel-directory-helpers.ts",
-      "apps/web/app/social-connections-panel.module.css",
-      "apps/web/app/social-connections-panel.tsx",
-      "apps/web/app/youtube-policy-review.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/integration105-106-evidence.json",
-      "docs/qa/social-channel-directory-pages.json",
-      "docs/qa/verification-summary.json",
-      "docs/qa/youtube-schedule-grant-window.json",
-      "tests/integration/social-channel-directory.test.ts",
-      "tests/integration/social-oauth.test.ts",
-      "tests/integration/youtube-schedule-grant-window.test.ts",
-      "tests/social-channel-directory.test.ts",
-      "tests/ui/publishing-connections-policy.spec.ts",
-      "tests/ui/social-channel-directory.spec.ts",
-      "tests/ui/social-channel-readiness.spec.ts",
-      "tests/ui/workspace-switch-media-social.spec.ts",
-      "tests/youtube-schedule-grant-window.test.ts"
-    ],
-    "nextAction": "Closed by #846",
-    "commit": "48bc9bbe86505d3d1fcfbf86dac3747093e9c119",
-    "tree": "57558efed008a3bed448a560138fe69c64f49d17",
-    "runId": 52631915738,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52631915738",
+    "nextAction": "Closed by #851",
+    "commit": "707e262da9fdb2e14d25cb42e59e2d7d7c68e1e6",
+    "tree": "9fe04e72dc7338635d91d25326ebb21a2d93c501",
+    "runId": 52647182833,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52647182833",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
@@ -10396,12 +10455,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration105-106-final-ci-receipt.json",
-    "sourcePackageSha256": "d9a4b450594520f20b3bee72a19120a7fb5a7203d7ab87c767bfd4ba1a105b03"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-social-eligibility-final-ci-receipt.json",
+    "sourcePackageSha256": "d352fe743632bb6e6b835365f71c9b0b685348968b270cf98aad2b696ffe500c"
   },
   "activeTask": {
-    "id": "ADMIN-SOCIAL-ELIGIBILITY",
-    "title": "Distinguish linked accounts from local YouTube eligibility in Admin",
+    "id": "INTEGRATION107-108",
+    "title": "Integrate channel health and reporting coverage",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10415,9 +10474,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
+    "taskId": "INTEGRATION107-108",
     "status": "awaiting_exact_ci",
-    "baseCommit": "48bc9bbe86505d3d1fcfbf86dac3747093e9c119",
+    "baseCommit": "707e262da9fdb2e14d25cb42e59e2d7d7c68e1e6",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10426,10 +10485,19 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-admin.ts",
-      "apps/api/src/social-channel-directory.ts",
-      "apps/web/app/platform-directory-model.ts",
-      "apps/web/app/platform-directory.tsx",
+      "apps/api/src/alerts.ts",
+      "apps/api/src/attribution.ts",
+      "apps/api/src/social-health-summary.ts",
+      "apps/api/src/value.ts",
+      "apps/web/app/analytics-helpers.ts",
+      "apps/web/app/analytics-panel.tsx",
+      "apps/web/app/attribution-panel.tsx",
+      "apps/web/app/command-center-cards.module.css",
+      "apps/web/app/command-center-cards.tsx",
+      "apps/web/app/command-center-helpers.ts",
+      "apps/web/app/value-helpers.ts",
+      "apps/web/app/workspace-alerts.module.css",
+      "apps/web/app/workspace-alerts.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10439,17 +10507,23 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-social-eligibility-evidence.json",
+      "docs/qa/integration107-108-evidence.json",
+      "docs/qa/social-health-alerts-value.json",
+      "docs/qa/social-reporting-coverage.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-admin.ts",
-      "tests/integration/platform-admin.test.ts",
-      "tests/platform-admin.test.ts",
-      "tests/platform-directory-ui.test.ts",
-      "tests/ui/platform-operations.spec.ts"
+      "packages/core/analytics.ts",
+      "packages/core/attribution.ts",
+      "tests/integration/social-health-alerts-value.test.ts",
+      "tests/integration/social-reporting-coverage.test.ts",
+      "tests/social-health-alerts-value.test.ts",
+      "tests/social-reporting-coverage.test.ts",
+      "tests/support/social-fixture.ts",
+      "tests/ui/social-health-alerts-value.spec.ts",
+      "tests/ui/social-reporting-coverage.spec.ts"
     ],
-    "evidence": "docs/qa/admin-social-eligibility-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-social-eligibility-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-social-eligibility-final-ci-receipt.json"
+    "evidence": "docs/qa/integration107-108-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration107-108-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration107-108-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -11080,11 +11154,15 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "regression": "Before the change, two eligible YouTube accounts among seven linked accounts returned no eligibility metric. The browser also accepted impossible totals. Tests cover expired access, expired and pending grants, revoked and foreign accounts, missing scope and null grant expiry.",
+    "heads": [
+      "95f0bd523d2e0a9445fdca01cb15708268eb96b8",
+      "7a36a1dc0778494cc69c65548b86104e8f7cc22a"
+    ],
+    "regression": "The PGlite fixture closed before socket cleanup completed during the first combined run. Both suites now wait for disconnected handlers and passed three consecutive runs of 12 tests. Both new regressions failed before integration fixes. Missing aggregate rows yielded zero and incomplete availability allowed unsupported claims in CSV.",
     "schemaVersion": 1,
-    "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
+    "taskId": "INTEGRATION107-108",
     "status": "awaiting_exact_ci",
-    "baseCommit": "48bc9bbe86505d3d1fcfbf86dac3747093e9c119",
+    "baseCommit": "707e262da9fdb2e14d25cb42e59e2d7d7c68e1e6",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -11093,10 +11171,19 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-admin.ts",
-      "apps/api/src/social-channel-directory.ts",
-      "apps/web/app/platform-directory-model.ts",
-      "apps/web/app/platform-directory.tsx",
+      "apps/api/src/alerts.ts",
+      "apps/api/src/attribution.ts",
+      "apps/api/src/social-health-summary.ts",
+      "apps/api/src/value.ts",
+      "apps/web/app/analytics-helpers.ts",
+      "apps/web/app/analytics-panel.tsx",
+      "apps/web/app/attribution-panel.tsx",
+      "apps/web/app/command-center-cards.module.css",
+      "apps/web/app/command-center-cards.tsx",
+      "apps/web/app/command-center-helpers.ts",
+      "apps/web/app/value-helpers.ts",
+      "apps/web/app/workspace-alerts.module.css",
+      "apps/web/app/workspace-alerts.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -11106,46 +11193,82 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-social-eligibility-evidence.json",
+      "docs/qa/integration107-108-evidence.json",
+      "docs/qa/social-health-alerts-value.json",
+      "docs/qa/social-reporting-coverage.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-admin.ts",
-      "tests/integration/platform-admin.test.ts",
-      "tests/platform-admin.test.ts",
-      "tests/platform-directory-ui.test.ts",
-      "tests/ui/platform-operations.spec.ts"
+      "packages/core/analytics.ts",
+      "packages/core/attribution.ts",
+      "tests/integration/social-health-alerts-value.test.ts",
+      "tests/integration/social-reporting-coverage.test.ts",
+      "tests/social-health-alerts-value.test.ts",
+      "tests/social-reporting-coverage.test.ts",
+      "tests/support/social-fixture.ts",
+      "tests/ui/social-health-alerts-value.spec.ts",
+      "tests/ui/social-reporting-coverage.spec.ts"
     ],
-    "evidence": "docs/qa/admin-social-eligibility-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-social-eligibility-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-social-eligibility-final-ci-receipt.json",
-    "title": "Distinguish linked accounts from local YouTube eligibility in Admin",
-    "scope": "Platform organization details distinguish linked social accounts from locally eligible YouTube accounts. Both counts use one repeatable-read snapshot. The directory and Admin use the same eligibility conditions. Live upload access remains unverified.",
+    "evidence": "docs/qa/integration107-108-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration107-108-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration107-108-final-ci-receipt.json",
+    "title": "Integrate channel health and reporting coverage",
+    "scope": "Alerts and Value use workspace channel health. Analytics and Attribution distinguish linked accounts from live external measurement. Incomplete aggregates cannot imply zero channels, and attribution exports require explicit availability flags before printing linked counts.",
     "recordedLocalDate": "2026-12-30",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 13,
+      "unitPassed": 50,
       "httpPassed": 2,
-      "browserPassed": 41,
+      "browserPassed": 27,
       "flows": [
         {
-          "spec": "platform-operations",
+          "spec": "social-health-alerts-value",
           "http": 1,
-          "browser": 40
+          "browser": 2
         },
         {
-          "spec": "social-channel-directory",
+          "spec": "social-reporting-coverage",
           "http": 1,
           "browser": 1
+        },
+        {
+          "spec": "attribution",
+          "http": 0,
+          "browser": 4
+        },
+        {
+          "spec": "analytics",
+          "http": 0,
+          "browser": 9
+        },
+        {
+          "spec": "alerts",
+          "http": 0,
+          "browser": 2
+        },
+        {
+          "spec": "command-center-safety",
+          "http": 0,
+          "browser": 2
+        },
+        {
+          "spec": "value",
+          "http": 0,
+          "browser": 7
         }
       ],
       "httpSpecs": [
-        "platform-admin.test.ts",
-        "social-channel-directory.test.ts"
+        "social-health-alerts-value.test.ts",
+        "social-reporting-coverage.test.ts"
       ],
       "unit": [
-        "platform-admin.test.ts",
-        "platform-directory-ui.test.ts",
-        "social-channel-directory.test.ts"
+        "social-health-alerts-value.test.ts",
+        "social-reporting-coverage.test.ts",
+        "alerts.test.ts",
+        "command-center-safety.test.ts",
+        "value-ui.test.ts",
+        "analytics-ui.test.ts",
+        "analytics.test.ts",
+        "attribution.test.ts"
       ],
       "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
       "populatedUpgrade": true,
@@ -11153,14 +11276,14 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the admin-social-eligibility receipt. Verify Antigravity handoff for #107 and #108. Inspect AI Media gaps against the master requirements. Preserve #69, #91 and #92.",
+    "nextAction": "Check the integration107-108 receipt. Inspect AI Media against master requirements and current ownership. Preserve #69, #91 and #92.",
     "prior": [
       {
-        "taskId": "INTEGRATION105-106",
-        "commit": "48bc9bbe86505d3d1fcfbf86dac3747093e9c119",
-        "tree": "57558efed008a3bed448a560138fe69c64f49d17",
-        "runId": 52631915738,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52631915738",
+        "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
+        "commit": "707e262da9fdb2e14d25cb42e59e2d7d7c68e1e6",
+        "tree": "9fe04e72dc7338635d91d25326ebb21a2d93c501",
+        "runId": 52647182833,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52647182833",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
@@ -11174,8 +11297,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration105-106-final-ci-receipt.json",
-        "sourcePackageSha256": "d9a4b450594520f20b3bee72a19120a7fb5a7203d7ab87c767bfd4ba1a105b03"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-social-eligibility-final-ci-receipt.json",
+        "sourcePackageSha256": "d352fe743632bb6e6b835365f71c9b0b685348968b270cf98aad2b696ffe500c"
       }
     ]
   },
@@ -24609,10 +24732,19 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/platform-admin.ts",
-    "apps/api/src/social-channel-directory.ts",
-    "apps/web/app/platform-directory-model.ts",
-    "apps/web/app/platform-directory.tsx",
+    "apps/api/src/alerts.ts",
+    "apps/api/src/attribution.ts",
+    "apps/api/src/social-health-summary.ts",
+    "apps/api/src/value.ts",
+    "apps/web/app/analytics-helpers.ts",
+    "apps/web/app/analytics-panel.tsx",
+    "apps/web/app/attribution-panel.tsx",
+    "apps/web/app/command-center-cards.module.css",
+    "apps/web/app/command-center-cards.tsx",
+    "apps/web/app/command-center-helpers.ts",
+    "apps/web/app/value-helpers.ts",
+    "apps/web/app/workspace-alerts.module.css",
+    "apps/web/app/workspace-alerts.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -24622,13 +24754,19 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin-social-eligibility-evidence.json",
+    "docs/qa/integration107-108-evidence.json",
+    "docs/qa/social-health-alerts-value.json",
+    "docs/qa/social-reporting-coverage.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-admin.ts",
-    "tests/integration/platform-admin.test.ts",
-    "tests/platform-admin.test.ts",
-    "tests/platform-directory-ui.test.ts",
-    "tests/ui/platform-operations.spec.ts"
+    "packages/core/analytics.ts",
+    "packages/core/attribution.ts",
+    "tests/integration/social-health-alerts-value.test.ts",
+    "tests/integration/social-reporting-coverage.test.ts",
+    "tests/social-health-alerts-value.test.ts",
+    "tests/social-reporting-coverage.test.ts",
+    "tests/support/social-fixture.ts",
+    "tests/ui/social-health-alerts-value.spec.ts",
+    "tests/ui/social-reporting-coverage.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -29501,34 +29639,64 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
+    "taskId": "INTEGRATION107-108",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 13,
+      "unitPassed": 50,
       "httpPassed": 2,
-      "browserPassed": 41,
+      "browserPassed": 27,
       "flows": [
         {
-          "spec": "platform-operations",
+          "spec": "social-health-alerts-value",
           "http": 1,
-          "browser": 40
+          "browser": 2
         },
         {
-          "spec": "social-channel-directory",
+          "spec": "social-reporting-coverage",
           "http": 1,
           "browser": 1
+        },
+        {
+          "spec": "attribution",
+          "http": 0,
+          "browser": 4
+        },
+        {
+          "spec": "analytics",
+          "http": 0,
+          "browser": 9
+        },
+        {
+          "spec": "alerts",
+          "http": 0,
+          "browser": 2
+        },
+        {
+          "spec": "command-center-safety",
+          "http": 0,
+          "browser": 2
+        },
+        {
+          "spec": "value",
+          "http": 0,
+          "browser": 7
         }
       ],
       "httpSpecs": [
-        "platform-admin.test.ts",
-        "social-channel-directory.test.ts"
+        "social-health-alerts-value.test.ts",
+        "social-reporting-coverage.test.ts"
       ],
       "unit": [
-        "platform-admin.test.ts",
-        "platform-directory-ui.test.ts",
-        "social-channel-directory.test.ts"
+        "social-health-alerts-value.test.ts",
+        "social-reporting-coverage.test.ts",
+        "alerts.test.ts",
+        "command-center-safety.test.ts",
+        "value-ui.test.ts",
+        "analytics-ui.test.ts",
+        "analytics.test.ts",
+        "attribution.test.ts"
       ],
       "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
       "populatedUpgrade": true,
@@ -29536,7 +29704,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/admin-social-eligibility-evidence.json"
+    "evidence": "docs/qa/integration107-108-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

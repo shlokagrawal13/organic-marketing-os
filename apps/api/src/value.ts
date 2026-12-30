@@ -44,6 +44,12 @@ import {
   type TimeSavedReportCoverage,
   type TimeSavedTotals,
 } from "../../../packages/core/time-saved";
+import {
+  SOCIAL_EXPIRING_SOON_WINDOW_MS,
+  formatSocialHealthMilestoneDetail,
+  formatSocialHealthReasons,
+  querySocialHealthSummary,
+} from "./social-health-summary";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -803,7 +809,6 @@ export class ValueService {
     now: Date,
   ) {
     const sevenDaysAgo = new Date(now.getTime() - 7 * DAY_MS);
-    const expiringCutoff = new Date(now.getTime() + 48 * 60 * 60 * 1000);
 
     const org = await tx.organization.findUnique({
       where: { id: organizationId },
@@ -815,8 +820,7 @@ export class ValueService {
 
     const [
       brand,
-      activeConnectionCount,
-      connectionAttentionCount,
+      socialHealth,
       succeededStrategyCount,
       approvedStrategyCount,
       inFlightStrategyCount,
@@ -847,19 +851,12 @@ export class ValueService {
           updatedAt: true,
         },
       }),
-      tx.socialConnection.count({
-        where: { organizationId, revokedAt: null },
-      }),
-      tx.socialConnection.count({
-        where: {
-          organizationId,
-          revokedAt: null,
-          OR: [
-            { refreshPendingAt: { not: null } },
-            { tokenExpiresAt: { lt: expiringCutoff } },
-          ],
-        },
-      }),
+      querySocialHealthSummary(
+        tx,
+        organizationId,
+        now,
+        SOCIAL_EXPIRING_SOON_WINDOW_MS,
+      ),
       tx.aIJob.count({
         where: { organizationId, task: "strategy", status: "SUCCEEDED" },
       }),
@@ -1007,11 +1004,16 @@ export class ValueService {
       }),
     ]);
 
-    const onboarding = computeWorkspaceOnboardingProgress({
+    const staffRole = canViewOperationalTelemetry(role);
+    const socialMilestoneDetail = formatSocialHealthMilestoneDetail(
+      socialHealth,
+      staffRole,
+    );
+    const rawOnboarding = computeWorkspaceOnboardingProgress({
       profile: (brand?.profile as Record<string, unknown> | undefined) ?? null,
       creativeDna:
         (brand?.creativeDna as Record<string, unknown> | undefined) ?? null,
-      activeConnectionCount,
+      activeConnectionCount: socialHealth.linkedCount,
       succeededStrategyCount,
       approvedStrategyCount,
       inFlightStrategyCount,
@@ -1021,22 +1023,90 @@ export class ValueService {
       scheduledCount: scheduledAllCount,
       confirmedPublicationCount,
     });
+    const onboarding = {
+      ...rawOnboarding,
+      milestones: rawOnboarding.milestones.map((m) =>
+        m.id === "social_connections"
+          ? { ...m, detail: socialMilestoneDetail }
+          : m,
+      ),
+      nextMilestone:
+        rawOnboarding.nextMilestone?.id === "social_connections"
+          ? {
+              ...rawOnboarding.nextMilestone,
+              detail: socialMilestoneDetail,
+            }
+          : rawOnboarding.nextMilestone,
+    };
 
     const policy = creditPolicy();
     const lowThreshold = creditsLowThreshold();
-    const alerts = buildCommandCenterAlerts({
+    const rawAlerts = buildCommandCenterAlerts({
       role,
       unknownAttemptCount,
       needsReviewScheduleCount,
       failedAi7d,
       failedMedia7d,
       failedRender7d,
-      connectionAttentionCount,
+      connectionAttentionCount: socialHealth.needsAttentionCount,
       creditMode: policy.mode,
       creditAvailable: creditAccount?.available ?? 0,
       creditLowThreshold: lowThreshold,
       onboarding,
     });
+    const connectionAlertAllowed = role === "OWNER" || role === "ADMIN";
+    const alerts = (() => {
+      if (!connectionAlertAllowed) return rawAlerts;
+      if (socialHealth.needsAttentionCount > 0) {
+        const reasonText = formatSocialHealthReasons(socialHealth.reasons);
+        const expiringNote =
+          socialHealth.expiringSoonCount > 0
+            ? ` ${socialHealth.expiringSoonCount} eligible channel(s) also expire within ${socialHealth.expiringWindowHours}h (not double-counted).`
+            : "";
+        return rawAlerts.map((alert) =>
+          alert.code === "connection_attention"
+            ? {
+                ...alert,
+                title: `${socialHealth.needsAttentionCount} linked channel connection${socialHealth.needsAttentionCount === 1 ? "" : "s"} need attention`,
+                detail: `${socialHealth.locallyEligibleCount} locally eligible for YouTube upload review; ${socialHealth.needsAttentionCount} blocked (${reasonText}).${expiringNote} Expired access does not confirm provider revocation. Live provider status is unverified.`,
+                count: socialHealth.needsAttentionCount,
+                targetView: "integrations" as const,
+                actionLabel: "Open Connections",
+              }
+            : alert,
+        );
+      }
+      if (socialHealth.expiringSoonCount > 0) {
+        const withoutFallback = rawAlerts.filter(
+          (a) => a.code !== "onboarding_next_step",
+        );
+        return [
+          ...withoutFallback,
+          {
+            id: "alert-connection-attention",
+            code: "connection_attention" as const,
+            severity: "warning" as const,
+            title: `${socialHealth.expiringSoonCount} eligible channel connection${socialHealth.expiringSoonCount === 1 ? "" : "s"} expiring within ${socialHealth.expiringWindowHours}h`,
+            detail: `Stored access token or refresh grant expiry is within ${socialHealth.expiringWindowHours}h for ${socialHealth.expiringSoonCount} of ${socialHealth.locallyEligibleCount} locally eligible channel(s). Live provider status is unverified.`,
+            count: socialHealth.expiringSoonCount,
+            targetView: "integrations" as const,
+            actionLabel: "Open Connections",
+          },
+        ];
+      }
+      return rawAlerts;
+    })();
+
+    const socialHealthSnapshot = staffRole
+      ? {
+          availableForRole: true,
+          ...socialHealth,
+        }
+      : {
+          availableForRole: false,
+          reason:
+            "Social channel readiness counts are restricted to workspace staff.",
+        };
 
     let timeSavedSnapshot: Record<string, unknown>;
     if (canViewOperationalTelemetry(role)) {
@@ -1100,6 +1170,7 @@ export class ValueService {
         })),
       },
       alerts,
+      socialHealth: socialHealthSnapshot,
       timeSaved: timeSavedSnapshot,
       externalMetrics: {
         available: false,

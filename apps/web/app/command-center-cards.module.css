@@ -159,6 +159,23 @@
   margin-top: 0.75rem;
 }
 
+.readinessStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.5rem;
+  min-width: 0;
+}
+
+.reasonList {
+  margin: 0.25rem 0 0.5rem;
+  padding-left: 1.15rem;
+  font-size: 0.875rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .externalNote {
   margin-top: 0.75rem;
   overflow-wrap: anywhere;

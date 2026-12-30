@@ -67,6 +67,7 @@ import {
   type AnalyticsOverview,
   type AnalyticsPublicationPlatformsResponse,
   type AnalyticsTrendsResponse,
+  validateAnalyticsOverview,
   type PublicationPlatformExportScope,
   type PublicationPlatformSort,
 } from "./analytics-helpers";
@@ -2239,6 +2240,7 @@ export default function AnalyticsPanel({
       if (controller.signal.aborted || generation !== coreGeneration.current) {
         return;
       }
+      validateAnalyticsOverview(nextOverview);
       if (usageForbiddenDuringFetch) {
         setAiUsageRevoked(true);
       }
@@ -3337,8 +3339,11 @@ export default function AnalyticsPanel({
                     <small>
                       {overview.publishing.schedules.total} scheduled ·{" "}
                       {overview.publishing.attempts.confirmed} confirmed ·{" "}
-                      {overview.publishing.activeConnections} connection
-                      {overview.publishing.activeConnections === 1 ? "" : "s"}
+                      {overview.publishing.activeConnections} linked channel
+                      {overview.publishing.activeConnections === 1
+                        ? ""
+                        : "s"}{" "}
+                      (non-revoked, all-time, readiness unverified)
                     </small>
                   </section>
                 </div>

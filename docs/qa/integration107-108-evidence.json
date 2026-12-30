@@ -1,0 +1,149 @@
+{
+  "heads": [
+    "95f0bd523d2e0a9445fdca01cb15708268eb96b8",
+    "7a36a1dc0778494cc69c65548b86104e8f7cc22a"
+  ],
+  "regression": "The PGlite fixture closed before socket cleanup completed during the first combined run. Both suites now wait for disconnected handlers and passed three consecutive runs of 12 tests. Both new regressions failed before integration fixes. Missing aggregate rows yielded zero and incomplete availability allowed unsupported claims in CSV.",
+  "schemaVersion": 1,
+  "taskId": "INTEGRATION107-108",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "707e262da9fdb2e14d25cb42e59e2d7d7c68e1e6",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/alerts.ts",
+    "apps/api/src/attribution.ts",
+    "apps/api/src/social-health-summary.ts",
+    "apps/api/src/value.ts",
+    "apps/web/app/analytics-helpers.ts",
+    "apps/web/app/analytics-panel.tsx",
+    "apps/web/app/attribution-panel.tsx",
+    "apps/web/app/command-center-cards.module.css",
+    "apps/web/app/command-center-cards.tsx",
+    "apps/web/app/command-center-helpers.ts",
+    "apps/web/app/value-helpers.ts",
+    "apps/web/app/workspace-alerts.module.css",
+    "apps/web/app/workspace-alerts.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/integration107-108-evidence.json",
+    "docs/qa/social-health-alerts-value.json",
+    "docs/qa/social-reporting-coverage.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/analytics.ts",
+    "packages/core/attribution.ts",
+    "tests/integration/social-health-alerts-value.test.ts",
+    "tests/integration/social-reporting-coverage.test.ts",
+    "tests/social-health-alerts-value.test.ts",
+    "tests/social-reporting-coverage.test.ts",
+    "tests/support/social-fixture.ts",
+    "tests/ui/social-health-alerts-value.spec.ts",
+    "tests/ui/social-reporting-coverage.spec.ts"
+  ],
+  "evidence": "docs/qa/integration107-108-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration107-108-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration107-108-final-ci-receipt.json",
+  "title": "Integrate channel health and reporting coverage",
+  "scope": "Alerts and Value use workspace channel health. Analytics and Attribution distinguish linked accounts from live external measurement. Incomplete aggregates cannot imply zero channels, and attribution exports require explicit availability flags before printing linked counts.",
+  "recordedLocalDate": "2026-12-30",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 50,
+    "httpPassed": 2,
+    "browserPassed": 27,
+    "flows": [
+      {
+        "spec": "social-health-alerts-value",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "social-reporting-coverage",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "attribution",
+        "http": 0,
+        "browser": 4
+      },
+      {
+        "spec": "analytics",
+        "http": 0,
+        "browser": 9
+      },
+      {
+        "spec": "alerts",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "command-center-safety",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "value",
+        "http": 0,
+        "browser": 7
+      }
+    ],
+    "httpSpecs": [
+      "social-health-alerts-value.test.ts",
+      "social-reporting-coverage.test.ts"
+    ],
+    "unit": [
+      "social-health-alerts-value.test.ts",
+      "social-reporting-coverage.test.ts",
+      "alerts.test.ts",
+      "command-center-safety.test.ts",
+      "value-ui.test.ts",
+      "analytics-ui.test.ts",
+      "analytics.test.ts",
+      "attribution.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the integration107-108 receipt. Inspect AI Media against master requirements and current ownership. Preserve #69, #91 and #92.",
+  "prior": [
+    {
+      "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
+      "commit": "707e262da9fdb2e14d25cb42e59e2d7d7c68e1e6",
+      "tree": "9fe04e72dc7338635d91d25326ebb21a2d93c501",
+      "runId": 52647182833,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52647182833",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 972,
+        "http": 162,
+        "browser": 365,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-social-eligibility-final-ci-receipt.json",
+      "sourcePackageSha256": "d352fe743632bb6e6b835365f71c9b0b685348968b270cf98aad2b696ffe500c"
+    }
+  ]
+}

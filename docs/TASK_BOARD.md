@@ -1,3 +1,9 @@
+## INTEGRATION107-108 - 2026-12-30
+
+Alerts and Value use workspace channel health. Analytics and Attribution distinguish linked accounts from live external measurement. Incomplete aggregates cannot imply zero channels, and attribution exports require explicit availability flags before printing linked counts.
+
+Production builds, 50 focused tests, 2 focused HTTP tests, 27 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/integration107-108-evidence.json. ADMIN-SOCIAL-ELIGIBILITY at 707e262d passed all 41 steps of #851 with a paired receipt. Check the integration107-108 receipt. Inspect AI Media against master requirements and current ownership. Preserve #69, #91 and #92. Live providers, devices, deployment and full acceptance remain open.
+
 ## ADMIN-SOCIAL-ELIGIBILITY - 2026-12-30
 
 Platform organization details distinguish linked social accounts from locally eligible YouTube accounts. Both counts use one repeatable-read snapshot. The directory and Admin use the same eligibility conditions. Live upload access remains unverified.
@@ -1807,7 +1813,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-SOCIAL-ELIGIBILITY | awaiting_exact_ci | Platform Admin | Linked and eligible accounts | Check exact CI | docs/qa/admin-social-eligibility-evidence.json |
+| INTEGRATION107-108 | awaiting_exact_ci | Social | Channel health and reporting coverage | Check exact CI | docs/qa/integration107-108-evidence.json |
+| ADMIN-SOCIAL-ELIGIBILITY | completed_published_exact_ci_verified_package_receipt_paired | Platform Admin | Linked and eligible accounts | Closed by #851 | docs/qa/admin-social-eligibility-evidence.json |
 | INTEGRATION105-106 | completed_published_exact_ci_verified_package_receipt_paired | Publishing | Schedule timing and channel directory | Closed by #846 | docs/qa/integration105-106-evidence.json |
 | STUDIO-SEEK-FOCUS | completed_published_exact_ci_verified_package_receipt_paired | Video Studio | Preview keyboard focus | Closed by #845 | docs/qa/studio-seek-focus-evidence.json |
 | INTEGRATION103-104 | completed_published_exact_ci_verified_package_receipt_paired | Publishing | Social channel readiness and grant expiry | Closed by #844 | docs/qa/integration103-104-evidence.json |

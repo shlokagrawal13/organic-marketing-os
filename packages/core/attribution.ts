@@ -968,6 +968,11 @@ export interface AttributionCsvReportInput {
   window: { startDate: string | null; endDate: string | null };
   campaignFilter: { id: string | null; name: string | null };
   readinessFilter: string;
+  availability?: {
+    activeSocialConnections?: number;
+    externalAnalyticsConnected?: boolean;
+    externalCrmConnected?: boolean;
+  };
   coverage: {
     totalMatchingItems: number;
     scannedItems: number;
@@ -1058,6 +1063,47 @@ export function serializeAttributionCsvReport(
     );
   }
 
+  const linkedChannelNote = (() => {
+    const avail = report.availability;
+    if (!avail) return "";
+    if (
+      avail.externalAnalyticsConnected !== undefined &&
+      avail.externalAnalyticsConnected !== false
+    ) {
+      throw new Error(
+        "Refusing attribution CSV export with contradictory externalAnalyticsConnected value.",
+      );
+    }
+    if (
+      avail.externalCrmConnected !== undefined &&
+      avail.externalCrmConnected !== false
+    ) {
+      throw new Error(
+        "Refusing attribution CSV export with contradictory externalCrmConnected value.",
+      );
+    }
+    if (avail.activeSocialConnections !== undefined) {
+      if (
+        avail.externalAnalyticsConnected !== false ||
+        avail.externalCrmConnected !== false
+      ) {
+        throw new Error(
+          "Attribution CSV requires explicit external availability for linked channel counts.",
+        );
+      }
+      if (
+        !Number.isSafeInteger(avail.activeSocialConnections) ||
+        avail.activeSocialConnections < 0
+      ) {
+        throw new Error(
+          "Refusing attribution CSV export with invalid activeSocialConnections count.",
+        );
+      }
+      return ` linked_non_revoked_channels=${avail.activeSocialConnections} (all-time workspace count; readiness_unverified; external_analytics=false; external_crm=false).`;
+    }
+    return "";
+  })();
+
   rows.push(
     formatCsvRow([
       "readiness_summary",
@@ -1071,7 +1117,7 @@ export function serializeAttributionCsvReport(
       report.readinessSummary.confirmedPublications,
       "rejected_unsafe_urls",
       report.readinessSummary.rejectedUnsafeUrlCount,
-      "External engagement, web clicks, leads, CRM stages, conversions, and revenue remain Unavailable without connected tracking.",
+      `External engagement, web clicks, leads, CRM stages, conversions, and revenue remain Unavailable without connected tracking.${linkedChannelNote}`,
     ]),
   );
 

@@ -494,7 +494,7 @@ export class AttributionService {
         externalAnalyticsConnected: false as const,
         externalCrmConnected: false as const,
         notice:
-          "Only internal Content & confirmed publication stages are backed by PostgreSQL records. Engagement, Profile Visit, Website, Lead, CRM, Conversion, and Revenue remain unavailable until external tracking and CRM connectors are enabled.",
+          "Only internal Content & confirmed publication stages are backed by PostgreSQL records. Engagement, Profile Visit, Website, Lead, CRM, Conversion, and Revenue remain unavailable until external tracking and CRM connectors are enabled. Linked social account counts reflect all-time non-revoked connections (readiness unverified) and do not prove analytics sync, views, leads, conversions, or revenue.",
       },
       internalSummary: {
         contentCreated,

@@ -26,6 +26,10 @@ import {
   findForbiddenAlertFields,
   type WorkspaceAlertItem,
 } from "../../../packages/core/alerts";
+import {
+  formatSocialHealthReasons,
+  querySocialHealthSummary,
+} from "./social-health-summary";
 
 @Injectable()
 export class AlertsService {
@@ -56,8 +60,7 @@ export class AlertsService {
       failedAttemptsRecent,
       unknownAttemptsTotal,
       reviewSchedules,
-      activeSocialConnections,
-      reauthSocialConnections,
+      socialHealthResult,
       staleRunningRenders,
       staleQueuedRenders,
       failedRendersRecent,
@@ -95,19 +98,9 @@ export class AlertsService {
           status: { in: ["NEEDS_REVIEW", "REJECTED"] },
         },
       }),
-      this.db.socialConnection.count({
-        where: { organizationId, revokedAt: null },
-      }),
-      this.db.socialConnection.count({
-        where: {
-          organizationId,
-          revokedAt: null,
-          OR: [
-            { refreshPendingAt: { not: null } },
-            { refreshTokenExpiresAt: { lte: now } },
-          ],
-        },
-      }),
+      querySocialHealthSummary(this.db, organizationId, now)
+        .then((value) => ({ ok: true as const, value }))
+        .catch(() => ({ ok: false as const, value: null })),
       this.db.renderJob.count({
         where: {
           organizationId,
@@ -339,42 +332,113 @@ export class AlertsService {
       },
     });
 
-    // 2. Provider unavailable
-    const providerProblemCount =
-      openProviderCircuits + healthStoreErrors + reauthSocialConnections;
+    // 2. Provider unavailable (AI circuit health separated from local social channel readiness)
+    const socialHealth = socialHealthResult.ok
+      ? socialHealthResult.value
+      : null;
+    const socialHealthUnavailable = socialHealth === null;
+    const activeSocialConnections = socialHealth
+      ? socialHealth.linkedCount
+      : null;
+    const reauthSocialConnections = socialHealth
+      ? socialHealth.reasons.refreshUncertain +
+        socialHealth.reasons.grantExpired
+      : null;
+    const aiProblemCount = openProviderCircuits + healthStoreErrors;
+    const socialNeedsAttention = socialHealth
+      ? socialHealth.needsAttentionCount
+      : null;
+    const hasActiveProviderProblem =
+      aiProblemCount > 0 ||
+      (socialNeedsAttention !== null && socialNeedsAttention > 0);
+    const providerProblemCount = hasActiveProviderProblem
+      ? aiProblemCount + (socialNeedsAttention ?? 0)
+      : socialHealthUnavailable ||
+          (providerList.length === 0 && (activeSocialConnections ?? 0) === 0)
+        ? null
+        : 0;
+    const aiSummary = `AI providers: ${providerList.length} configured, ${openProviderCircuits} open circuit(s), ${healthStoreErrors} health store check error(s).`;
+    const channelSummary = socialHealth
+      ? (() => {
+          const reasonBreakdown = formatSocialHealthReasons(
+            socialHealth.reasons,
+          );
+          const expiringNote =
+            socialHealth.expiringSoonCount > 0
+              ? ` ${socialHealth.expiringSoonCount} eligible channel(s) expire within ${socialHealth.expiringWindowHours}h (not double-counted).`
+              : "";
+          const unknownGrantNote =
+            socialHealth.unknownRefreshExpiryCount > 0
+              ? ` ${socialHealth.unknownRefreshExpiryCount} eligible channel(s) have unknown refresh expiry.`
+              : "";
+          return socialHealth.needsAttentionCount > 0
+            ? `Channels: ${socialHealth.linkedCount} linked, ${socialHealth.locallyEligibleCount} locally eligible for YouTube upload review, ${socialHealth.needsAttentionCount} needing attention (${reasonBreakdown}).${expiringNote}${unknownGrantNote} Expired access does not confirm provider revocation.`
+            : `Channels: ${socialHealth.linkedCount} linked, ${socialHealth.locallyEligibleCount} locally eligible for YouTube upload review, 0 needing attention.${expiringNote}${unknownGrantNote}`;
+        })()
+      : "Channels: local readiness could not be evaluated right now (unavailable).";
+
     alerts.push({
       id: "PROVIDER_UNAVAILABLE",
       title: "Provider unavailable",
       severity:
-        openProviderCircuits > 0 || healthStoreErrors > 0
+        aiProblemCount > 0
           ? "CRITICAL"
-          : reauthSocialConnections > 0
+          : (socialNeedsAttention ?? 0) > 0
             ? "WARNING"
             : "INFO",
-      state:
-        providerProblemCount > 0
-          ? "ACTIVE"
-          : providerList.length === 0 && activeSocialConnections === 0
-            ? "UNAVAILABLE"
-            : "CLEAR",
+      state: hasActiveProviderProblem
+        ? "ACTIVE"
+        : socialHealthUnavailable ||
+            (providerList.length === 0 && (activeSocialConnections ?? 0) === 0)
+          ? "UNAVAILABLE"
+          : "CLEAR",
       financialRestricted: false,
       count: providerProblemCount,
-      summary:
-        providerProblemCount > 0
-          ? `${openProviderCircuits} AI provider circuit(s) open, ${healthStoreErrors} health store check error(s), and ${reauthSocialConnections} social grant(s) requiring reconnect.`
-          : `${providerList.length} configured AI provider(s) have closed circuits and ${activeSocialConnections} social connection(s) require no re-auth (live external provider probes remain offline).`,
+      summary: `${aiSummary} ${channelSummary} Live external provider probes and grant validity remain unverified offline.`,
       remediation:
-        providerProblemCount > 0
-          ? "Allow cooldown circuits to reset or reconnect expiring YouTube OAuth channels in Settings."
-          : "No provider outage detected in local circuit/grant state.",
+        aiProblemCount > 0 && (socialNeedsAttention ?? 0) > 0
+          ? "Allow AI provider cooldown circuits to reset, and ask an Owner or Admin to review and reconnect affected channels in Connections."
+          : aiProblemCount > 0
+            ? socialHealthUnavailable
+              ? "Allow AI provider cooldown circuits to reset. Recheck channel readiness in Connections once evaluation is available."
+              : "Allow AI provider cooldown circuits to reset before retrying provider calls."
+            : (socialNeedsAttention ?? 0) > 0
+              ? "Ask an Owner or Admin to review and reconnect affected channels in Connections."
+              : socialHealthUnavailable
+                ? "Retry alerts refresh or inspect linked accounts in Connections; readiness could not be determined."
+                : socialHealth && socialHealth.expiringSoonCount > 0
+                  ? "Open Connections to plan reconnects for eligible channels expiring within 48h."
+                  : providerList.length === 0 &&
+                      (activeSocialConnections ?? 0) === 0
+                    ? "Configure an AI provider or link a YouTube channel in Connections when ready."
+                    : "No local AI circuit outage or blocked channel grant detected. Open Connections to manage linked channels.",
       source: "RedisProviderHealthStore & SocialConnection",
       checkedAt: nowIso,
       details: {
         configuredProviders: providerList.length,
         openProviderCircuits,
         healthStoreErrors,
+        aiProblemCount,
         activeSocialConnections,
         reauthSocialConnections,
+        socialHealthUnavailable,
+        socialLinkedCount: socialHealth?.linkedCount ?? null,
+        socialLocallyEligibleCount: socialHealth?.locallyEligibleCount ?? null,
+        socialNeedsAttentionCount: socialHealth?.needsAttentionCount ?? null,
+        socialExpiringSoonCount: socialHealth?.expiringSoonCount ?? null,
+        socialExpiringWindowHours: socialHealth?.expiringWindowHours ?? null,
+        socialUnknownRefreshExpiryCount:
+          socialHealth?.unknownRefreshExpiryCount ?? null,
+        socialUnsupportedProviderCount:
+          socialHealth?.reasons.unsupportedProvider ?? null,
+        socialRefreshUncertainCount:
+          socialHealth?.reasons.refreshUncertain ?? null,
+        socialGrantExpiredCount: socialHealth?.reasons.grantExpired ?? null,
+        socialAccessTokenExpiredCount:
+          socialHealth?.reasons.accessTokenExpired ?? null,
+        socialMissingUploadScopeCount:
+          socialHealth?.reasons.missingUploadScope ?? null,
+        socialLiveVerified: socialHealth ? false : null,
       },
     });
 
@@ -533,9 +597,11 @@ export class AlertsService {
       financialRestricted: false,
       count: null,
       summary:
-        activeSocialConnections > 0
-          ? `Channel connected (${activeSocialConnections}), but asynchronous platform analytics ingestion is not implemented; sync status remains unavailable.`
-          : "No external analytics sync pipeline or connected analytics source is configured.",
+        activeSocialConnections === null
+          ? "Channel count could not be evaluated; asynchronous platform analytics ingestion is not implemented, so sync status remains unavailable."
+          : activeSocialConnections > 0
+            ? `Linked channels present (${activeSocialConnections}), but asynchronous platform analytics ingestion is not implemented; sync status remains unavailable.`
+            : "No external analytics sync pipeline or connected analytics source is configured.",
       remediation:
         "External analytics synchronization remains pending future asynchronous ingestion integration.",
       source: "SocialConnection & Analytics Pipeline contract",
