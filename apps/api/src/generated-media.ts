@@ -105,12 +105,24 @@ export class GeneratedMediaController {
     private store: MediaStorage,
     private cache: Cache,
   ) {}
-  private async mediaPlan(org: string): Promise<MediaPlan> {
+  private async mediaPlan(
+    org: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<MediaPlan> {
     if (creditPolicy().mode === "self_hosted") return "self_hosted";
-    const subscription = await this.db.billingSubscription.findUnique({
-      where: { organizationId: org },
-      select: { planId: true, status: true },
-    });
+    // Creation holds the organization lock to serialize new subscriptions.
+    // Lock an existing subscription too, since billing can update it directly.
+    const subscription = tx
+      ? (
+          await tx.$queryRaw<Array<{ planId: string; status: string }>>`
+            SELECT "planId", status FROM "BillingSubscription"
+            WHERE "organizationId" = ${org} FOR SHARE
+          `
+        )[0]
+      : await this.db.billingSubscription.findUnique({
+          where: { organizationId: org },
+          select: { planId: true, status: true },
+        });
     if (!subscription || !["ACTIVE", "TRIALING"].includes(subscription.status))
       return "free";
     return z
@@ -251,7 +263,7 @@ export class GeneratedMediaController {
     };
     const previous = await this.db.mediaGeneration.findUnique({ where });
     if (previous) return replay(previous);
-    let config;
+    let config: ReturnType<typeof mediaConfiguration>;
     try {
       config = mediaConfiguration(data.request.kind);
     } catch {
@@ -263,12 +275,15 @@ export class GeneratedMediaController {
       throw new ServiceUnavailableException(
         "This media provider is not configured.",
       );
-    const plan = await this.mediaPlan(org);
-    try {
-      validateMediaPreset(data.request, config, plan);
-    } catch (e) {
-      throw new BadRequestException((e as Error).message);
-    }
+    const preset = config;
+    const checkPreset = (plan: MediaPlan) => {
+      try {
+        validateMediaPreset(data.request, preset, plan);
+      } catch (e) {
+        throw new BadRequestException((e as Error).message);
+      }
+    };
+    checkPreset(await this.mediaPlan(org));
     const pricing = mediaPricing(data.request, config);
     const credits = creditPolicy().mode === "credits" ? pricing.credits : 0;
     if (credits > data.maxCredits)
@@ -286,6 +301,8 @@ export class GeneratedMediaController {
       await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${org} FOR UPDATE`;
       const duplicate = await tx.mediaGeneration.findUnique({ where });
       if (duplicate) return replay(duplicate);
+      const plan = await this.mediaPlan(org, tx);
+      checkPreset(plan);
       await this.assertSourceAssets(tx, org, data.request.sourceAssetIds);
       const active = await tx.mediaGeneration.count({
         where: { organizationId: org, state: { in: [...activeStates] } },

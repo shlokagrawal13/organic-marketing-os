@@ -1,0 +1,117 @@
+{
+  "localRetry": "The first generated-media-status browser test timed out on Workspace unavailable before navigation. The unchanged suite passed 4/4 with fresh disposable services. Cause unconfirmed.",
+  "regression": "A plan canceled during the storage check originally allowed generation. The new controller integration test verifies rejection and zero writes, then successful trial eligibility and an exact replay after cancellation.",
+  "schemaVersion": 1,
+  "taskId": "MEDIA-PLAN-RESERVATION",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "c518981c4f5538ade93abf3a431297180eb626d2",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/generated-media.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/GENERATED_MEDIA.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/media-plan-reservation-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/integration/media-plan-reservation.test.ts"
+  ],
+  "evidence": "docs/qa/media-plan-reservation-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-plan-reservation-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-plan-reservation-final-ci-receipt.json",
+  "title": "Recheck media plan eligibility when reserving credits",
+  "scope": "The media API checks the current plan under lock after storage readiness and before reserving credits. An ineligible model cannot create a job, reservation or queue audit. Replaying a saved request returns the original job without a second charge.",
+  "recordedLocalDate": "2026-12-30",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 34,
+    "httpPassed": 3,
+    "browserPassed": 9,
+    "flows": [
+      {
+        "spec": "generated-media-status",
+        "http": 1,
+        "browser": 4
+      },
+      {
+        "spec": "generated-media",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-history",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-workflow-polish",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-source-picker",
+        "http": 0,
+        "browser": 2
+      }
+    ],
+    "httpSpecs": [
+      "generated-media.test.ts",
+      "generated-media-history.test.ts"
+    ],
+    "integrationSpecs": [
+      "media-plan-reservation.test.ts"
+    ],
+    "unit": [
+      "openai-media.test.ts",
+      "media-worker-status.test.ts",
+      "generated-media-status.test.ts",
+      "generated-media.test.ts",
+      "generated-media-history.test.ts",
+      "generated-media-workflow-polish.test.ts",
+      "generated-media-source-picker.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the media-plan-reservation receipt. Review media job limits and queue recovery against the remaining requirements. Preserve #69, #91 and #92.",
+  "prior": [
+    {
+      "taskId": "BRAND-COPY",
+      "commit": "c518981c4f5538ade93abf3a431297180eb626d2",
+      "tree": "a4742669e40bc620491338cfc628a6f32129c709",
+      "runId": 52771919069,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52771919069",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 996,
+        "http": 166,
+        "browser": 375,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/brand-copy-final-ci-receipt.json",
+      "sourcePackageSha256": "4dba8ea4b52d1dde94ea24401a83bcd666d6e4f4886b79fa36fbab463fc04c08"
+    }
+  ]
+}

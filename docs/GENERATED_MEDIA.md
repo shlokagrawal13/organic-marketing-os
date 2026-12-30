@@ -40,8 +40,12 @@ model, price, runtime fixture, fallback provider or paid API test on startup.
 Do not expose the provider key to the frontend. Each media kind may also set
 `MEDIA_IMAGE_PLANS`, `MEDIA_VIDEO_PLANS` or `MEDIA_VOICE_PLANS` to a comma-separated
 allowlist of `free`, `starter`, `growth` and `self_hosted`; blank means the model
-is available to all plans. The workspace plan is resolved before queueing and the
-saved provider policy is frozen with the job.
+is available to all plans. The API checks the model against the workspace plan
+before checking storage. In credit mode it reads the plan again under lock in
+the transaction that reserves credits and queues the job. If the model is no
+longer available, the request creates no job, reservation or queue audit.
+An exact replay returns the original job without a second reservation.
+The saved provider policy remains frozen with the job.
 
 Optional reference-image editing uses the same configured GPT Image-compatible
 model and separate `MEDIA_IMAGE_EDIT_ESTIMATE_USD` and
