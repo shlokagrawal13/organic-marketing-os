@@ -1,3 +1,9 @@
+## CALENDAR-APPROVAL-PAGE - 2026-12-30
+
+Calendar reads approved renders for the returned page in one workspace and revision scoped query inside the original snapshot. Empty pages skip this read. Filtered scans still evaluate all candidates for readiness, totals and ordering.
+
+Production builds, 36 focused tests, 2 focused HTTP tests, 22 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/calendar-approval-page-evidence.json. MEDIA-TARGET at 65c61873 passed all 41 steps of #854 with a paired receipt. Check the calendar-approval-page receipt. Review claim evidence and unsupported guarantees in timed captions. Preserve #69, #91 and #92. Live providers, devices, deployment and full acceptance remain open.
+
 ## MEDIA-TARGET - 2026-12-30
 
 AI Media rejects duplicate scene identifiers before reserving credits or attaching an asset. The picker filters ambiguous drafts and checks fresh scene identifiers before generation and after attachment. A failed check preserves the prompt and saved content.
@@ -1825,7 +1831,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| MEDIA-TARGET | awaiting_exact_ci | AI Media | Unambiguous target scenes | Check exact CI | docs/qa/media-target-evidence.json |
+| CALENDAR-APPROVAL-PAGE | awaiting_exact_ci | Content Calendar | Page-only render evidence | Check exact CI | docs/qa/calendar-approval-page-evidence.json |
+| MEDIA-TARGET | completed_published_exact_ci_verified_package_receipt_paired | AI Media | Unambiguous target scenes | Closed by #854 | docs/qa/media-target-evidence.json |
 | MEDIA-STATUS | completed_published_exact_ci_verified_package_receipt_paired | AI Media | Worker freshness and generation estimates | Closed by #853 | docs/qa/media-status-evidence.json |
 | INTEGRATION107-108 | completed_published_exact_ci_verified_package_receipt_paired | Social | Channel health and reporting coverage | Closed by #852 | docs/qa/integration107-108-evidence.json |
 | ADMIN-SOCIAL-ELIGIBILITY | completed_published_exact_ci_verified_package_receipt_paired | Platform Admin | Linked and eligible accounts | Closed by #851 | docs/qa/admin-social-eligibility-evidence.json |

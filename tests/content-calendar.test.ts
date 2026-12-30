@@ -368,7 +368,7 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
         scenes: [],
         revision: i === 1 ? 3 : 2,
         plannedAt: now,
-        updatedAt: now,
+        updatedAt: new Date(now.getTime() - i),
       }));
       await prisma.contentItem.createMany({ data: items });
       const render = (index: number, revision: number) => ({
@@ -429,7 +429,36 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
         now,
       );
       assert.equal(page.summary.totalInWindow, 101);
-      assert.deepEqual(batches, [100, 1]);
+      assert.deepEqual(batches, [2]);
+      assert.deepEqual(
+        page.items.map((item) => [item.id, item.hasApprovedRenderForRevision]),
+        [
+          [items[0]!.id, true],
+          [items[1]!.id, false],
+        ],
+      );
+      const next = await queryWorkspaceContentCalendar(
+        measured as any,
+        org.id,
+        { ...range, take: 2, readiness: "BLOCKED", cursor: page.nextCursor },
+        now,
+      );
+      assert.equal(next.resultVersion, page.resultVersion);
+      assert.deepEqual(
+        next.items.map((item) => [item.id, item.hasApprovedRenderForRevision]),
+        [
+          [items[2]!.id, false],
+          [items[3]!.id, false],
+        ],
+      );
+      const empty = await queryWorkspaceContentCalendar(
+        measured as any,
+        org.id,
+        { ...range, take: 2, approval: "APPROVAL_READY" },
+        now,
+      );
+      assert.equal(empty.items.length, 0);
+      assert.deepEqual(batches, [2, 2]);
       assert.equal(
         returned.reduce((a, b) => a + b, 0),
         1,
@@ -440,14 +469,14 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
         { ...range, take: 100 },
         now,
       );
-      assert.deepEqual(batches, [100, 1, 100]);
+      assert.deepEqual(batches, [2, 2, 100]);
       const last = await queryWorkspaceContentCalendar(
         measured as any,
         org.id,
         { ...range, cursor: plain.nextCursor },
         now,
       );
-      assert.deepEqual(batches, [100, 1, 100, 1]);
+      assert.deepEqual(batches, [2, 2, 100, 1]);
       assert.deepEqual(
         [...plain.items, ...last.items]
           .filter((item) => item.hasApprovedRenderForRevision)

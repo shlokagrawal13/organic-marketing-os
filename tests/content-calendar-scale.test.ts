@@ -413,6 +413,7 @@ describe("CONTENT-01S..U Calendar benchmark guards, independent oracle, and quer
               renderJob: {
                 async groupBy({ args, query }) {
                   counts.renderGroupBy++;
+                  assert.equal(args.where?.OR?.length, 25);
                   return query(args);
                 },
               },
@@ -455,7 +456,7 @@ describe("CONTENT-01S..U Calendar benchmark guards, independent oracle, and quer
           // 101 rows -> 2 bounded chunks of 100 and 1 (never 101 per-item queries).
           assert.equal(counts.contentFindMany, 2);
           assert.equal(counts.intentFindMany, 0);
-          assert.equal(counts.renderGroupBy, 2);
+          assert.equal(counts.renderGroupBy, 1);
           assert.ok(counts.claimFindMany <= 2);
         }
       });

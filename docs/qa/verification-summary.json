@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "MEDIA-TARGET",
+    "taskId": "CALENDAR-APPROVAL-PAGE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-target-evidence.json",
-    "scope": "AI Media rejects duplicate scene identifiers before reserving credits or attaching an asset. The picker filters ambiguous drafts and checks fresh scene identifiers before generation and after attachment. A failed check preserves the prompt and saved content.",
-    "nextAction": "Check the media-target receipt. Review remaining Content Calendar read performance and policy coverage against the task board. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/calendar-approval-page-evidence.json",
+    "scope": "Calendar reads approved renders for the returned page in one workspace and revision scoped query inside the original snapshot. Empty pages skip this read. Filtered scans still evaluate all candidates for readiness, totals and ordering.",
+    "nextAction": "Check the calendar-approval-page receipt. Review claim evidence and unsupported guarantees in timed captions. Preserve #69, #91 and #92."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,65 +841,172 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "MEDIA-TARGET",
+    "taskId": "CALENDAR-APPROVAL-PAGE",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 50,
+    "unitPassed": 36,
     "httpPassed": 2,
-    "browserPassed": 21,
+    "browserPassed": 22,
     "flows": [
       {
-        "spec": "generated-media-status",
-        "http": 1,
-        "browser": 4
+        "spec": "content-calendar",
+        "http": 2,
+        "browser": 19
       },
       {
-        "spec": "generated-media",
-        "http": 1,
-        "browser": 1
-      },
-      {
-        "spec": "generated-media-history",
-        "http": 0,
-        "browser": 1
-      },
-      {
-        "spec": "generated-media-workflow-polish",
-        "http": 0,
-        "browser": 1
-      },
-      {
-        "spec": "generated-media-source-picker",
+        "spec": "calendar-schedule-overlap",
         "http": 0,
         "browser": 2
       },
       {
-        "spec": "workspace-switch-media-social",
+        "spec": "calendar-timezone-comparison",
         "http": 0,
-        "browser": 12
+        "browser": 1
       }
     ],
     "httpSpecs": [
-      "generated-media-history.test.ts",
-      "generated-media.test.ts"
+      "content-calendar.test.ts"
     ],
     "unit": [
-      "workspace-switch-guards.test.ts",
-      "openai-media.test.ts",
-      "media-worker-status.test.ts",
-      "generated-media-status.test.ts",
-      "generated-media.test.ts",
-      "generated-media-history.test.ts",
-      "generated-media-workflow-polish.test.ts",
-      "generated-media-source-picker.test.ts",
-      "platform-operations.test.ts"
+      "content-calendar.test.ts",
+      "calendar-schedule-overlap.test.ts",
+      "calendar-timezone-comparison.test.ts",
+      "content-calendar-scale.test.ts",
+      "content-calendar-ui.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/media-target-evidence.json"
+    "benchmark": {
+      "environment": "Isolated PostgreSQL, five samples after one warmup. Local timings only. No concurrent writes or EXPLAIN.",
+      "profiles": [
+        {
+          "profile": "1k",
+          "cases": [
+            {
+              "name": "unfiltered_page1_take25",
+              "matched": 1000,
+              "queriesBefore": 8,
+              "queriesAfter": 8,
+              "medianBeforeMs": 18.594,
+              "medianAfterMs": 18.172
+            },
+            {
+              "name": "unfiltered_campaign_platform_page1",
+              "matched": 0,
+              "queriesBefore": 4,
+              "queriesAfter": 4,
+              "medianBeforeMs": 9.411,
+              "medianAfterMs": 9.419
+            },
+            {
+              "name": "filtered_readiness_blocked_take25",
+              "matched": 904,
+              "queriesBefore": 43,
+              "queriesAfter": 34,
+              "medianBeforeMs": 214.662,
+              "medianAfterMs": 181.667
+            },
+            {
+              "name": "filtered_readiness_publish_ready_take25",
+              "matched": 96,
+              "queriesBefore": 14,
+              "queriesAfter": 12,
+              "medianBeforeMs": 61.107,
+              "medianAfterMs": 58.285
+            },
+            {
+              "name": "filtered_approval_awaiting_take25",
+              "matched": 547,
+              "queriesBefore": 30,
+              "queriesAfter": 24,
+              "medianBeforeMs": 138.324,
+              "medianAfterMs": 112.901
+            },
+            {
+              "name": "filtered_combined_format_approval_blocked",
+              "matched": 126,
+              "queriesBefore": 14,
+              "queriesAfter": 12,
+              "medianBeforeMs": 59.737,
+              "medianAfterMs": 49.197
+            },
+            {
+              "name": "empty_match_status_draft_approval_approved",
+              "matched": 0,
+              "queriesBefore": 0,
+              "queriesAfter": 0,
+              "medianBeforeMs": 1.415,
+              "medianAfterMs": 1.259
+            }
+          ]
+        },
+        {
+          "profile": "10k",
+          "cases": [
+            {
+              "name": "unfiltered_page1_take25",
+              "matched": 10000,
+              "queriesBefore": 8,
+              "queriesAfter": 8,
+              "medianBeforeMs": 66.544,
+              "medianAfterMs": 88.348
+            },
+            {
+              "name": "unfiltered_campaign_platform_page1",
+              "matched": 0,
+              "queriesBefore": 4,
+              "queriesAfter": 4,
+              "medianBeforeMs": 20.71,
+              "medianAfterMs": 26.55
+            },
+            {
+              "name": "filtered_readiness_blocked_take25",
+              "matched": 9025,
+              "queriesBefore": 403,
+              "queriesAfter": 304,
+              "medianBeforeMs": 4185.012,
+              "medianAfterMs": 3697.015
+            },
+            {
+              "name": "filtered_readiness_publish_ready_take25",
+              "matched": 975,
+              "queriesBefore": 103,
+              "queriesAfter": 79,
+              "medianBeforeMs": 928.811,
+              "medianAfterMs": 629.886
+            },
+            {
+              "name": "filtered_approval_awaiting_take25",
+              "matched": 5451,
+              "queriesBefore": 263,
+              "queriesAfter": 199,
+              "medianBeforeMs": 2514.815,
+              "medianAfterMs": 1866.407
+            },
+            {
+              "name": "filtered_combined_format_approval_blocked",
+              "matched": 1262,
+              "queriesBefore": 103,
+              "queriesAfter": 79,
+              "medianBeforeMs": 1010.3,
+              "medianAfterMs": 747.503
+            },
+            {
+              "name": "empty_match_status_draft_approval_approved",
+              "matched": 0,
+              "queriesBefore": 0,
+              "queriesAfter": 0,
+              "medianBeforeMs": 1.021,
+              "medianAfterMs": 1.684
+            }
+          ]
+        }
+      ]
+    },
+    "evidence": "docs/qa/calendar-approval-page-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7648,13 +7755,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/media-target-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/calendar-approval-page-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "MEDIA-TARGET",
+    "taskId": "CALENDAR-APPROVAL-PAGE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-target-evidence.json",
-    "scope": "AI Media rejects duplicate scene identifiers before reserving credits or attaching an asset. The picker filters ambiguous drafts and checks fresh scene identifiers before generation and after attachment. A failed check preserves the prompt and saved content.",
-    "nextAction": "Check the media-target receipt. Review remaining Content Calendar read performance and policy coverage against the task board. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/calendar-approval-page-evidence.json",
+    "scope": "Calendar reads approved renders for the returned page in one workspace and revision scoped query inside the original snapshot. Empty pages skip this read. Filtered scans still evaluate all candidates for readiness, totals and ordering.",
+    "nextAction": "Check the calendar-approval-page receipt. Review claim evidence and unsupported guarantees in timed captions. Preserve #69, #91 and #92."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13353,13 +13460,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "MEDIA-TARGET",
+  "taskId": "CALENDAR-APPROVAL-PAGE",
   "currentWork": {
-    "taskId": "MEDIA-TARGET",
+    "taskId": "CALENDAR-APPROVAL-PAGE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-target-evidence.json",
-    "scope": "AI Media rejects duplicate scene identifiers before reserving credits or attaching an asset. The picker filters ambiguous drafts and checks fresh scene identifiers before generation and after attachment. A failed check preserves the prompt and saved content.",
-    "nextAction": "Check the media-target receipt. Review remaining Content Calendar read performance and policy coverage against the task board. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/calendar-approval-page-evidence.json",
+    "scope": "Calendar reads approved renders for the returned page in one workspace and revision scoped query inside the original snapshot. Empty pages skip this read. Filtered scans still evaluate all candidates for readiness, totals and ordering.",
+    "nextAction": "Check the calendar-approval-page receipt. Review claim evidence and unsupported guarantees in timed captions. Preserve #69, #91 and #92."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -15312,72 +15419,179 @@
     }
   },
   "currentLocal": {
-    "taskId": "MEDIA-TARGET",
+    "taskId": "CALENDAR-APPROVAL-PAGE",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 50,
+    "unitPassed": 36,
     "httpPassed": 2,
-    "browserPassed": 21,
+    "browserPassed": 22,
     "flows": [
       {
-        "spec": "generated-media-status",
-        "http": 1,
-        "browser": 4
+        "spec": "content-calendar",
+        "http": 2,
+        "browser": 19
       },
       {
-        "spec": "generated-media",
-        "http": 1,
-        "browser": 1
-      },
-      {
-        "spec": "generated-media-history",
-        "http": 0,
-        "browser": 1
-      },
-      {
-        "spec": "generated-media-workflow-polish",
-        "http": 0,
-        "browser": 1
-      },
-      {
-        "spec": "generated-media-source-picker",
+        "spec": "calendar-schedule-overlap",
         "http": 0,
         "browser": 2
       },
       {
-        "spec": "workspace-switch-media-social",
+        "spec": "calendar-timezone-comparison",
         "http": 0,
-        "browser": 12
+        "browser": 1
       }
     ],
     "httpSpecs": [
-      "generated-media-history.test.ts",
-      "generated-media.test.ts"
+      "content-calendar.test.ts"
     ],
     "unit": [
-      "workspace-switch-guards.test.ts",
-      "openai-media.test.ts",
-      "media-worker-status.test.ts",
-      "generated-media-status.test.ts",
-      "generated-media.test.ts",
-      "generated-media-history.test.ts",
-      "generated-media-workflow-polish.test.ts",
-      "generated-media-source-picker.test.ts",
-      "platform-operations.test.ts"
+      "content-calendar.test.ts",
+      "calendar-schedule-overlap.test.ts",
+      "calendar-timezone-comparison.test.ts",
+      "content-calendar-scale.test.ts",
+      "content-calendar-ui.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/media-target-evidence.json"
+    "benchmark": {
+      "environment": "Isolated PostgreSQL, five samples after one warmup. Local timings only. No concurrent writes or EXPLAIN.",
+      "profiles": [
+        {
+          "profile": "1k",
+          "cases": [
+            {
+              "name": "unfiltered_page1_take25",
+              "matched": 1000,
+              "queriesBefore": 8,
+              "queriesAfter": 8,
+              "medianBeforeMs": 18.594,
+              "medianAfterMs": 18.172
+            },
+            {
+              "name": "unfiltered_campaign_platform_page1",
+              "matched": 0,
+              "queriesBefore": 4,
+              "queriesAfter": 4,
+              "medianBeforeMs": 9.411,
+              "medianAfterMs": 9.419
+            },
+            {
+              "name": "filtered_readiness_blocked_take25",
+              "matched": 904,
+              "queriesBefore": 43,
+              "queriesAfter": 34,
+              "medianBeforeMs": 214.662,
+              "medianAfterMs": 181.667
+            },
+            {
+              "name": "filtered_readiness_publish_ready_take25",
+              "matched": 96,
+              "queriesBefore": 14,
+              "queriesAfter": 12,
+              "medianBeforeMs": 61.107,
+              "medianAfterMs": 58.285
+            },
+            {
+              "name": "filtered_approval_awaiting_take25",
+              "matched": 547,
+              "queriesBefore": 30,
+              "queriesAfter": 24,
+              "medianBeforeMs": 138.324,
+              "medianAfterMs": 112.901
+            },
+            {
+              "name": "filtered_combined_format_approval_blocked",
+              "matched": 126,
+              "queriesBefore": 14,
+              "queriesAfter": 12,
+              "medianBeforeMs": 59.737,
+              "medianAfterMs": 49.197
+            },
+            {
+              "name": "empty_match_status_draft_approval_approved",
+              "matched": 0,
+              "queriesBefore": 0,
+              "queriesAfter": 0,
+              "medianBeforeMs": 1.415,
+              "medianAfterMs": 1.259
+            }
+          ]
+        },
+        {
+          "profile": "10k",
+          "cases": [
+            {
+              "name": "unfiltered_page1_take25",
+              "matched": 10000,
+              "queriesBefore": 8,
+              "queriesAfter": 8,
+              "medianBeforeMs": 66.544,
+              "medianAfterMs": 88.348
+            },
+            {
+              "name": "unfiltered_campaign_platform_page1",
+              "matched": 0,
+              "queriesBefore": 4,
+              "queriesAfter": 4,
+              "medianBeforeMs": 20.71,
+              "medianAfterMs": 26.55
+            },
+            {
+              "name": "filtered_readiness_blocked_take25",
+              "matched": 9025,
+              "queriesBefore": 403,
+              "queriesAfter": 304,
+              "medianBeforeMs": 4185.012,
+              "medianAfterMs": 3697.015
+            },
+            {
+              "name": "filtered_readiness_publish_ready_take25",
+              "matched": 975,
+              "queriesBefore": 103,
+              "queriesAfter": 79,
+              "medianBeforeMs": 928.811,
+              "medianAfterMs": 629.886
+            },
+            {
+              "name": "filtered_approval_awaiting_take25",
+              "matched": 5451,
+              "queriesBefore": 263,
+              "queriesAfter": 199,
+              "medianBeforeMs": 2514.815,
+              "medianAfterMs": 1866.407
+            },
+            {
+              "name": "filtered_combined_format_approval_blocked",
+              "matched": 1262,
+              "queriesBefore": 103,
+              "queriesAfter": 79,
+              "medianBeforeMs": 1010.3,
+              "medianAfterMs": 747.503
+            },
+            {
+              "name": "empty_match_status_draft_approval_approved",
+              "matched": 0,
+              "queriesBefore": 0,
+              "queriesAfter": 0,
+              "medianBeforeMs": 1.021,
+              "medianAfterMs": 1.684
+            }
+          ]
+        }
+      ]
+    },
+    "evidence": "docs/qa/calendar-approval-page-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "MEDIA-TARGET",
+    "taskId": "CALENDAR-APPROVAL-PAGE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-target-evidence.json",
-    "scope": "AI Media rejects duplicate scene identifiers before reserving credits or attaching an asset. The picker filters ambiguous drafts and checks fresh scene identifiers before generation and after attachment. A failed check preserves the prompt and saved content.",
-    "nextAction": "Check the media-target receipt. Review remaining Content Calendar read performance and policy coverage against the task board. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/calendar-approval-page-evidence.json",
+    "scope": "Calendar reads approved renders for the returned page in one workspace and revision scoped query inside the original snapshot. Empty pages skip this read. Filtered scans still evaluate all candidates for readiness, totals and ordering.",
+    "nextAction": "Check the calendar-approval-page receipt. Review claim evidence and unsupported guarantees in timed captions. Preserve #69, #91 and #92."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

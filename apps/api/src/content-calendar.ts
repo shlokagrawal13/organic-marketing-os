@@ -293,6 +293,36 @@ async function attachHistoricalSchedules(
   }
 }
 
+// Render approvals are display evidence only. They never affect readiness,
+// filters, summary counts or the ordered result version. Read them for the
+// returned page in the same snapshot, even when filters scan many chunks.
+async function calendarPageItems(
+  db: Prisma.TransactionClient,
+  organizationId: string,
+  entries: Awaited<ReturnType<typeof projectCalendarRows>>,
+) {
+  if (!entries.length) return [];
+  const approved = await db.renderJob.groupBy({
+    by: ["contentId", "contentRevision"],
+    where: {
+      organizationId,
+      status: "SUCCEEDED",
+      approvedAt: { not: null },
+      OR: entries.map(({ item }) => ({
+        contentId: item.id,
+        contentRevision: item.revision,
+      })),
+    },
+  });
+  const revisions = new Map(
+    approved.map((row) => [row.contentId, row.contentRevision]),
+  );
+  return entries.map(({ item }) => ({
+    ...item,
+    hasApprovedRenderForRevision: revisions.get(item.id) === item.revision,
+  }));
+}
+
 async function projectCalendarRows(
   db: Prisma.TransactionClient,
   organizationId: string,
@@ -315,21 +345,8 @@ async function projectCalendarRows(
     .filter(({ policy }) => policy?.claims.length)
     .map(({ row }) => ({ contentId: row.id, contentRevision: row.revision }));
   // One tenant-bound read per page or scan chunk. Do not load historical resolutions.
-  const [publication, approvedRenders, reviews] = await Promise.all([
+  const [publication, reviews] = await Promise.all([
     publicationEvidenceByItem(db, organizationId, rows, window, includeHistory),
-    // Only the presence of an approval matters, even after many renders.
-    db.renderJob.groupBy({
-      by: ["contentId", "contentRevision"],
-      where: {
-        organizationId,
-        status: "SUCCEEDED",
-        approvedAt: { not: null },
-        OR: rows.map((row) => ({
-          contentId: row.id,
-          contentRevision: row.revision,
-        })),
-      },
-    }),
     pairs.length
       ? db.contentClaimReview.findMany({
           where: { organizationId, OR: pairs },
@@ -344,9 +361,6 @@ async function projectCalendarRows(
         })
       : [],
   ]);
-  const approvedRevisions = new Map(
-    approvedRenders.map((render) => [render.contentId, render.contentRevision]),
-  );
   const byContent = new Map(
     reviews.map((review) => [review.contentId, review]),
   );
@@ -371,7 +385,6 @@ async function projectCalendarRows(
       structuralChecksPassed,
       claimPolicy,
       !!review,
-      approvedRevisions.get(row.id) === row.revision,
       publication.get(row.id)!.current,
       publication.get(row.id)!.history,
     );
@@ -385,7 +398,6 @@ function projectCalendarRow(
   structuralChecksPassed: boolean,
   claimPolicy: { claims: readonly unknown[]; complete: boolean },
   hasClaimReviewRow: boolean,
-  hasApprovedRenderForRevision: boolean,
   publicationIntents: CalendarIntent[],
   historicalSchedules: ContentCalendarScheduleEvidence[],
 ) {
@@ -521,7 +533,6 @@ function projectCalendarRow(
     approvedAt: row.approvedAt ? row.approvedAt.toISOString() : null,
     structuralChecksPassed,
     detectedClaimCount: claimPolicy.claims.length,
-    hasApprovedRenderForRevision,
     hasPreparedIntent,
     ...readiness,
     createdAt: row.createdAt.toISOString(),
@@ -680,7 +691,7 @@ async function readCalendarSnapshot(
       },
       take: query.take,
       nextCursor,
-      items: projected.map((entry) => entry.item),
+      items: await calendarPageItems(db, organizationId, projected),
     };
 
     if (findForbiddenContentCalendarFields(response).length > 0) {
@@ -844,7 +855,7 @@ async function readCalendarSnapshot(
     take: query.take,
     nextCursor,
     resultVersion: version.digest("hex"),
-    items: pagedEntries.map((entry) => entry.item),
+    items: await calendarPageItems(db, organizationId, pagedEntries),
   };
 
   if (findForbiddenContentCalendarFields(response).length > 0) {

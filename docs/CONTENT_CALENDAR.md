@@ -161,7 +161,9 @@ Calendar requests fetch current publication intents for the exact revisions on e
 
 ## CONTENT-01P render approvals
 
-Calendar pages and filtered scans request grouped render approvals for the exact workspace, content IDs and revisions in each batch. A successful render with an approval timestamp remains required. Multiple approved renders for one revision return one group. Each nonempty page or filtered scan chunk needs one render query. The ordinary page excludes the extra pagination row. The 101-item test checks two batches of 100 and 1 on both paths, with 40 approvals for one revision. This bounds data transferred to the API. Database execution time on production data remains unmeasured.
+Calendar reads approved renders once for the returned page, within the same database snapshot. The query groups successful, approved renders by workspace-scoped content ID and revision. Render approval is display evidence and does not affect filtering, readiness, totals or result versions. An empty page requires no render query. The 101-item regression checks two filtered pages of two items each, ordinary pages of 100 and one, and 40 approvals for a single revision. Production latency remains unmeasured.
+
+On 10,000 synthetic items the blocked filter used 304 data queries, down from 403. Median local time fell from 4,185 to 3,697 ms. The unfiltered first page still used eight queries and its median rose from 67 to 88 ms. Each case ran five times after one warmup. All seven cases at both fixture sizes passed the result checks. See [the local benchmark results](qa/calendar-approval-page-evidence.json) for the full comparison.
 
 ## CONTENT-01Q pagination during edits
 
