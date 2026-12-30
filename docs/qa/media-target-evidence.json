@@ -1,0 +1,124 @@
+{
+  "regression": "Both requests originally returned 201 against a duplicate scene ID. Isolated HTTP now verifies two 409 responses, no extra job or reservation, unchanged approval, scenes and revision, and no attached revision. A corrected target still attaches once and replays safely. Browser verification covers a duplicate appearing during the fresh read with no POST.",
+  "schemaVersion": 1,
+  "taskId": "MEDIA-TARGET",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "52f7e51477ce4e67b4c90e772e99c9335eea5012",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/generated-media.ts",
+    "apps/web/app/generated-media-picker-helpers.ts",
+    "apps/web/app/workspace-switch-guards.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/media-target-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/generation-target.ts",
+    "tests/generated-media-source-picker.test.ts",
+    "tests/integration/generated-media.test.ts",
+    "tests/ui/generated-media-status.spec.ts"
+  ],
+  "evidence": "docs/qa/media-target-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-target-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-target-final-ci-receipt.json",
+  "title": "Block ambiguous scene targets before generation and attachment",
+  "scope": "AI Media rejects duplicate scene identifiers before reserving credits or attaching an asset. The picker filters ambiguous drafts and checks fresh scene identifiers before generation and after attachment. A failed check preserves the prompt and saved content.",
+  "recordedLocalDate": "2026-12-30",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 50,
+    "httpPassed": 2,
+    "browserPassed": 21,
+    "flows": [
+      {
+        "spec": "generated-media-status",
+        "http": 1,
+        "browser": 4
+      },
+      {
+        "spec": "generated-media",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-history",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-workflow-polish",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-source-picker",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "workspace-switch-media-social",
+        "http": 0,
+        "browser": 12
+      }
+    ],
+    "httpSpecs": [
+      "generated-media-history.test.ts",
+      "generated-media.test.ts"
+    ],
+    "unit": [
+      "workspace-switch-guards.test.ts",
+      "openai-media.test.ts",
+      "media-worker-status.test.ts",
+      "generated-media-status.test.ts",
+      "generated-media.test.ts",
+      "generated-media-history.test.ts",
+      "generated-media-workflow-polish.test.ts",
+      "generated-media-source-picker.test.ts",
+      "platform-operations.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the media-target receipt. Review remaining Content Calendar read performance and policy coverage against the task board. Preserve #69, #91 and #92.",
+  "prior": [
+    {
+      "taskId": "MEDIA-STATUS",
+      "commit": "52f7e51477ce4e67b4c90e772e99c9335eea5012",
+      "tree": "6d743fbdef36b6b7f7764cb612415e5e08a02ae5",
+      "runId": 52659050814,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52659050814",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 989,
+        "http": 164,
+        "browser": 371,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-status-final-ci-receipt.json",
+      "sourcePackageSha256": "0e86e77e940885ee0b24747d1d79a58dc877867b6b763c7b843ddcd38ebc5237"
+    }
+  ]
+}

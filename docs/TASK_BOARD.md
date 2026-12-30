@@ -1,3 +1,9 @@
+## MEDIA-TARGET - 2026-12-30
+
+AI Media rejects duplicate scene identifiers before reserving credits or attaching an asset. The picker filters ambiguous drafts and checks fresh scene identifiers before generation and after attachment. A failed check preserves the prompt and saved content.
+
+Production builds, 50 focused tests, 2 focused HTTP tests, 21 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/media-target-evidence.json. MEDIA-STATUS at 52f7e514 passed all 41 steps of #853 with a paired receipt. Check the media-target receipt. Review remaining Content Calendar read performance and policy coverage against the task board. Preserve #69, #91 and #92. Live providers, devices, deployment and full acceptance remain open.
+
 ## MEDIA-STATUS - 2026-12-30
 
 Media and render status check worker heartbeat freshness. The browser checks generation settings and initial picker pages. Invalid settings or references withdraw consent. A changed quote during target verification blocks submission and preserves the draft. The API locks active reference images during reservation and checks workspace storage paths, accepted formats and the 8 MiB limit before creating jobs. Workers recheck metadata and private file integrity.
@@ -1819,7 +1825,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| MEDIA-STATUS | awaiting_exact_ci | AI Media | Worker freshness and generation estimates | Check exact CI | docs/qa/media-status-evidence.json |
+| MEDIA-TARGET | awaiting_exact_ci | AI Media | Unambiguous target scenes | Check exact CI | docs/qa/media-target-evidence.json |
+| MEDIA-STATUS | completed_published_exact_ci_verified_package_receipt_paired | AI Media | Worker freshness and generation estimates | Closed by #853 | docs/qa/media-status-evidence.json |
 | INTEGRATION107-108 | completed_published_exact_ci_verified_package_receipt_paired | Social | Channel health and reporting coverage | Closed by #852 | docs/qa/integration107-108-evidence.json |
 | ADMIN-SOCIAL-ELIGIBILITY | completed_published_exact_ci_verified_package_receipt_paired | Platform Admin | Linked and eligible accounts | Closed by #851 | docs/qa/admin-social-eligibility-evidence.json |
 | INTEGRATION105-106 | completed_published_exact_ci_verified_package_receipt_paired | Publishing | Schedule timing and channel directory | Closed by #846 | docs/qa/integration105-106-evidence.json |

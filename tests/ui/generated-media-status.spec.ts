@@ -201,3 +201,55 @@ test("a foreign target on the initial page cannot reach the form", async ({
   );
   await expect(warning).toHaveCount(0);
 });
+
+test("a duplicate scene in the fresh draft stops the generation before submission", async ({
+  page,
+}) => {
+  const id = await setup(page);
+  const root = `**/workspaces/${id}`;
+  const scene = { id: "opening", purpose: "Opening" };
+  const target = {
+    id: randomUUID(),
+    organizationId: id,
+    title: "Draft check",
+    revision: 1,
+    status: "DRAFT",
+    scenes: [scene],
+  };
+  await page.route(`${root}/content?take=100`, (route) =>
+    route.fulfill({ json: { items: [target], total: 1 } }),
+  );
+  await page.route(`${root}/content/${target.id}`, (route) =>
+    route.fulfill({
+      json: {
+        item: {
+          ...target,
+          scenes: [scene, { ...scene, purpose: "Duplicate" }],
+        },
+      },
+    }),
+  );
+  let writes = 0;
+  await page.route(`${root}/media-generations`, (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    writes++;
+    return route.fulfill({ status: 409, json: {} });
+  });
+  const { start, prompt } = await openForm(page);
+  await page.getByLabel("Target content (optional)").selectOption(target.id);
+  await page
+    .getByRole("combobox", { name: "Target scene", exact: true })
+    .selectOption(scene.id);
+  await start.click();
+  await expect(
+    page
+      .getByText(
+        "The draft contains duplicate scene identifiers. Fix the draft before continuing.",
+        { exact: true },
+      )
+      .first(),
+  ).toBeVisible();
+  await expect(start).toBeDisabled();
+  await expect(prompt).toHaveValue("Preserve this draft");
+  expect(writes).toBe(0);
+});

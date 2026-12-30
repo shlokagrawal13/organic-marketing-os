@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "MEDIA-STATUS",
+    "taskId": "MEDIA-TARGET",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-status-evidence.json",
-    "scope": "Media and render status check worker heartbeat freshness. The browser checks generation settings and initial picker pages. Invalid settings or references withdraw consent. A changed quote during target verification blocks submission and preserves the draft. The API locks active reference images during reservation and checks workspace storage paths, accepted formats and the 8 MiB limit before creating jobs. Workers recheck metadata and private file integrity.",
-    "nextAction": "Check the media-status receipt. Review AI Media target revision integrity and remaining requirements. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/media-target-evidence.json",
+    "scope": "AI Media rejects duplicate scene identifiers before reserving credits or attaching an asset. The picker filters ambiguous drafts and checks fresh scene identifiers before generation and after attachment. A failed check preserves the prompt and saved content.",
+    "nextAction": "Check the media-target receipt. Review remaining Content Calendar read performance and policy coverage against the task board. Preserve #69, #91 and #92."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,17 +841,17 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "MEDIA-STATUS",
+    "taskId": "MEDIA-TARGET",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 44,
+    "unitPassed": 50,
     "httpPassed": 2,
-    "browserPassed": 20,
+    "browserPassed": 21,
     "flows": [
       {
         "spec": "generated-media-status",
         "http": 1,
-        "browser": 3
+        "browser": 4
       },
       {
         "spec": "generated-media",
@@ -884,6 +884,7 @@
       "generated-media.test.ts"
     ],
     "unit": [
+      "workspace-switch-guards.test.ts",
       "openai-media.test.ts",
       "media-worker-status.test.ts",
       "generated-media-status.test.ts",
@@ -898,7 +899,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/media-status-evidence.json"
+    "evidence": "docs/qa/media-target-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7647,13 +7648,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/media-status-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/media-target-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "MEDIA-STATUS",
+    "taskId": "MEDIA-TARGET",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-status-evidence.json",
-    "scope": "Media and render status check worker heartbeat freshness. The browser checks generation settings and initial picker pages. Invalid settings or references withdraw consent. A changed quote during target verification blocks submission and preserves the draft. The API locks active reference images during reservation and checks workspace storage paths, accepted formats and the 8 MiB limit before creating jobs. Workers recheck metadata and private file integrity.",
-    "nextAction": "Check the media-status receipt. Review AI Media target revision integrity and remaining requirements. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/media-target-evidence.json",
+    "scope": "AI Media rejects duplicate scene identifiers before reserving credits or attaching an asset. The picker filters ambiguous drafts and checks fresh scene identifiers before generation and after attachment. A failed check preserves the prompt and saved content.",
+    "nextAction": "Check the media-target receipt. Review remaining Content Calendar read performance and policy coverage against the task board. Preserve #69, #91 and #92."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13352,13 +13353,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "MEDIA-STATUS",
+  "taskId": "MEDIA-TARGET",
   "currentWork": {
-    "taskId": "MEDIA-STATUS",
+    "taskId": "MEDIA-TARGET",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-status-evidence.json",
-    "scope": "Media and render status check worker heartbeat freshness. The browser checks generation settings and initial picker pages. Invalid settings or references withdraw consent. A changed quote during target verification blocks submission and preserves the draft. The API locks active reference images during reservation and checks workspace storage paths, accepted formats and the 8 MiB limit before creating jobs. Workers recheck metadata and private file integrity.",
-    "nextAction": "Check the media-status receipt. Review AI Media target revision integrity and remaining requirements. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/media-target-evidence.json",
+    "scope": "AI Media rejects duplicate scene identifiers before reserving credits or attaching an asset. The picker filters ambiguous drafts and checks fresh scene identifiers before generation and after attachment. A failed check preserves the prompt and saved content.",
+    "nextAction": "Check the media-target receipt. Review remaining Content Calendar read performance and policy coverage against the task board. Preserve #69, #91 and #92."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -15311,17 +15312,17 @@
     }
   },
   "currentLocal": {
-    "taskId": "MEDIA-STATUS",
+    "taskId": "MEDIA-TARGET",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 44,
+    "unitPassed": 50,
     "httpPassed": 2,
-    "browserPassed": 20,
+    "browserPassed": 21,
     "flows": [
       {
         "spec": "generated-media-status",
         "http": 1,
-        "browser": 3
+        "browser": 4
       },
       {
         "spec": "generated-media",
@@ -15354,6 +15355,7 @@
       "generated-media.test.ts"
     ],
     "unit": [
+      "workspace-switch-guards.test.ts",
       "openai-media.test.ts",
       "media-worker-status.test.ts",
       "generated-media-status.test.ts",
@@ -15368,14 +15370,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/media-status-evidence.json"
+    "evidence": "docs/qa/media-target-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "MEDIA-STATUS",
+    "taskId": "MEDIA-TARGET",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-status-evidence.json",
-    "scope": "Media and render status check worker heartbeat freshness. The browser checks generation settings and initial picker pages. Invalid settings or references withdraw consent. A changed quote during target verification blocks submission and preserves the draft. The API locks active reference images during reservation and checks workspace storage paths, accepted formats and the 8 MiB limit before creating jobs. Workers recheck metadata and private file integrity.",
-    "nextAction": "Check the media-status receipt. Review AI Media target revision integrity and remaining requirements. Preserve #69, #91 and #92."
+    "evidence": "docs/qa/media-target-evidence.json",
+    "scope": "AI Media rejects duplicate scene identifiers before reserving credits or attaching an asset. The picker filters ambiguous drafts and checks fresh scene identifiers before generation and after attachment. A failed check preserves the prompt and saved content.",
+    "nextAction": "Check the media-target receipt. Review remaining Content Calendar read performance and policy coverage against the task board. Preserve #69, #91 and #92."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

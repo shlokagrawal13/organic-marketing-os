@@ -1,3 +1,7 @@
+import {
+  DUPLICATE_TARGET_SCENES,
+  hasDuplicateSceneIds,
+} from "../../../packages/core/generation-target";
 import { isWorkerHeartbeatFresh } from "../../../packages/core/platform-operations";
 import {
   Body,
@@ -311,12 +315,10 @@ export class GeneratedMediaController {
           throw new ConflictException(
             "Target content changed. Refresh it before generating.",
           );
-        if (
-          !z
-            .array(sceneSchema)
-            .parse(content.scenes)
-            .some((s) => s.id === target.sceneId)
-        )
+        const scenes = z.array(sceneSchema).parse(content.scenes);
+        if (hasDuplicateSceneIds(scenes))
+          throw new ConflictException(DUPLICATE_TARGET_SCENES);
+        if (!scenes.some((s) => s.id === target.sceneId))
           throw new BadRequestException("Target scene not found.");
       }
       const id = randomUUID();
@@ -445,6 +447,8 @@ export class GeneratedMediaController {
           "Content changed after generation. The asset remains in your library; no scene was overwritten.",
         );
       const scenes = z.array(sceneSchema).parse(content.scenes);
+      if (hasDuplicateSceneIds(scenes))
+        throw new ConflictException(DUPLICATE_TARGET_SCENES);
       const scene = scenes.find((s) => s.id === target.sceneId);
       if (!scene)
         throw new ConflictException("The target scene no longer exists.");

@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "media-status-20261230",
-  "savedAtUtc": "2026-12-30T01:59:14.881Z",
+  "checkpointRevision": "media-target-20261230",
+  "savedAtUtc": "2026-12-30T02:27:52.813Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "MEDIA-STATUS",
+  "activeTaskId": "MEDIA-TARGET",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "MEDIA-STATUS",
-  "nextAction": "Check the media-status receipt. Review AI Media target revision integrity and remaining requirements. Preserve #69, #91 and #92.",
+  "nextTaskId": "MEDIA-TARGET",
+  "nextAction": "Check the media-target receipt. Review remaining Content Calendar read performance and policy coverage against the task board. Preserve #69, #91 and #92.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,10 +91,9 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/assets.ts",
     "apps/api/src/generated-media.ts",
-    "apps/web/app/generated-media-panel.tsx",
-    "apps/web/app/generated-media-status.ts",
+    "apps/web/app/generated-media-picker-helpers.ts",
+    "apps/web/app/workspace-switch-guards.ts",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -104,13 +103,11 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/media-status-evidence.json",
+    "docs/qa/media-target-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/generation-source.ts",
-    "packages/core/media-generation-runtime.ts",
-    "tests/generated-media-status.test.ts",
+    "packages/core/generation-target.ts",
+    "tests/generated-media-source-picker.test.ts",
     "tests/integration/generated-media.test.ts",
-    "tests/media-worker-status.test.ts",
     "tests/ui/generated-media-status.spec.ts"
   ],
   "sourceOfTruth": {
@@ -6836,8 +6833,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "f1faf44f5a33f6252d6dd76d6d1b882d570d2945",
-    "status": "INTEGRATION107_108_VERIFIED_MEDIA_STATUS_AWAITING_EXACT_CI",
+    "commit": "52f7e51477ce4e67b4c90e772e99c9335eea5012",
+    "status": "MEDIA_STATUS_VERIFIED_MEDIA_TARGET_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6852,9 +6849,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for MEDIA-STATUS. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for MEDIA-TARGET. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "f1faf44f5a33f6252d6dd76d6d1b882d570d2945",
+    "lastLocalCheckpointCommit": "52f7e51477ce4e67b4c90e772e99c9335eea5012",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7161,7 +7158,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for MEDIA-STATUS. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for MEDIA-TARGET. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7879,56 +7876,56 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "f1faf44f5a33f6252d6dd76d6d1b882d570d2945",
+    "latestApplicationSourceCommit": "52f7e51477ce4e67b4c90e772e99c9335eea5012",
     "localBranch": "main",
     "publication": {
-      "taskId": "INTEGRATION107-108",
-      "commit": "f1faf44f5a33f6252d6dd76d6d1b882d570d2945",
-      "tree": "13de8652d929bcbb4e8e28bd6ac1857db5c1d5cd",
-      "runId": 52651462608,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52651462608",
+      "taskId": "MEDIA-STATUS",
+      "commit": "52f7e51477ce4e67b4c90e772e99c9335eea5012",
+      "tree": "6d743fbdef36b6b7f7764cb612415e5e08a02ae5",
+      "runId": 52659050814,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52659050814",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 984,
+        "unit": 989,
         "http": 164,
-        "browser": 368,
+        "browser": 371,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration107-108-final-ci-receipt.json",
-      "sourcePackageSha256": "04863d1ce287874d1d72cf002ae61f1fe964bf204b4d076d19647da4d729f455"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-status-final-ci-receipt.json",
+      "sourcePackageSha256": "0e86e77e940885ee0b24747d1d79a58dc877867b6b763c7b843ddcd38ebc5237"
     },
     "latestPublication": {
-      "taskId": "INTEGRATION107-108",
-      "commit": "f1faf44f5a33f6252d6dd76d6d1b882d570d2945",
-      "tree": "13de8652d929bcbb4e8e28bd6ac1857db5c1d5cd",
-      "runId": 52651462608,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52651462608",
+      "taskId": "MEDIA-STATUS",
+      "commit": "52f7e51477ce4e67b4c90e772e99c9335eea5012",
+      "tree": "6d743fbdef36b6b7f7764cb612415e5e08a02ae5",
+      "runId": 52659050814,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52659050814",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 984,
+        "unit": 989,
         "http": 164,
-        "browser": 368,
+        "browser": 371,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration107-108-final-ci-receipt.json",
-      "sourcePackageSha256": "04863d1ce287874d1d72cf002ae61f1fe964bf204b4d076d19647da4d729f455"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-status-final-ci-receipt.json",
+      "sourcePackageSha256": "0e86e77e940885ee0b24747d1d79a58dc877867b6b763c7b843ddcd38ebc5237"
     },
     "currentUploadGate": {
-      "taskId": "MEDIA-STATUS",
+      "taskId": "MEDIA-TARGET",
       "status": "awaiting_exact_ci",
-      "baseCommit": "f1faf44f5a33f6252d6dd76d6d1b882d570d2945",
+      "baseCommit": "52f7e51477ce4e67b4c90e772e99c9335eea5012",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7937,10 +7934,9 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/assets.ts",
         "apps/api/src/generated-media.ts",
-        "apps/web/app/generated-media-panel.tsx",
-        "apps/web/app/generated-media-status.ts",
+        "apps/web/app/generated-media-picker-helpers.ts",
+        "apps/web/app/workspace-switch-guards.ts",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7950,23 +7946,21 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/media-status-evidence.json",
+        "docs/qa/media-target-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/generation-source.ts",
-        "packages/core/media-generation-runtime.ts",
-        "tests/generated-media-status.test.ts",
+        "packages/core/generation-target.ts",
+        "tests/generated-media-source-picker.test.ts",
         "tests/integration/generated-media.test.ts",
-        "tests/media-worker-status.test.ts",
         "tests/ui/generated-media-status.spec.ts"
       ],
-      "evidence": "docs/qa/media-status-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-status-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-status-final-ci-receipt.json"
+      "evidence": "docs/qa/media-target-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-target-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-target-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "MEDIA-STATUS",
+      "taskId": "MEDIA-TARGET",
       "status": "awaiting_exact_ci",
-      "baseCommit": "f1faf44f5a33f6252d6dd76d6d1b882d570d2945",
+      "baseCommit": "52f7e51477ce4e67b4c90e772e99c9335eea5012",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7975,10 +7969,9 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/assets.ts",
         "apps/api/src/generated-media.ts",
-        "apps/web/app/generated-media-panel.tsx",
-        "apps/web/app/generated-media-status.ts",
+        "apps/web/app/generated-media-picker-helpers.ts",
+        "apps/web/app/workspace-switch-guards.ts",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7988,28 +7981,33 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/media-status-evidence.json",
+        "docs/qa/media-target-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/generation-source.ts",
-        "packages/core/media-generation-runtime.ts",
-        "tests/generated-media-status.test.ts",
+        "packages/core/generation-target.ts",
+        "tests/generated-media-source-picker.test.ts",
         "tests/integration/generated-media.test.ts",
-        "tests/media-worker-status.test.ts",
         "tests/ui/generated-media-status.spec.ts"
       ],
-      "evidence": "docs/qa/media-status-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-status-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-status-final-ci-receipt.json"
+      "evidence": "docs/qa/media-target-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-target-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-target-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "MEDIA-STATUS",
+      "id": "MEDIA-TARGET",
       "state": "awaiting_exact_ci",
+      "title": "Block ambiguous scene targets before generation and attachment",
+      "nextAction": "Check the media-target receipt. Review remaining Content Calendar read performance and policy coverage against the task board. Preserve #69, #91 and #92.",
+      "currentEvidence": "docs/qa/media-target-evidence.json"
+    },
+    {
+      "id": "MEDIA-STATUS",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Verify media availability, references and estimates before generation",
-      "nextAction": "Check the media-status receipt. Review AI Media target revision integrity and remaining requirements. Preserve #69, #91 and #92.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/media-status-evidence.json"
     },
     {
@@ -9932,6 +9930,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-30 MEDIA-TARGET. AI Media rejects duplicate scene identifiers before reserving credits or attaching an asset. The picker filters ambiguous drafts and checks fresh scene identifiers before generation and after attachment. A failed check preserves the prompt and saved content.",
     "2026-12-30 MEDIA-STATUS. Media and render status check worker heartbeat freshness. The browser checks generation settings and initial picker pages. Invalid settings or references withdraw consent. A changed quote during target verification blocks submission and preserves the draft. The API locks active reference images during reservation and checks workspace storage paths, accepted formats and the 8 MiB limit before creating jobs. Workers recheck metadata and private file integrity.",
     "2026-12-30 INTEGRATION107-108. Alerts and Value use workspace channel health. Analytics and Attribution distinguish linked accounts from live external measurement. Incomplete aggregates cannot imply zero channels, and attribution exports require explicit availability flags before printing linked counts.",
     "2026-12-30 ADMIN-SOCIAL-ELIGIBILITY. Platform organization details distinguish linked social accounts from locally eligible YouTube accounts. Both counts use one repeatable-read snapshot. The directory and Admin use the same eligibility conditions. Live upload access remains unverified.",
@@ -10322,10 +10321,42 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/media-status-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/media-target-evidence.json",
   "latestStatus": {
-    "taskId": "MEDIA-STATUS",
+    "taskId": "MEDIA-TARGET",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/generated-media.ts",
+      "apps/web/app/generated-media-picker-helpers.ts",
+      "apps/web/app/workspace-switch-guards.ts",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/media-target-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/generation-target.ts",
+      "tests/generated-media-source-picker.test.ts",
+      "tests/integration/generated-media.test.ts",
+      "tests/ui/generated-media-status.spec.ts"
+    ],
+    "nextAction": "Check the media-target receipt. Review remaining Content Calendar read performance and policy coverage against the task board. Preserve #69, #91 and #92."
+  },
+  "previousLatestStatus": {
+    "taskId": "MEDIA-STATUS",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10356,78 +10387,29 @@
       "tests/media-worker-status.test.ts",
       "tests/ui/generated-media-status.spec.ts"
     ],
-    "nextAction": "Check the media-status receipt. Review AI Media target revision integrity and remaining requirements. Preserve #69, #91 and #92."
-  },
-  "previousLatestStatus": {
-    "taskId": "INTEGRATION107-108",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/alerts.ts",
-      "apps/api/src/attribution.ts",
-      "apps/api/src/social-health-summary.ts",
-      "apps/api/src/value.ts",
-      "apps/web/app/analytics-helpers.ts",
-      "apps/web/app/analytics-panel.tsx",
-      "apps/web/app/attribution-panel.tsx",
-      "apps/web/app/command-center-cards.module.css",
-      "apps/web/app/command-center-cards.tsx",
-      "apps/web/app/command-center-helpers.ts",
-      "apps/web/app/value-helpers.ts",
-      "apps/web/app/workspace-alerts.module.css",
-      "apps/web/app/workspace-alerts.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/integration107-108-evidence.json",
-      "docs/qa/social-health-alerts-value.json",
-      "docs/qa/social-reporting-coverage.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/analytics.ts",
-      "packages/core/attribution.ts",
-      "tests/integration/social-health-alerts-value.test.ts",
-      "tests/integration/social-reporting-coverage.test.ts",
-      "tests/social-health-alerts-value.test.ts",
-      "tests/social-reporting-coverage.test.ts",
-      "tests/support/social-fixture.ts",
-      "tests/ui/social-health-alerts-value.spec.ts",
-      "tests/ui/social-reporting-coverage.spec.ts"
-    ],
-    "nextAction": "Closed by #852",
-    "commit": "f1faf44f5a33f6252d6dd76d6d1b882d570d2945",
-    "tree": "13de8652d929bcbb4e8e28bd6ac1857db5c1d5cd",
-    "runId": 52651462608,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52651462608",
+    "nextAction": "Closed by #853",
+    "commit": "52f7e51477ce4e67b4c90e772e99c9335eea5012",
+    "tree": "6d743fbdef36b6b7f7764cb612415e5e08a02ae5",
+    "runId": 52659050814,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52659050814",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 984,
+      "unit": 989,
       "http": 164,
-      "browser": 368,
+      "browser": 371,
       "recovery": 5,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration107-108-final-ci-receipt.json",
-    "sourcePackageSha256": "04863d1ce287874d1d72cf002ae61f1fe964bf204b4d076d19647da4d729f455"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-status-final-ci-receipt.json",
+    "sourcePackageSha256": "0e86e77e940885ee0b24747d1d79a58dc877867b6b763c7b843ddcd38ebc5237"
   },
   "activeTask": {
-    "id": "MEDIA-STATUS",
-    "title": "Verify media availability, references and estimates before generation",
+    "id": "MEDIA-TARGET",
+    "title": "Block ambiguous scene targets before generation and attachment",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10441,9 +10423,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "MEDIA-STATUS",
+    "taskId": "MEDIA-TARGET",
     "status": "awaiting_exact_ci",
-    "baseCommit": "f1faf44f5a33f6252d6dd76d6d1b882d570d2945",
+    "baseCommit": "52f7e51477ce4e67b4c90e772e99c9335eea5012",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10452,10 +10434,9 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/assets.ts",
       "apps/api/src/generated-media.ts",
-      "apps/web/app/generated-media-panel.tsx",
-      "apps/web/app/generated-media-status.ts",
+      "apps/web/app/generated-media-picker-helpers.ts",
+      "apps/web/app/workspace-switch-guards.ts",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10465,18 +10446,16 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/media-status-evidence.json",
+      "docs/qa/media-target-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/generation-source.ts",
-      "packages/core/media-generation-runtime.ts",
-      "tests/generated-media-status.test.ts",
+      "packages/core/generation-target.ts",
+      "tests/generated-media-source-picker.test.ts",
       "tests/integration/generated-media.test.ts",
-      "tests/media-worker-status.test.ts",
       "tests/ui/generated-media-status.spec.ts"
     ],
-    "evidence": "docs/qa/media-status-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-status-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-status-final-ci-receipt.json"
+    "evidence": "docs/qa/media-target-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-target-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-target-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -11107,11 +11086,11 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "regression": "Both status endpoints accepted invalid heartbeat text. The original browser accepted malformed availability and initial pages with a foreign target. New tests cover fresh and expired heartbeats, malformed quotes, settings recovery and a changed price during delayed target verification with zero writes. An oversized reference returned 201 before the fix. Invalid metadata now returns 400 without jobs or reservations. Replays return the original job even after a reference is archived.",
+    "regression": "Both requests originally returned 201 against a duplicate scene ID. Isolated HTTP now verifies two 409 responses, no extra job or reservation, unchanged approval, scenes and revision, and no attached revision. A corrected target still attaches once and replays safely. Browser verification covers a duplicate appearing during the fresh read with no POST.",
     "schemaVersion": 1,
-    "taskId": "MEDIA-STATUS",
+    "taskId": "MEDIA-TARGET",
     "status": "awaiting_exact_ci",
-    "baseCommit": "f1faf44f5a33f6252d6dd76d6d1b882d570d2945",
+    "baseCommit": "52f7e51477ce4e67b4c90e772e99c9335eea5012",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -11120,10 +11099,9 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/assets.ts",
       "apps/api/src/generated-media.ts",
-      "apps/web/app/generated-media-panel.tsx",
-      "apps/web/app/generated-media-status.ts",
+      "apps/web/app/generated-media-picker-helpers.ts",
+      "apps/web/app/workspace-switch-guards.ts",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -11133,32 +11111,30 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/media-status-evidence.json",
+      "docs/qa/media-target-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/generation-source.ts",
-      "packages/core/media-generation-runtime.ts",
-      "tests/generated-media-status.test.ts",
+      "packages/core/generation-target.ts",
+      "tests/generated-media-source-picker.test.ts",
       "tests/integration/generated-media.test.ts",
-      "tests/media-worker-status.test.ts",
       "tests/ui/generated-media-status.spec.ts"
     ],
-    "evidence": "docs/qa/media-status-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-status-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-status-final-ci-receipt.json",
-    "title": "Verify media availability, references and estimates before generation",
-    "scope": "Media and render status check worker heartbeat freshness. The browser checks generation settings and initial picker pages. Invalid settings or references withdraw consent. A changed quote during target verification blocks submission and preserves the draft. The API locks active reference images during reservation and checks workspace storage paths, accepted formats and the 8 MiB limit before creating jobs. Workers recheck metadata and private file integrity.",
+    "evidence": "docs/qa/media-target-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-target-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-target-final-ci-receipt.json",
+    "title": "Block ambiguous scene targets before generation and attachment",
+    "scope": "AI Media rejects duplicate scene identifiers before reserving credits or attaching an asset. The picker filters ambiguous drafts and checks fresh scene identifiers before generation and after attachment. A failed check preserves the prompt and saved content.",
     "recordedLocalDate": "2026-12-30",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 44,
+      "unitPassed": 50,
       "httpPassed": 2,
-      "browserPassed": 20,
+      "browserPassed": 21,
       "flows": [
         {
           "spec": "generated-media-status",
           "http": 1,
-          "browser": 3
+          "browser": 4
         },
         {
           "spec": "generated-media",
@@ -11191,6 +11167,7 @@
         "generated-media.test.ts"
       ],
       "unit": [
+        "workspace-switch-guards.test.ts",
         "openai-media.test.ts",
         "media-worker-status.test.ts",
         "generated-media-status.test.ts",
@@ -11206,29 +11183,29 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the media-status receipt. Review AI Media target revision integrity and remaining requirements. Preserve #69, #91 and #92.",
+    "nextAction": "Check the media-target receipt. Review remaining Content Calendar read performance and policy coverage against the task board. Preserve #69, #91 and #92.",
     "prior": [
       {
-        "taskId": "INTEGRATION107-108",
-        "commit": "f1faf44f5a33f6252d6dd76d6d1b882d570d2945",
-        "tree": "13de8652d929bcbb4e8e28bd6ac1857db5c1d5cd",
-        "runId": 52651462608,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52651462608",
+        "taskId": "MEDIA-STATUS",
+        "commit": "52f7e51477ce4e67b4c90e772e99c9335eea5012",
+        "tree": "6d743fbdef36b6b7f7764cb612415e5e08a02ae5",
+        "runId": 52659050814,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52659050814",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 984,
+          "unit": 989,
           "http": 164,
-          "browser": 368,
+          "browser": 371,
           "recovery": 5,
           "migrations": 29,
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration107-108-final-ci-receipt.json",
-        "sourcePackageSha256": "04863d1ce287874d1d72cf002ae61f1fe964bf204b4d076d19647da4d729f455"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-status-final-ci-receipt.json",
+        "sourcePackageSha256": "0e86e77e940885ee0b24747d1d79a58dc877867b6b763c7b843ddcd38ebc5237"
       }
     ]
   },
@@ -24662,10 +24639,9 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/assets.ts",
     "apps/api/src/generated-media.ts",
-    "apps/web/app/generated-media-panel.tsx",
-    "apps/web/app/generated-media-status.ts",
+    "apps/web/app/generated-media-picker-helpers.ts",
+    "apps/web/app/workspace-switch-guards.ts",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -24675,13 +24651,11 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/media-status-evidence.json",
+    "docs/qa/media-target-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/generation-source.ts",
-    "packages/core/media-generation-runtime.ts",
-    "tests/generated-media-status.test.ts",
+    "packages/core/generation-target.ts",
+    "tests/generated-media-source-picker.test.ts",
     "tests/integration/generated-media.test.ts",
-    "tests/media-worker-status.test.ts",
     "tests/ui/generated-media-status.spec.ts"
   ],
   "secondUx01bPublication": {
@@ -29555,19 +29529,19 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "MEDIA-STATUS",
+    "taskId": "MEDIA-TARGET",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 44,
+      "unitPassed": 50,
       "httpPassed": 2,
-      "browserPassed": 20,
+      "browserPassed": 21,
       "flows": [
         {
           "spec": "generated-media-status",
           "http": 1,
-          "browser": 3
+          "browser": 4
         },
         {
           "spec": "generated-media",
@@ -29600,6 +29574,7 @@
         "generated-media.test.ts"
       ],
       "unit": [
+        "workspace-switch-guards.test.ts",
         "openai-media.test.ts",
         "media-worker-status.test.ts",
         "generated-media-status.test.ts",
@@ -29615,7 +29590,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/media-status-evidence.json"
+    "evidence": "docs/qa/media-target-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

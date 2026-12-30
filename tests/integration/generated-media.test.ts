@@ -341,6 +341,46 @@ test(
           .status,
         403,
       );
+      // A legacy draft can have two scenes with the same identifier.
+      // Neither a new charge nor a first-match attachment is safe.
+      const ambiguousScenes = [scene, { ...untouchedScene, id: scene.id }];
+      const beforeAmbiguous = await counts();
+      await db.contentItem.update({
+        where: { id: content.body.id },
+        data: { scenes: ambiguousScenes },
+      });
+      try {
+        const start = await call(path, "POST", {
+          ...input,
+          requestKey: randomUUID(),
+        });
+        const attach = await call(`${path}/${id}/attach`, "POST", {
+          revision: 1,
+        });
+        assert.deepEqual([start.status, attach.status], [409, 409]);
+        for (const response of [start, attach]) {
+          assert.equal(
+            response.body.error.message,
+            "The draft contains duplicate scene identifiers. Fix the draft before continuing.",
+          );
+        }
+        assert.deepEqual(await counts(), beforeAmbiguous);
+        const unchanged = await db.contentItem.findUniqueOrThrow({
+          where: { id: content.body.id },
+        });
+        assert.equal(unchanged.revision, 1);
+        assert.equal(unchanged.status, "APPROVED");
+        assert.deepEqual(unchanged.scenes, ambiguousScenes);
+        const untouchedJob = await db.mediaGeneration.findUniqueOrThrow({
+          where: { id },
+        });
+        assert.equal(untouchedJob.attachedRevision, null);
+      } finally {
+        await db.contentItem.update({
+          where: { id: content.body.id },
+          data: { scenes: [scene, untouchedScene] },
+        });
+      }
       assert.equal(
         (await call(`${path}/${id}/attach`, "POST", { revision: 1 })).status,
         201,

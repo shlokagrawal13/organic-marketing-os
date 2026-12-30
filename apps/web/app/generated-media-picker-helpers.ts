@@ -1,3 +1,7 @@
+import {
+  DUPLICATE_TARGET_SCENES,
+  hasDuplicateSceneIds,
+} from "../../../packages/core/generation-target";
 export const PICKER_PAGE_SIZE = 100;
 export const MAX_SOURCE_IMAGE_BYTES = 8 * 1024 * 1024;
 
@@ -92,6 +96,7 @@ export function hasSelectableScenes(item: unknown): item is PickerContentItem {
   }
   if (item.status === "ARCHIVED") return false;
   if (!Array.isArray(item.scenes) || item.scenes.length === 0) return false;
+  if (hasDuplicateSceneIds(item.scenes)) return false;
   return item.scenes.every(
     (s) =>
       isPlainObject(s) && typeof s.id === "string" && s.id.trim().length > 0,
@@ -376,6 +381,14 @@ export function reconcileTargetSelection(
         "Target content was archived. Clear or choose another draft before generating.",
     };
   }
+  if (hasDuplicateSceneIds(item.scenes)) {
+    return {
+      ...selection,
+      staleReason: DUPLICATE_TARGET_SCENES,
+      latestRevision: null,
+      latestScenePresent: false,
+    };
+  }
   if (
     typeof item.revision !== "number" ||
     !Number.isInteger(item.revision) ||
@@ -494,6 +507,17 @@ export function reconcileTargetAfterSelfAttach(params: {
         ...currentSelection,
         staleReason:
           "Target content was archived. Clear or choose another draft before generating.",
+      },
+    };
+  }
+  if (hasDuplicateSceneIds(item.scenes)) {
+    return {
+      updated: false,
+      selection: {
+        ...currentSelection,
+        staleReason: DUPLICATE_TARGET_SCENES,
+        latestRevision: null,
+        latestScenePresent: false,
       },
     };
   }

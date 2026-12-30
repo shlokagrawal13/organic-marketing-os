@@ -1,3 +1,4 @@
+import { DUPLICATE_TARGET_SCENES } from "../../../packages/core/generation-target";
 export type SessionReloadResult =
   "authenticated" | "unauthorized" | "error" | "stale";
 
@@ -94,6 +95,7 @@ export const GENERATED_MEDIA_SAFE_ERRORS: ReadonlySet<string> = new Set([
   "Generation limit reached: four active jobs and twenty requests per 24 hours.",
   "Target content not found.",
   "Target content changed. Refresh it before generating.",
+  DUPLICATE_TARGET_SCENES,
   "Target scene not found.",
   "A completed generation with a saved scene target is required.",
   "Use the generation's saved target revision. Select its asset manually if content has changed.",

@@ -381,3 +381,47 @@ describe("generated-media-picker-helpers", () => {
     assert.equal(differentTarget.selection.contentId, "c2");
   });
 });
+
+test("duplicate scene IDs cannot be selected or confirmed across revisions", () => {
+  const selection = {
+    contentId: "content",
+    title: "Selected",
+    revision: 1,
+    sceneId: "opening",
+    sceneLabel: "Opening",
+    staleReason: null,
+  };
+  const fresh = {
+    id: selection.contentId,
+    organizationId: "workspace",
+    title: "Draft",
+    revision: 1,
+    scenes: [{ id: "opening" }, { id: "opening" }],
+  };
+  assert.equal(hasSelectableScenes(fresh), false);
+  for (const revision of [1, 2, 3]) {
+    const item = { ...fresh, revision };
+    const checked = reconcileTargetSelection(selection, item, "workspace");
+    assert.match(checked.staleReason ?? "", /duplicate scene identifiers/i);
+    assert.equal(checked.latestScenePresent, false);
+    const result = reconcileTargetAfterSelfAttach({
+      currentSelection: selection,
+      attachTargetContentId: selection.contentId,
+      attachExpectedPriorRevision: 1,
+      attachResult: {
+        contentId: selection.contentId,
+        revision: 2,
+        alreadyAttached: false,
+      },
+      freshRaw: { item },
+      expectedOrgId: "workspace",
+    });
+    assert.equal(result.updated, false);
+    assert.equal(result.selection.revision, 1);
+    assert.equal(result.selection.latestScenePresent, false);
+    assert.match(
+      result.selection.staleReason ?? "",
+      /duplicate scene identifiers/i,
+    );
+  }
+});
