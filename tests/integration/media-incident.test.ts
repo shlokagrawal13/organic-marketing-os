@@ -77,6 +77,53 @@ test("uncertain media outcomes notify the requester once without exposing provid
         throw Error("unexpected storage access");
       },
     });
+    // A worker can renew the same token after our first read but before
+    // the recovery transaction obtains its workspace lock.
+    for (const state of ["PENDING", "OUTPUT_READY"] as const) {
+      const active = await db.mediaGeneration.create({
+        data: {
+          ...seed(),
+          state,
+          startedAt: new Date(0),
+          heartbeatAt: new Date(0),
+        },
+      });
+      const renewedAt = new Date();
+      const racing = db.$extends({
+        query: {
+          mediaGeneration: {
+            async findUnique({ args, query }) {
+              const observed = await query(args);
+              if (args.where.id === active.id) {
+                await db.mediaGeneration.update({
+                  where: { id: active.id },
+                  data: { heartbeatAt: renewedAt },
+                });
+              }
+              return observed;
+            },
+          },
+        },
+      });
+      await processMediaGeneration(
+        racing as unknown as typeof db,
+        noStorage,
+        active.id,
+      );
+      const saved = await db.mediaGeneration.findUniqueOrThrow({
+        where: { id: active.id },
+      });
+      assert.equal(saved.state, state);
+      assert.equal(saved.runToken, active.runToken);
+      assert.deepEqual(saved.heartbeatAt, renewedAt);
+      assert.equal(saved.completedAt, null);
+      assert.equal(
+        await db.auditLog.count({
+          where: { organizationId, entityId: active.id },
+        }),
+        0,
+      );
+    }
     await processMediaGeneration(db, noStorage, expired.id);
     await processMediaGeneration(db, noStorage, expired.id);
     const path = "/workspaces/" + organizationId + "/notifications";

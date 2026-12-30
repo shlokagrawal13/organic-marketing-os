@@ -1,3 +1,9 @@
+## MEDIA-QUEUE-RECOVERY - 2026-12-30
+
+Recovery checks job age and worker heartbeat at the time of the database update. A renewed token protects pending and output-ready jobs from an incorrect unknown outcome. Tests cover four active jobs, twenty requests per rolling day and replay without a second reservation.
+
+Production builds, 34 focused tests, 5 integration tests, 17 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/media-queue-recovery-evidence.json. MEDIA-PLAN-RESERVATION at b7916acf passed all 41 steps of #858 with a paired receipt. Check the media-queue-recovery receipt. Inspect media recovery for interrupted submissions and retained outputs. Preserve #69, #91 and #92. Live providers, devices, deployment and full acceptance remain open.
+
 ## MEDIA-PLAN-RESERVATION - 2026-12-30
 
 The media API checks the current plan under lock after storage readiness and before reserving credits. An ineligible model cannot create a job, reservation or queue audit. Replaying a saved request returns the original job without a second charge.
@@ -1849,7 +1855,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| MEDIA-PLAN-RESERVATION | awaiting_exact_ci | AI Media | Plan check at reservation | Check exact CI | docs/qa/media-plan-reservation-evidence.json |
+| MEDIA-QUEUE-RECOVERY | awaiting_exact_ci | AI Media | Queue limits and lease renewal | Check exact CI | docs/qa/media-queue-recovery-evidence.json |
+| MEDIA-PLAN-RESERVATION | completed_published_exact_ci_verified_package_receipt_paired | AI Media | Plan check at reservation | Closed by #858 | docs/qa/media-plan-reservation-evidence.json |
 | BRAND-COPY | completed_published_exact_ci_verified_package_receipt_paired | Content policy | Brand wording review | Closed by #857 | docs/qa/brand-copy-evidence.json |
 | TIMED-CLAIMS | completed_published_exact_ci_verified_package_receipt_paired | Content policy | Timed claim checks | Closed by #856 | docs/qa/timed-claims-evidence.json |
 | CALENDAR-APPROVAL-PAGE | completed_published_exact_ci_verified_package_receipt_paired | Content Calendar | Page-only render evidence | Closed by #855 | docs/qa/calendar-approval-page-evidence.json |

@@ -1,0 +1,123 @@
+{
+  "regression": "Same-token renewal after the initial read previously changed a pending job to UNKNOWN. Both pending and output-ready jobs now retain their heartbeat and token without a completion audit.",
+  "schemaVersion": 1,
+  "taskId": "MEDIA-QUEUE-RECOVERY",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "b7916acf8e9e704a40edeafd3bbfcf50ac421558",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/GENERATED_MEDIA.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/media-queue-recovery-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/media-generation-runtime.ts",
+    "tests/integration/media-incident.test.ts",
+    "tests/integration/media-plan-reservation.test.ts"
+  ],
+  "evidence": "docs/qa/media-queue-recovery-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-queue-recovery-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-queue-recovery-final-ci-receipt.json",
+  "title": "Preserve renewed media leases during recovery and verify queue limits",
+  "scope": "Recovery checks job age and worker heartbeat at the time of the database update. A renewed token protects pending and output-ready jobs from an incorrect unknown outcome. Tests cover four active jobs, twenty requests per rolling day and replay without a second reservation.",
+  "recordedLocalDate": "2026-12-30",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 34,
+    "httpPassed": 5,
+    "browserPassed": 17,
+    "flows": [
+      {
+        "spec": "notifications",
+        "http": 1,
+        "browser": 8
+      },
+      {
+        "spec": "generated-media-status",
+        "http": 2,
+        "browser": 4
+      },
+      {
+        "spec": "generated-media",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-history",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-workflow-polish",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "generated-media-source-picker",
+        "http": 0,
+        "browser": 2
+      }
+    ],
+    "httpSpecs": [
+      "generated-media.test.ts",
+      "generated-media-history.test.ts"
+    ],
+    "integrationSpecs": [
+      "media-plan-reservation.test.ts",
+      "media-incident.test.ts"
+    ],
+    "unit": [
+      "openai-media.test.ts",
+      "media-worker-status.test.ts",
+      "generated-media-status.test.ts",
+      "generated-media.test.ts",
+      "generated-media-history.test.ts",
+      "generated-media-workflow-polish.test.ts",
+      "generated-media-source-picker.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the media-queue-recovery receipt. Inspect media recovery for interrupted submissions and retained outputs. Preserve #69, #91 and #92.",
+  "prior": [
+    {
+      "taskId": "MEDIA-PLAN-RESERVATION",
+      "commit": "b7916acf8e9e704a40edeafd3bbfcf50ac421558",
+      "tree": "a6e1ddee70f6c285f185edf348a7b10fd23fd527",
+      "runId": 52789468010,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52789468010",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 996,
+        "http": 167,
+        "browser": 375,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-plan-reservation-final-ci-receipt.json",
+      "sourcePackageSha256": "835fbe131d486f89d3ae1988ae2652b6f708fed3f26c5fbd76c2feb1cb5aeaae"
+    }
+  ]
+}

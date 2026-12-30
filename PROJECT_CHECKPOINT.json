@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "media-plan-reservation-20261230",
-  "savedAtUtc": "2026-12-30T16:14:03.856Z",
+  "checkpointRevision": "media-queue-recovery-20261230",
+  "savedAtUtc": "2026-12-30T16:48:20.440Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "MEDIA-PLAN-RESERVATION",
+  "activeTaskId": "MEDIA-QUEUE-RECOVERY",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "MEDIA-PLAN-RESERVATION",
-  "nextAction": "Check the media-plan-reservation receipt. Review media job limits and queue recovery against the remaining requirements. Preserve #69, #91 and #92.",
+  "nextTaskId": "MEDIA-QUEUE-RECOVERY",
+  "nextAction": "Check the media-queue-recovery receipt. Inspect media recovery for interrupted submissions and retained outputs. Preserve #69, #91 and #92.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,7 +91,6 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/generated-media.ts",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/GENERATED_MEDIA.md",
@@ -102,8 +101,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/media-plan-reservation-evidence.json",
+    "docs/qa/media-queue-recovery-evidence.json",
     "docs/qa/verification-summary.json",
+    "packages/core/media-generation-runtime.ts",
+    "tests/integration/media-incident.test.ts",
     "tests/integration/media-plan-reservation.test.ts"
   ],
   "sourceOfTruth": {
@@ -6829,8 +6830,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "c518981c4f5538ade93abf3a431297180eb626d2",
-    "status": "BRAND_COPY_VERIFIED_MEDIA_PLAN_RESERVATION_AWAITING_EXACT_CI",
+    "commit": "b7916acf8e9e704a40edeafd3bbfcf50ac421558",
+    "status": "MEDIA_PLAN_RESERVATION_VERIFIED_MEDIA_QUEUE_RECOVERY_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6845,9 +6846,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for MEDIA-PLAN-RESERVATION. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for MEDIA-QUEUE-RECOVERY. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "c518981c4f5538ade93abf3a431297180eb626d2",
+    "lastLocalCheckpointCommit": "b7916acf8e9e704a40edeafd3bbfcf50ac421558",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7154,7 +7155,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for MEDIA-PLAN-RESERVATION. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for MEDIA-QUEUE-RECOVERY. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7872,56 +7873,56 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "c518981c4f5538ade93abf3a431297180eb626d2",
+    "latestApplicationSourceCommit": "b7916acf8e9e704a40edeafd3bbfcf50ac421558",
     "localBranch": "main",
     "publication": {
-      "taskId": "BRAND-COPY",
-      "commit": "c518981c4f5538ade93abf3a431297180eb626d2",
-      "tree": "a4742669e40bc620491338cfc628a6f32129c709",
-      "runId": 52771919069,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52771919069",
+      "taskId": "MEDIA-PLAN-RESERVATION",
+      "commit": "b7916acf8e9e704a40edeafd3bbfcf50ac421558",
+      "tree": "a6e1ddee70f6c285f185edf348a7b10fd23fd527",
+      "runId": 52789468010,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52789468010",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
         "unit": 996,
-        "http": 166,
+        "http": 167,
         "browser": 375,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/brand-copy-final-ci-receipt.json",
-      "sourcePackageSha256": "4dba8ea4b52d1dde94ea24401a83bcd666d6e4f4886b79fa36fbab463fc04c08"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-plan-reservation-final-ci-receipt.json",
+      "sourcePackageSha256": "835fbe131d486f89d3ae1988ae2652b6f708fed3f26c5fbd76c2feb1cb5aeaae"
     },
     "latestPublication": {
-      "taskId": "BRAND-COPY",
-      "commit": "c518981c4f5538ade93abf3a431297180eb626d2",
-      "tree": "a4742669e40bc620491338cfc628a6f32129c709",
-      "runId": 52771919069,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52771919069",
+      "taskId": "MEDIA-PLAN-RESERVATION",
+      "commit": "b7916acf8e9e704a40edeafd3bbfcf50ac421558",
+      "tree": "a6e1ddee70f6c285f185edf348a7b10fd23fd527",
+      "runId": 52789468010,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52789468010",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
         "unit": 996,
-        "http": 166,
+        "http": 167,
         "browser": 375,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/brand-copy-final-ci-receipt.json",
-      "sourcePackageSha256": "4dba8ea4b52d1dde94ea24401a83bcd666d6e4f4886b79fa36fbab463fc04c08"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-plan-reservation-final-ci-receipt.json",
+      "sourcePackageSha256": "835fbe131d486f89d3ae1988ae2652b6f708fed3f26c5fbd76c2feb1cb5aeaae"
     },
     "currentUploadGate": {
-      "taskId": "MEDIA-PLAN-RESERVATION",
+      "taskId": "MEDIA-QUEUE-RECOVERY",
       "status": "awaiting_exact_ci",
-      "baseCommit": "c518981c4f5538ade93abf3a431297180eb626d2",
+      "baseCommit": "b7916acf8e9e704a40edeafd3bbfcf50ac421558",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7930,7 +7931,6 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/generated-media.ts",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/GENERATED_MEDIA.md",
@@ -7941,18 +7941,20 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/media-plan-reservation-evidence.json",
+        "docs/qa/media-queue-recovery-evidence.json",
         "docs/qa/verification-summary.json",
+        "packages/core/media-generation-runtime.ts",
+        "tests/integration/media-incident.test.ts",
         "tests/integration/media-plan-reservation.test.ts"
       ],
-      "evidence": "docs/qa/media-plan-reservation-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-plan-reservation-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-plan-reservation-final-ci-receipt.json"
+      "evidence": "docs/qa/media-queue-recovery-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-queue-recovery-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-queue-recovery-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "MEDIA-PLAN-RESERVATION",
+      "taskId": "MEDIA-QUEUE-RECOVERY",
       "status": "awaiting_exact_ci",
-      "baseCommit": "c518981c4f5538ade93abf3a431297180eb626d2",
+      "baseCommit": "b7916acf8e9e704a40edeafd3bbfcf50ac421558",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7961,7 +7963,6 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/generated-media.ts",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/GENERATED_MEDIA.md",
@@ -7972,23 +7973,32 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/media-plan-reservation-evidence.json",
+        "docs/qa/media-queue-recovery-evidence.json",
         "docs/qa/verification-summary.json",
+        "packages/core/media-generation-runtime.ts",
+        "tests/integration/media-incident.test.ts",
         "tests/integration/media-plan-reservation.test.ts"
       ],
-      "evidence": "docs/qa/media-plan-reservation-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-plan-reservation-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-plan-reservation-final-ci-receipt.json"
+      "evidence": "docs/qa/media-queue-recovery-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-queue-recovery-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-queue-recovery-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "MEDIA-PLAN-RESERVATION",
+      "id": "MEDIA-QUEUE-RECOVERY",
       "state": "awaiting_exact_ci",
+      "title": "Preserve renewed media leases during recovery and verify queue limits",
+      "nextAction": "Check the media-queue-recovery receipt. Inspect media recovery for interrupted submissions and retained outputs. Preserve #69, #91 and #92.",
+      "currentEvidence": "docs/qa/media-queue-recovery-evidence.json"
+    },
+    {
+      "id": "MEDIA-PLAN-RESERVATION",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Recheck media plan eligibility when reserving credits",
-      "nextAction": "Check the media-plan-reservation receipt. Review media job limits and queue recovery against the remaining requirements. Preserve #69, #91 and #92.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/media-plan-reservation-evidence.json"
     },
     {
@@ -9946,6 +9956,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-30 MEDIA-QUEUE-RECOVERY. Recovery checks job age and worker heartbeat at the time of the database update. A renewed token protects pending and output-ready jobs from an incorrect unknown outcome. Tests cover four active jobs, twenty requests per rolling day and replay without a second reservation.",
     "2026-12-30 MEDIA-PLAN-RESERVATION. The media API checks the current plan under lock after storage readiness and before reserving credits. An ineligible model cannot create a job, reservation or queue audit. Replaying a saved request returns the original job without a second charge.",
     "2026-12-30 BRAND-COPY. Content detail checks current workspace exclusions against each saved audience-facing field. A warning identifies the first matching field without disclosing the list. Review and publication rules are unchanged. Mobile navigation focuses the close button during the opening commit so a later frame cannot pull focus out of workspace search.",
     "2026-12-30 TIMED-CLAIMS. Timed captions require evidence for each detected claim. The fifty-first signal blocks review and invalidates partial evidence. Visible guarantees block structural checks, including during publication of older approvals.",
@@ -10341,10 +10352,39 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/media-plan-reservation-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/media-queue-recovery-evidence.json",
   "latestStatus": {
-    "taskId": "MEDIA-PLAN-RESERVATION",
+    "taskId": "MEDIA-QUEUE-RECOVERY",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/GENERATED_MEDIA.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/media-queue-recovery-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/media-generation-runtime.ts",
+      "tests/integration/media-incident.test.ts",
+      "tests/integration/media-plan-reservation.test.ts"
+    ],
+    "nextAction": "Check the media-queue-recovery receipt. Inspect media recovery for interrupted submissions and retained outputs. Preserve #69, #91 and #92."
+  },
+  "previousLatestStatus": {
+    "taskId": "MEDIA-PLAN-RESERVATION",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10368,63 +10408,29 @@
       "docs/qa/verification-summary.json",
       "tests/integration/media-plan-reservation.test.ts"
     ],
-    "nextAction": "Check the media-plan-reservation receipt. Review media job limits and queue recovery against the remaining requirements. Preserve #69, #91 and #92."
-  },
-  "previousLatestStatus": {
-    "taskId": "BRAND-COPY",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/brand-copy.ts",
-      "apps/api/src/content.ts",
-      "apps/web/app/workspace.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/POLICY_ENGINE.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/brand-copy-evidence.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/claim-policy.ts",
-      "tests/brand-copy.test.ts",
-      "tests/integration/brand-copy.test.ts",
-      "tests/ui/brand-copy.spec.ts",
-      "tests/ui/workspace-finder.spec.ts"
-    ],
-    "nextAction": "Closed by #857",
-    "commit": "c518981c4f5538ade93abf3a431297180eb626d2",
-    "tree": "a4742669e40bc620491338cfc628a6f32129c709",
-    "runId": 52771919069,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52771919069",
+    "nextAction": "Closed by #858",
+    "commit": "b7916acf8e9e704a40edeafd3bbfcf50ac421558",
+    "tree": "a6e1ddee70f6c285f185edf348a7b10fd23fd527",
+    "runId": 52789468010,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52789468010",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
       "unit": 996,
-      "http": 166,
+      "http": 167,
       "browser": 375,
       "recovery": 5,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/brand-copy-final-ci-receipt.json",
-    "sourcePackageSha256": "4dba8ea4b52d1dde94ea24401a83bcd666d6e4f4886b79fa36fbab463fc04c08"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-plan-reservation-final-ci-receipt.json",
+    "sourcePackageSha256": "835fbe131d486f89d3ae1988ae2652b6f708fed3f26c5fbd76c2feb1cb5aeaae"
   },
   "activeTask": {
-    "id": "MEDIA-PLAN-RESERVATION",
-    "title": "Recheck media plan eligibility when reserving credits",
+    "id": "MEDIA-QUEUE-RECOVERY",
+    "title": "Preserve renewed media leases during recovery and verify queue limits",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10438,9 +10444,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "MEDIA-PLAN-RESERVATION",
+    "taskId": "MEDIA-QUEUE-RECOVERY",
     "status": "awaiting_exact_ci",
-    "baseCommit": "c518981c4f5538ade93abf3a431297180eb626d2",
+    "baseCommit": "b7916acf8e9e704a40edeafd3bbfcf50ac421558",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10449,7 +10455,6 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/generated-media.ts",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/GENERATED_MEDIA.md",
@@ -10460,13 +10465,15 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/media-plan-reservation-evidence.json",
+      "docs/qa/media-queue-recovery-evidence.json",
       "docs/qa/verification-summary.json",
+      "packages/core/media-generation-runtime.ts",
+      "tests/integration/media-incident.test.ts",
       "tests/integration/media-plan-reservation.test.ts"
     ],
-    "evidence": "docs/qa/media-plan-reservation-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-plan-reservation-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-plan-reservation-final-ci-receipt.json"
+    "evidence": "docs/qa/media-queue-recovery-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-queue-recovery-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-queue-recovery-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -11097,12 +11104,11 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "localRetry": "The first generated-media-status browser test timed out on Workspace unavailable before navigation. The unchanged suite passed 4/4 with fresh disposable services. Cause unconfirmed.",
-    "regression": "A plan canceled during the storage check originally allowed generation. The new controller integration test verifies rejection and zero writes, then successful trial eligibility and an exact replay after cancellation.",
+    "regression": "Same-token renewal after the initial read previously changed a pending job to UNKNOWN. Both pending and output-ready jobs now retain their heartbeat and token without a completion audit.",
     "schemaVersion": 1,
-    "taskId": "MEDIA-PLAN-RESERVATION",
+    "taskId": "MEDIA-QUEUE-RECOVERY",
     "status": "awaiting_exact_ci",
-    "baseCommit": "c518981c4f5538ade93abf3a431297180eb626d2",
+    "baseCommit": "b7916acf8e9e704a40edeafd3bbfcf50ac421558",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -11111,7 +11117,6 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/generated-media.ts",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/GENERATED_MEDIA.md",
@@ -11122,26 +11127,33 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/media-plan-reservation-evidence.json",
+      "docs/qa/media-queue-recovery-evidence.json",
       "docs/qa/verification-summary.json",
+      "packages/core/media-generation-runtime.ts",
+      "tests/integration/media-incident.test.ts",
       "tests/integration/media-plan-reservation.test.ts"
     ],
-    "evidence": "docs/qa/media-plan-reservation-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-plan-reservation-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-plan-reservation-final-ci-receipt.json",
-    "title": "Recheck media plan eligibility when reserving credits",
-    "scope": "The media API checks the current plan under lock after storage readiness and before reserving credits. An ineligible model cannot create a job, reservation or queue audit. Replaying a saved request returns the original job without a second charge.",
+    "evidence": "docs/qa/media-queue-recovery-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-queue-recovery-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-queue-recovery-final-ci-receipt.json",
+    "title": "Preserve renewed media leases during recovery and verify queue limits",
+    "scope": "Recovery checks job age and worker heartbeat at the time of the database update. A renewed token protects pending and output-ready jobs from an incorrect unknown outcome. Tests cover four active jobs, twenty requests per rolling day and replay without a second reservation.",
     "recordedLocalDate": "2026-12-30",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
       "unitPassed": 34,
-      "httpPassed": 3,
-      "browserPassed": 9,
+      "httpPassed": 5,
+      "browserPassed": 17,
       "flows": [
         {
-          "spec": "generated-media-status",
+          "spec": "notifications",
           "http": 1,
+          "browser": 8
+        },
+        {
+          "spec": "generated-media-status",
+          "http": 2,
           "browser": 4
         },
         {
@@ -11170,7 +11182,8 @@
         "generated-media-history.test.ts"
       ],
       "integrationSpecs": [
-        "media-plan-reservation.test.ts"
+        "media-plan-reservation.test.ts",
+        "media-incident.test.ts"
       ],
       "unit": [
         "openai-media.test.ts",
@@ -11187,29 +11200,29 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the media-plan-reservation receipt. Review media job limits and queue recovery against the remaining requirements. Preserve #69, #91 and #92.",
+    "nextAction": "Check the media-queue-recovery receipt. Inspect media recovery for interrupted submissions and retained outputs. Preserve #69, #91 and #92.",
     "prior": [
       {
-        "taskId": "BRAND-COPY",
-        "commit": "c518981c4f5538ade93abf3a431297180eb626d2",
-        "tree": "a4742669e40bc620491338cfc628a6f32129c709",
-        "runId": 52771919069,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52771919069",
+        "taskId": "MEDIA-PLAN-RESERVATION",
+        "commit": "b7916acf8e9e704a40edeafd3bbfcf50ac421558",
+        "tree": "a6e1ddee70f6c285f185edf348a7b10fd23fd527",
+        "runId": 52789468010,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52789468010",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
           "unit": 996,
-          "http": 166,
+          "http": 167,
           "browser": 375,
           "recovery": 5,
           "migrations": 29,
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/brand-copy-final-ci-receipt.json",
-        "sourcePackageSha256": "4dba8ea4b52d1dde94ea24401a83bcd666d6e4f4886b79fa36fbab463fc04c08"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-plan-reservation-final-ci-receipt.json",
+        "sourcePackageSha256": "835fbe131d486f89d3ae1988ae2652b6f708fed3f26c5fbd76c2feb1cb5aeaae"
       }
     ]
   },
@@ -24643,7 +24656,6 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/generated-media.ts",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/GENERATED_MEDIA.md",
@@ -24654,8 +24666,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/media-plan-reservation-evidence.json",
+    "docs/qa/media-queue-recovery-evidence.json",
     "docs/qa/verification-summary.json",
+    "packages/core/media-generation-runtime.ts",
+    "tests/integration/media-incident.test.ts",
     "tests/integration/media-plan-reservation.test.ts"
   ],
   "secondUx01bPublication": {
@@ -29529,18 +29543,23 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "MEDIA-PLAN-RESERVATION",
+    "taskId": "MEDIA-QUEUE-RECOVERY",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
       "unitPassed": 34,
-      "httpPassed": 3,
-      "browserPassed": 9,
+      "httpPassed": 5,
+      "browserPassed": 17,
       "flows": [
         {
-          "spec": "generated-media-status",
+          "spec": "notifications",
           "http": 1,
+          "browser": 8
+        },
+        {
+          "spec": "generated-media-status",
+          "http": 2,
           "browser": 4
         },
         {
@@ -29569,7 +29588,8 @@
         "generated-media-history.test.ts"
       ],
       "integrationSpecs": [
-        "media-plan-reservation.test.ts"
+        "media-plan-reservation.test.ts",
+        "media-incident.test.ts"
       ],
       "unit": [
         "openai-media.test.ts",
@@ -29586,7 +29606,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/media-plan-reservation-evidence.json"
+    "evidence": "docs/qa/media-queue-recovery-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

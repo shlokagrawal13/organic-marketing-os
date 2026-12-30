@@ -68,12 +68,12 @@ from 0.25x through 4x; custom voice IDs are outside this increment.
 
 Use a provider model compatible with these bounded presets:
 
-| Kind | Contract | Preset |
-| --- | --- | --- |
-| Image | POST `/v1/images/generations` | GPT Image-compatible; one PNG; 1024×1024, 1536×1024 or 1024×1536; low/medium/high; opaque/transparent |
-| Image edit | POST `/v1/images/edits` | One to four ordered owned-image references; same bounded PNG options; multipart input, base64 output |
-| Voice | POST `/v1/audio/speech` | Up to 4,000 characters; built-in voice; WAV/MP3; 0.25x–4x; disclose AI-generated voice |
-| Video | POST `/v1/videos`, GET saved ID, GET saved ID/content | One four-second 720×1280 portrait clip; MP4 |
+| Kind       | Contract                                              | Preset                                                                                                |
+| ---------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Image      | POST `/v1/images/generations`                         | GPT Image-compatible; one PNG; 1024×1024, 1536×1024 or 1024×1536; low/medium/high; opaque/transparent |
+| Image edit | POST `/v1/images/edits`                               | One to four ordered owned-image references; same bounded PNG options; multipart input, base64 output  |
+| Voice      | POST `/v1/audio/speech`                               | Up to 4,000 characters; built-in voice; WAV/MP3; 0.25x–4x; disclose AI-generated voice                |
+| Video      | POST `/v1/videos`, GET saved ID, GET saved ID/content | One four-second 720×1280 portrait clip; MP4                                                           |
 
 Provider request formats were checked against the official [image generation reference](https://developers.openai.com/api/reference/resources/images/methods/generate),
 [image edit reference](https://developers.openai.com/api/reference/resources/images/methods/edit),
@@ -114,6 +114,11 @@ review and credits remain in REVIEW. Redis queue entries are repaired from
 database records. Poll errors retry reads, not generation. Polling or ingestion
 beyond 24 hours requires manual reconciliation. Workers use a 60-second stale
 lease and a three-minute per-attempt deadline. Redis queue jobs also have a 120-second renewable lock and 30-second stalled checks: after SIGKILL, backdating a DB claim alone does not remove an active queue lock. The recovery fault fixture now deterministically interrupts a held poll, waits for natural queue recovery within a bounded 210-second test deadline and checks one submission/same provider ID/private output. This is a test budget, not a production recovery SLA; no runtime timing/queue behavior was changed.
+
+Before marking an overdue pending or output-ready job as unknown, recovery
+checks its age, token and latest heartbeat in the same database update.
+A renewal on the original token keeps the worker in control. Recovery does
+not submit a new provider request.
 
 Output reads are bounded to 25 MiB. Arbitrary output URLs are never fetched;
 provider requests stay on the official origin and redirects fail closed. Only the

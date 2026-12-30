@@ -26,6 +26,7 @@ import { reviewCredits, settleCredits } from "./credits";
 
 const activeStates = ["SUBMITTING", "PENDING", "OUTPUT_READY"] as const;
 const LEASE_MS = 60000;
+const MAX_AGE_MS = 86_400_000;
 class InvalidOutput extends Error {}
 
 export async function loadGenerationSourceImages(
@@ -106,16 +107,29 @@ async function finish(
   job: MediaGeneration,
   state: "UNKNOWN" | "FAILED",
   error: string,
-  knownUnsubmitted = false,
+  mode: "worker" | "unsubmitted" | "expired" = "worker",
 ) {
   return db.$transaction(async (tx) => {
     await lock(tx, job.organizationId);
+    const knownUnsubmitted = mode === "unsubmitted";
+    const now = Date.now();
     const changed = await tx.mediaGeneration.updateMany({
       where: {
         id: job.id,
         organizationId: job.organizationId,
         state: job.state,
         runToken: job.runToken,
+        // A heartbeat can renew the same token between the initial read and this write.
+        ...(mode === "expired"
+          ? {
+              startedAt: { lt: new Date(now - MAX_AGE_MS) },
+              OR: [
+                { runToken: null },
+                { heartbeatAt: null },
+                { heartbeatAt: { lt: new Date(now - LEASE_MS) } },
+              ],
+            }
+          : {}),
       },
       data: {
         state,
@@ -446,7 +460,7 @@ export async function processMediaGeneration(
     return;
   if (
     job.startedAt &&
-    job.startedAt.getTime() < Date.now() - 86400000 &&
+    job.startedAt.getTime() < Date.now() - MAX_AGE_MS &&
     job.state !== "QUEUED" &&
     (!job.runToken ||
       !job.heartbeatAt ||
@@ -457,6 +471,7 @@ export async function processMediaGeneration(
       job,
       "UNKNOWN",
       "Saved generation exceeded 24 hours. Reconcile provider evidence; no paid retry will occur.",
+      "expired",
     );
     return;
   }
@@ -481,7 +496,7 @@ export async function processMediaGeneration(
         job,
         "FAILED",
         "Media provider, source image or private storage is unavailable. No provider request was made.",
-        true,
+        "unsubmitted",
       );
     return;
   }
@@ -535,7 +550,7 @@ export async function processMediaGeneration(
     }
   }, 1000);
   try {
-    if (job.startedAt && job.startedAt.getTime() < Date.now() - 86400000) {
+    if (job.startedAt && job.startedAt.getTime() < Date.now() - MAX_AGE_MS) {
       await finish(
         db,
         job,
