@@ -8,6 +8,24 @@ export const SOCIAL_DIRECTORY_MAX_INCLUDE_IDS = 10;
 export const SOCIAL_DIRECTORY_CURSOR_MAX_LENGTH = 512;
 const YOUTUBE_UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload";
 
+export function locallyEligibleYoutubeWhere(
+  organizationId: string,
+  evaluatedAt: Date,
+): Prisma.SocialConnectionWhereInput {
+  return {
+    organizationId,
+    provider: "YOUTUBE",
+    revokedAt: null,
+    refreshPendingAt: null,
+    tokenExpiresAt: { gt: evaluatedAt },
+    OR: [
+      { refreshTokenExpiresAt: null },
+      { refreshTokenExpiresAt: { gt: evaluatedAt } },
+    ],
+    scopes: { has: YOUTUBE_UPLOAD_SCOPE },
+  };
+}
+
 export const socialConnectionMetadataSelect = {
   id: true,
   organizationId: true,
@@ -233,18 +251,7 @@ export async function loadSocialDirectoryPage(
           where: { organizationId, revokedAt: null },
         }),
         tx.socialConnection.count({
-          where: {
-            organizationId,
-            provider: "YOUTUBE",
-            revokedAt: null,
-            refreshPendingAt: null,
-            tokenExpiresAt: { gt: evaluatedAt },
-            OR: [
-              { refreshTokenExpiresAt: null },
-              { refreshTokenExpiresAt: { gt: evaluatedAt } },
-            ],
-            scopes: { has: YOUTUBE_UPLOAD_SCOPE },
-          },
+          where: locallyEligibleYoutubeWhere(organizationId, evaluatedAt),
         }),
         query.includeIds.length > 0
           ? tx.socialConnection.findMany({

@@ -9,6 +9,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import { locallyEligibleYoutubeWhere } from "./social-channel-directory";
 import { z } from "zod";
 import {
   storageReport,
@@ -1104,7 +1105,7 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
     const [
       legalHoldAudits,
       erasedAudit,
-      activeSocialConnections,
+      [activeSocialConnections, locallyEligibleYoutubeConnections],
       pendingInvitationCount,
     ] = await Promise.all([
       this.db.auditLog.findMany({
@@ -1122,9 +1123,17 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
         where: { organizationId: validId, action: WORKSPACE_ERASED_ACTION },
         select: { id: true },
       }),
-      this.db.socialConnection.count({
-        where: { organizationId: validId, revokedAt: null },
-      }),
+      this.db.$transaction(
+        [
+          this.db.socialConnection.count({
+            where: { organizationId: validId, revokedAt: null },
+          }),
+          this.db.socialConnection.count({
+            where: locallyEligibleYoutubeWhere(validId, now),
+          }),
+        ],
+        { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+      ),
       this.db.invitation.count({
         where: { organizationId: validId, expiresAt: { gt: now } },
       }),
@@ -1154,6 +1163,7 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
           aiJobs: row._count.jobs,
           mediaGenerations: row._count.mediaGenerations,
           activeSocialConnections,
+          locallyEligibleYoutubeConnections,
         },
         credits: row.creditAccount,
         subscription: row.billingSubscription

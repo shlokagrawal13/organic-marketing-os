@@ -80,15 +80,22 @@ const organizationResponse = z.object({
     subscription: z
       .object({ planName: z.string(), status: z.string() })
       .nullable(),
-    counts: organization.shape.counts.extend({
-      contentItems: count,
-      campaigns: count,
-      assets: count,
-      activeSocialConnections: count,
-      renderJobs: count,
-      aiJobs: count,
-      mediaGenerations: count,
-    }),
+    counts: organization.shape.counts
+      .extend({
+        contentItems: count,
+        campaigns: count,
+        assets: count,
+        activeSocialConnections: count,
+        locallyEligibleYoutubeConnections: count,
+        renderJobs: count,
+        aiJobs: count,
+        mediaGenerations: count,
+      })
+      .refine(
+        (counts) =>
+          counts.locallyEligibleYoutubeConnections <=
+          counts.activeSocialConnections,
+      ),
     memberListTruncated: z.boolean(),
     members: z
       .array(

@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "INTEGRATION105-106",
+    "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration105-106-evidence.json",
-    "scope": "Schedules reject known refresh grants expiring by the selected time. Connections and policy review can load channels beyond the first 50, including older saved selections. The browser checks requested IDs, matching account metadata and repeated rows before merging pages.",
-    "nextAction": "Check the integration105-106 receipt. Review Platform Admin channel reporting against the linked and eligible definitions. Preserve Antigravity Alerts, Command Center and reporting work and #69, #91 and #92."
+    "evidence": "docs/qa/admin-social-eligibility-evidence.json",
+    "scope": "Platform organization details distinguish linked social accounts from locally eligible YouTube accounts. Both counts use one repeatable-read snapshot. The directory and Admin use the same eligibility conditions. Live upload access remains unverified.",
+    "nextAction": "Check the admin-social-eligibility receipt. Verify Antigravity handoff for #107 and #108. Inspect AI Media gaps against the master requirements. Preserve #69, #91 and #92."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,86 +841,39 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "INTEGRATION105-106",
+    "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 55,
-    "httpPassed": 11,
-    "browserPassed": 30,
+    "unitPassed": 13,
+    "httpPassed": 2,
+    "browserPassed": 41,
     "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 40
+      },
       {
         "spec": "social-channel-directory",
         "http": 1,
         "browser": 1
-      },
-      {
-        "spec": "video-studio-completion",
-        "http": 1,
-        "browser": 2
-      },
-      {
-        "spec": "social-channel-readiness",
-        "http": 1,
-        "browser": 2
-      },
-      {
-        "spec": "youtube-policy-review-safety",
-        "http": 1,
-        "browser": 3
-      },
-      {
-        "spec": "publishing-connections-policy",
-        "http": 5,
-        "browser": 5
-      },
-      {
-        "spec": "social-policy-review",
-        "http": 1,
-        "browser": 1
-      },
-      {
-        "spec": "youtube-policy-dispatch-safety",
-        "http": 1,
-        "browser": 4
-      },
-      {
-        "spec": "workspace-switch-media-social",
-        "http": 0,
-        "browser": 12
       }
     ],
     "httpSpecs": [
-      "social-channel-directory.test.ts",
-      "youtube-schedule-grant-window.test.ts",
-      "social-channel-readiness.test.ts",
-      "youtube-grant-expiry-guard.test.ts",
-      "social-oauth.test.ts",
-      "social-attempts.test.ts",
-      "social-dispatch.test.ts"
+      "platform-admin.test.ts",
+      "social-channel-directory.test.ts"
     ],
     "unit": [
-      "social-channel-directory.test.ts",
-      "youtube-schedule-grant-window.test.ts",
-      "publishing-settings-helpers.test.ts",
-      "social-channel-readiness.test.ts",
-      "social-tokens.test.ts",
-      "youtube-dispatch-controls.test.ts",
-      "youtube-grant-expiry-guard.test.ts",
-      "youtube-live-readiness.test.ts",
-      "youtube-oauth.test.ts",
-      "youtube-policy-action-confirmations.test.ts",
-      "youtube-policy-dispatch-safety.test.ts",
-      "youtube-policy-maintenance.test.ts",
-      "youtube-policy-review-helpers.test.ts",
-      "youtube-policy.test.ts",
-      "youtube-resumable.test.ts"
+      "platform-admin.test.ts",
+      "platform-directory-ui.test.ts",
+      "social-channel-directory.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/integration105-106-evidence.json"
+    "evidence": "docs/qa/admin-social-eligibility-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7669,13 +7622,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/integration105-106-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/admin-social-eligibility-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "INTEGRATION105-106",
+    "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration105-106-evidence.json",
-    "scope": "Schedules reject known refresh grants expiring by the selected time. Connections and policy review can load channels beyond the first 50, including older saved selections. The browser checks requested IDs, matching account metadata and repeated rows before merging pages.",
-    "nextAction": "Check the integration105-106 receipt. Review Platform Admin channel reporting against the linked and eligible definitions. Preserve Antigravity Alerts, Command Center and reporting work and #69, #91 and #92."
+    "evidence": "docs/qa/admin-social-eligibility-evidence.json",
+    "scope": "Platform organization details distinguish linked social accounts from locally eligible YouTube accounts. Both counts use one repeatable-read snapshot. The directory and Admin use the same eligibility conditions. Live upload access remains unverified.",
+    "nextAction": "Check the admin-social-eligibility receipt. Verify Antigravity handoff for #107 and #108. Inspect AI Media gaps against the master requirements. Preserve #69, #91 and #92."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13374,13 +13327,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "INTEGRATION105-106",
+  "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
   "currentWork": {
-    "taskId": "INTEGRATION105-106",
+    "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration105-106-evidence.json",
-    "scope": "Schedules reject known refresh grants expiring by the selected time. Connections and policy review can load channels beyond the first 50, including older saved selections. The browser checks requested IDs, matching account metadata and repeated rows before merging pages.",
-    "nextAction": "Check the integration105-106 receipt. Review Platform Admin channel reporting against the linked and eligible definitions. Preserve Antigravity Alerts, Command Center and reporting work and #69, #91 and #92."
+    "evidence": "docs/qa/admin-social-eligibility-evidence.json",
+    "scope": "Platform organization details distinguish linked social accounts from locally eligible YouTube accounts. Both counts use one repeatable-read snapshot. The directory and Admin use the same eligibility conditions. Live upload access remains unverified.",
+    "nextAction": "Check the admin-social-eligibility receipt. Verify Antigravity handoff for #107 and #108. Inspect AI Media gaps against the master requirements. Preserve #69, #91 and #92."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -15333,93 +15286,46 @@
     }
   },
   "currentLocal": {
-    "taskId": "INTEGRATION105-106",
+    "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 55,
-    "httpPassed": 11,
-    "browserPassed": 30,
+    "unitPassed": 13,
+    "httpPassed": 2,
+    "browserPassed": 41,
     "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 40
+      },
       {
         "spec": "social-channel-directory",
         "http": 1,
         "browser": 1
-      },
-      {
-        "spec": "video-studio-completion",
-        "http": 1,
-        "browser": 2
-      },
-      {
-        "spec": "social-channel-readiness",
-        "http": 1,
-        "browser": 2
-      },
-      {
-        "spec": "youtube-policy-review-safety",
-        "http": 1,
-        "browser": 3
-      },
-      {
-        "spec": "publishing-connections-policy",
-        "http": 5,
-        "browser": 5
-      },
-      {
-        "spec": "social-policy-review",
-        "http": 1,
-        "browser": 1
-      },
-      {
-        "spec": "youtube-policy-dispatch-safety",
-        "http": 1,
-        "browser": 4
-      },
-      {
-        "spec": "workspace-switch-media-social",
-        "http": 0,
-        "browser": 12
       }
     ],
     "httpSpecs": [
-      "social-channel-directory.test.ts",
-      "youtube-schedule-grant-window.test.ts",
-      "social-channel-readiness.test.ts",
-      "youtube-grant-expiry-guard.test.ts",
-      "social-oauth.test.ts",
-      "social-attempts.test.ts",
-      "social-dispatch.test.ts"
+      "platform-admin.test.ts",
+      "social-channel-directory.test.ts"
     ],
     "unit": [
-      "social-channel-directory.test.ts",
-      "youtube-schedule-grant-window.test.ts",
-      "publishing-settings-helpers.test.ts",
-      "social-channel-readiness.test.ts",
-      "social-tokens.test.ts",
-      "youtube-dispatch-controls.test.ts",
-      "youtube-grant-expiry-guard.test.ts",
-      "youtube-live-readiness.test.ts",
-      "youtube-oauth.test.ts",
-      "youtube-policy-action-confirmations.test.ts",
-      "youtube-policy-dispatch-safety.test.ts",
-      "youtube-policy-maintenance.test.ts",
-      "youtube-policy-review-helpers.test.ts",
-      "youtube-policy.test.ts",
-      "youtube-resumable.test.ts"
+      "platform-admin.test.ts",
+      "platform-directory-ui.test.ts",
+      "social-channel-directory.test.ts"
     ],
     "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/integration105-106-evidence.json"
+    "evidence": "docs/qa/admin-social-eligibility-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "INTEGRATION105-106",
+    "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration105-106-evidence.json",
-    "scope": "Schedules reject known refresh grants expiring by the selected time. Connections and policy review can load channels beyond the first 50, including older saved selections. The browser checks requested IDs, matching account metadata and repeated rows before merging pages.",
-    "nextAction": "Check the integration105-106 receipt. Review Platform Admin channel reporting against the linked and eligible definitions. Preserve Antigravity Alerts, Command Center and reporting work and #69, #91 and #92."
+    "evidence": "docs/qa/admin-social-eligibility-evidence.json",
+    "scope": "Platform organization details distinguish linked social accounts from locally eligible YouTube accounts. Both counts use one repeatable-read snapshot. The directory and Admin use the same eligibility conditions. Live upload access remains unverified.",
+    "nextAction": "Check the admin-social-eligibility receipt. Verify Antigravity handoff for #107 and #108. Inspect AI Media gaps against the master requirements. Preserve #69, #91 and #92."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

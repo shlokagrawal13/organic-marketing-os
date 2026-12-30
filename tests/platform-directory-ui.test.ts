@@ -198,6 +198,7 @@ test("Directory organization details exclude private subscription, member and in
       campaigns: 0,
       assets: 0,
       activeSocialConnections: 0,
+      locallyEligibleYoutubeConnections: 0,
       renderJobs: 0,
       aiJobs: 0,
       mediaGenerations: 0,
@@ -221,6 +222,19 @@ test("Directory organization details exclude private subscription, member and in
   });
   assert.equal(result.kind, "organizations");
   assert.equal(result.data.pendingInvitationCount, 1);
+  for (const invalid of [undefined, -1, 0.5, 1]) {
+    assert.throws(() =>
+      parseDirectoryDetail("organizations", orgId, {
+        organization: {
+          ...detail,
+          counts: {
+            ...detail.counts,
+            locallyEligibleYoutubeConnections: invalid,
+          },
+        },
+      }),
+    );
+  }
   assert.deepEqual(result.data.subscription, {
     planName: "Studio",
     status: "ACTIVE",

@@ -274,10 +274,17 @@ function RecordDetail({
             "Render jobs": counts.renderJobs,
             "Text AI jobs": counts.aiJobs,
             "Media generations": counts.mediaGenerations,
-            "Active social connections": counts.activeSocialConnections,
+            "Linked social accounts": counts.activeSocialConnections,
+            "Locally eligible YouTube accounts":
+              counts.locallyEligibleYoutubeConnections,
             "Pending invitations": org.pendingInvitationCount,
           }}
         />
+        <p>
+          Linked accounts can include expired grants. Local eligibility checks
+          stored permissions and expiry dates. Live upload access has not been
+          checked.
+        </p>
         <div
           className={styles.counts}
           role="group"

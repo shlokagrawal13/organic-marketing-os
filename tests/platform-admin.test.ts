@@ -144,6 +144,7 @@ describe("ADMIN-01A Platform Admin Overview - Unit & DB Contracts", () => {
         aiJobs: 5,
         mediaGenerations: 1,
         activeSocialConnections: 1,
+        locallyEligibleYoutubeConnections: 0,
       },
       credits: { available: 40, reserved: 3, revision: 2 },
       subscription: {
@@ -173,6 +174,8 @@ describe("ADMIN-01A Platform Admin Overview - Unit & DB Contracts", () => {
 
     const summary = sanitizePlatformOrganizationSummary(orgInput);
     const detail = sanitizePlatformOrganizationDetail(orgInput);
+    assert.equal(detail.counts.locallyEligibleYoutubeConnections, 0);
+    assert.equal("locallyEligibleYoutubeConnections" in summary.counts, false);
     assert.deepEqual(findForbiddenPlatformFields(summary), []);
     assert.deepEqual(findForbiddenPlatformFields(detail), []);
     assert.equal("accessTokenCiphertext" in summary, false);
@@ -423,7 +426,34 @@ describe("ADMIN-01A Platform Admin Overview - Unit & DB Contracts", () => {
       assert.equal(page2.items[0].erased, true);
       assert.equal(page2.nextCursor, null);
 
+      const future = new Date(Date.now() + 3_600_000);
+      const past = new Date(Date.now() - 3_600_000);
+      const variants = [
+        {},
+        { refreshTokenExpiresAt: future },
+        { refreshTokenExpiresAt: past },
+        { refreshPendingAt: past },
+        { tokenExpiresAt: past },
+        { scopes: ["upload"] },
+        { revokedAt: past },
+        { organizationId: orgBeta.id },
+      ];
+      await prisma.socialConnection.createMany({
+        data: variants.map((variant, i) => ({
+          organizationId: orgAlpha.id,
+          provider: "YOUTUBE" as const,
+          externalAccountId: "channel-" + i,
+          accountLabel: "Private Channel",
+          accessTokenCiphertext: "private",
+          refreshTokenCiphertext: "private",
+          scopes: ["https://www.googleapis.com/auth/youtube.upload"],
+          tokenExpiresAt: future,
+          ...variant,
+        })),
+      });
       const orgDetail = await service.getOrganization(orgAlpha.id);
+      assert.equal(orgDetail.organization.counts.activeSocialConnections, 7);
+      assert.equal(orgDetail.organization.counts.locallyEligibleYoutubeConnections, 2);
       assert.equal(orgDetail.organization.pendingInvitationCount, 1);
       assert.equal(orgDetail.organization.members.length, 1);
       assert.equal(orgDetail.organization.members[0].userId, tenantOwner.id);

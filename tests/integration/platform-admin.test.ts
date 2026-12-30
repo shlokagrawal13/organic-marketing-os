@@ -862,6 +862,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   assert.equal(detailOrg.counts.members, 2);
   assert.equal(detailOrg.counts.contentItems, 1);
   assert.equal(detailOrg.counts.activeSocialConnections, 1);
+  assert.equal(detailOrg.counts.locallyEligibleYoutubeConnections, 0);
   assert.equal(detailOrg.memberListTruncated, false);
   assert.deepEqual(
     detailOrg.members.map((m: any) => m.userId).sort(),

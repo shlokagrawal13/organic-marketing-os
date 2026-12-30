@@ -286,11 +286,17 @@ export interface PlatformOrganizationMemberInput {
 }
 
 export interface PlatformOrganizationDetailInput extends PlatformOrganizationSummaryInput {
+  counts: PlatformOrganizationSummaryInput["counts"] & {
+    locallyEligibleYoutubeConnections: number;
+  };
   pendingInvitationCount: number;
   members: readonly PlatformOrganizationMemberInput[];
 }
 
 export interface PlatformOrganizationDetailDto extends PlatformOrganizationSummaryDto {
+  counts: PlatformOrganizationSummaryDto["counts"] & {
+    locallyEligibleYoutubeConnections: number;
+  };
   legalHold: {
     active: boolean;
     updatedAt: string | null;
@@ -315,6 +321,10 @@ export function sanitizePlatformOrganizationDetail(
   const boundedMembers = input.members.slice(0, MAX_MEMBER_OVERVIEW_ITEMS);
   return {
     ...base,
+    counts: {
+      ...base.counts,
+      locallyEligibleYoutubeConnections: input.counts.locallyEligibleYoutubeConnections,
+    },
     legalHold: {
       active: Boolean(input.legalHold?.active),
       updatedAt: input.legalHold?.updatedAt

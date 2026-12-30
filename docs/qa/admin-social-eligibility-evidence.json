@@ -1,0 +1,100 @@
+{
+  "regression": "Before the change, two eligible YouTube accounts among seven linked accounts returned no eligibility metric. The browser also accepted impossible totals. Tests cover expired access, expired and pending grants, revoked and foreign accounts, missing scope and null grant expiry.",
+  "schemaVersion": 1,
+  "taskId": "ADMIN-SOCIAL-ELIGIBILITY",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "48bc9bbe86505d3d1fcfbf86dac3747093e9c119",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-admin.ts",
+    "apps/api/src/social-channel-directory.ts",
+    "apps/web/app/platform-directory-model.ts",
+    "apps/web/app/platform-directory.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin-social-eligibility-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-admin.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-admin.test.ts",
+    "tests/platform-directory-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/admin-social-eligibility-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-social-eligibility-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-social-eligibility-final-ci-receipt.json",
+  "title": "Distinguish linked accounts from local YouTube eligibility in Admin",
+  "scope": "Platform organization details distinguish linked social accounts from locally eligible YouTube accounts. Both counts use one repeatable-read snapshot. The directory and Admin use the same eligibility conditions. Live upload access remains unverified.",
+  "recordedLocalDate": "2026-12-30",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 13,
+    "httpPassed": 2,
+    "browserPassed": 41,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 40
+      },
+      {
+        "spec": "social-channel-directory",
+        "http": 1,
+        "browser": 1
+      }
+    ],
+    "httpSpecs": [
+      "platform-admin.test.ts",
+      "social-channel-directory.test.ts"
+    ],
+    "unit": [
+      "platform-admin.test.ts",
+      "platform-directory-ui.test.ts",
+      "social-channel-directory.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the admin-social-eligibility receipt. Verify Antigravity handoff for #107 and #108. Inspect AI Media gaps against the master requirements. Preserve #69, #91 and #92.",
+  "prior": [
+    {
+      "taskId": "INTEGRATION105-106",
+      "commit": "48bc9bbe86505d3d1fcfbf86dac3747093e9c119",
+      "tree": "57558efed008a3bed448a560138fe69c64f49d17",
+      "runId": 52631915738,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52631915738",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 972,
+        "http": 162,
+        "browser": 365,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration105-106-final-ci-receipt.json",
+      "sourcePackageSha256": "d9a4b450594520f20b3bee72a19120a7fb5a7203d7ab87c767bfd4ba1a105b03"
+    }
+  ]
+}

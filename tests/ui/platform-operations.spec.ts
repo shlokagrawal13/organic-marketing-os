@@ -1409,6 +1409,17 @@ suite(
       await expect(
         info.getByText("Pending invitations", { exact: true }).locator("+ dd"),
       ).toHaveText("1");
+      for (const label of [
+        "Linked social accounts",
+        "Locally eligible YouTube accounts",
+      ]) {
+        await expect(
+          info.getByText(label, { exact: true }).locator("+ dd"),
+        ).toHaveText("0");
+      }
+      await expect(info).toContainText(
+        "Live upload access has not been checked.",
+      );
       await expect(
         rows.first().getByText("Legal hold", { exact: true }).first(),
       ).toBeVisible();
