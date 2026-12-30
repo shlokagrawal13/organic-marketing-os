@@ -1,3 +1,9 @@
+## BRAND-COPY - 2026-12-30
+
+Content detail checks current workspace exclusions against each saved audience-facing field. A warning identifies the first matching field without disclosing the list. Review and publication rules are unchanged. Mobile navigation focuses the close button during the opening commit so a later frame cannot pull focus out of workspace search.
+
+Production builds, 40 focused tests, 6 focused HTTP tests, 38 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/brand-copy-evidence.json. TIMED-CLAIMS at a11a3563 passed all 41 steps of #856 on retry. Attempt one failed the mobile finder test. This increment addresses the focus race. Check the brand-copy receipt. Review remaining policy and generated media requirements. Preserve #69, #91 and #92. Live providers, devices, deployment and full acceptance remain open.
+
 ## TIMED-CLAIMS - 2026-12-30
 
 Timed captions require evidence for each detected claim. The fifty-first signal blocks review and invalidates partial evidence. Visible guarantees block structural checks, including during publication of older approvals.
@@ -1837,7 +1843,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| TIMED-CLAIMS | awaiting_exact_ci | Content policy | Timed claim checks | Check exact CI | docs/qa/timed-claims-evidence.json |
+| BRAND-COPY | awaiting_exact_ci | Content policy | Brand wording review | Check exact CI | docs/qa/brand-copy-evidence.json |
+| TIMED-CLAIMS | completed_published_exact_ci_verified_package_receipt_paired | Content policy | Timed claim checks | Closed by #856 | docs/qa/timed-claims-evidence.json |
 | CALENDAR-APPROVAL-PAGE | completed_published_exact_ci_verified_package_receipt_paired | Content Calendar | Page-only render evidence | Closed by #855 | docs/qa/calendar-approval-page-evidence.json |
 | MEDIA-TARGET | completed_published_exact_ci_verified_package_receipt_paired | AI Media | Unambiguous target scenes | Closed by #854 | docs/qa/media-target-evidence.json |
 | MEDIA-STATUS | completed_published_exact_ci_verified_package_receipt_paired | AI Media | Worker freshness and generation estimates | Closed by #853 | docs/qa/media-status-evidence.json |

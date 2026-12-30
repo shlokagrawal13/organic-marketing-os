@@ -29,6 +29,7 @@ import {
 } from "./common";
 import { contentInput, checkContent } from "../../../packages/core/content";
 import { draftSchema } from "../../../packages/core/ai";
+import { brandCopyWarning } from "./brand-copy";
 import { assertSceneAssets } from "./assets";
 import {
   claimReviewInput,
@@ -150,14 +151,20 @@ export class ContentController {
   }
   @Get(":id") async get(@Req() req: AuthedRequest, @Param("id") id: string) {
     const item = await this.owned(req.organizationId, id);
-    const claimPolicy = await currentClaimPolicy(
-      this.db,
-      req.organizationId,
-      item,
-    );
+    const [claimPolicy, brand] = await Promise.all([
+      currentClaimPolicy(this.db, req.organizationId, item),
+      this.db.brandBrain.findUnique({
+        where: { organizationId: req.organizationId },
+        select: { creativeDna: true },
+      }),
+    ]);
+    const draft = draftSchema.strip().parse(item);
+    const quality = checkContent(draft);
+    const warning = brandCopyWarning(draft, brand?.creativeDna);
+    if (warning) quality.checks.push(warning);
     return {
       item,
-      quality: checkContent(draftSchema.strip().parse(item)),
+      quality,
       claimPolicy: {
         policyVersion: claimPolicy.policyVersion,
         claimSetFingerprint: claimPolicy.claimSetFingerprint,

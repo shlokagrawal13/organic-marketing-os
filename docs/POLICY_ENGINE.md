@@ -62,6 +62,12 @@ Every EVIDENCE resolution must declare a review timestamp within the last 30 day
 
 The 30-day rule is a versioned application choice, not automated fact-checking or a platform rule. Later scheduled/live dispatch revalidation is outside this increment. Human facts/rights/platform review, broader semantic policy and authorized live acceptance remain required. See `docs/qa/policy01b-evidence-source-evidence.json` for current-source checks and limits. Earlier sections describe historical increments.
 
+## Brand wording review
+
+In Brand settings, enter literal phrases under **Words and claims to avoid**. Separate entries with commas, semicolons or line breaks. Reopen a saved item after changing the list. Review & approval shows a warning for the first matching field, including the scene and cue number for timed captions. Check the rest of the draft manually.
+
+The content detail endpoint reads the current workspace's creative DNA after checking item access. It compares each audience-facing field separately, ignoring case, whitespace differences and Unicode compatibility variants. Letters, combining marks, numbers and underscores count as parts of words. Phrases split across fields or embedded in unsegmented text may go undetected. Production notes are excluded. The warning identifies the field without copying the list or excerpt. It leaves approval, evidence requirements and publication rules unchanged.
+
 ## Timed caption review — 2026-12-30
 
 Each saved cue is checked at its own scene and cue index. Repeated lines in different cues need separate evidence when detected. Existing reviews remain valid only if the revision, workspace, policy, fingerprint and evidence freshness still match. The detector reports up to 50 signals. One additional match blocks review, approval and publication until the copy is revised. Evidence for the first 50 cannot clear this block. Reviewers must check the entire video, including claims spread across cues or outside the supported patterns.

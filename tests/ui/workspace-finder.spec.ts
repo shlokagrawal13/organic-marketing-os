@@ -250,8 +250,26 @@ test("SEARCH-01F: filters authorized workspaces with Unicode/trim/overrides/dupl
 
   // 320px mobile drawer reflow, Escape clears filter before closing drawer, 200% zoom, forced-colors
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.getByRole("button", { name: "Open navigation" }).click();
+  // Focus the finder as soon as the drawer opens, before the next paint.
+  // A deferred default focus must not take the user's selection away.
+  const openDrawer = page.getByRole("button", { name: "Open navigation" });
+  await openDrawer.evaluate((trigger) => {
+    const observer = new MutationObserver(() => {
+      if (trigger.getAttribute("aria-expanded") !== "true") return;
+      observer.disconnect();
+      document.getElementById("workspace-finder-input")?.focus();
+    });
+    observer.observe(trigger, { attributeFilter: ["aria-expanded"] });
+  });
+  await openDrawer.click();
   await expect(finder).toBeVisible();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
+  await expect(finder).toBeFocused();
   await finder.fill("Shared");
   await finder.press("Escape");
   await expect(finder).toHaveValue("");

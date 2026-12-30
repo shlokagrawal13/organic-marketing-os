@@ -1,0 +1,121 @@
+{
+  "focusRegression": "Run 856 attempt 1 failed at workspace-finder.spec.ts line 257 with Shared still present after Escape. On the previous build the new test reproduced lost focus before Escape. It now checks focus across two animation frames, clearing the filter first and closing the drawer on the next Escape.",
+  "regression": "The original content detail response omitted a workspace exclusion matching a timed cue. Tests cover literal punctuation, Unicode words, whole-field isolation, workspace boundaries, updated brand settings, private list omission, 320px layout and a successful review request.",
+  "schemaVersion": 1,
+  "taskId": "BRAND-COPY",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "a11a3563ed2a9f84f6424c4d80c6fe80c3e75585",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/brand-copy.ts",
+    "apps/api/src/content.ts",
+    "apps/web/app/workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/POLICY_ENGINE.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/brand-copy-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/claim-policy.ts",
+    "tests/brand-copy.test.ts",
+    "tests/integration/brand-copy.test.ts",
+    "tests/ui/brand-copy.spec.ts",
+    "tests/ui/workspace-finder.spec.ts"
+  ],
+  "evidence": "docs/qa/brand-copy-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-brand-copy-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/brand-copy-final-ci-receipt.json",
+  "title": "Flag saved copy matching workspace brand exclusions",
+  "scope": "Content detail checks current workspace exclusions against each saved audience-facing field. A warning identifies the first matching field without disclosing the list. Review and publication rules are unchanged. Mobile navigation focuses the close button during the opening commit so a later frame cannot pull focus out of workspace search.",
+  "recordedLocalDate": "2026-12-30",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 40,
+    "httpPassed": 6,
+    "browserPassed": 38,
+    "flows": [
+      {
+        "spec": "brand-copy",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "claim-policy",
+        "http": 3,
+        "browser": 3
+      },
+      {
+        "spec": "content-calendar",
+        "http": 2,
+        "browser": 19
+      },
+      {
+        "spec": "workspace-finder",
+        "http": 0,
+        "browser": 11
+      },
+      {
+        "spec": "accessibility",
+        "http": 0,
+        "browser": 4
+      }
+    ],
+    "httpSpecs": [
+      "brand-copy.test.ts",
+      "claim-policy.test.ts",
+      "content-calendar.test.ts"
+    ],
+    "unit": [
+      "claim-policy.test.ts",
+      "timed-claim-policy.test.ts",
+      "content-calendar.test.ts",
+      "brand-copy.test.ts",
+      "ai.test.ts",
+      "workspace-finder.test.ts",
+      "workspace-switch-guards.test.ts"
+    ],
+    "environment": "Disposable PGlite, Redis 5 and Chrome. Synthetic fixtures with process-local Arial and Segoe UI font paths.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the brand-copy receipt. Review remaining policy and generated media requirements. Preserve #69, #91 and #92.",
+  "prior": [
+    {
+      "taskId": "TIMED-CLAIMS",
+      "commit": "a11a3563ed2a9f84f6424c4d80c6fe80c3e75585",
+      "tree": "713eeb8795415817a6243a3c242729171876b34d",
+      "runId": 52761502863,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52761502863",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 2,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 993,
+        "http": 165,
+        "browser": 374,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/timed-claims-final-ci-receipt.json",
+      "sourcePackageSha256": "4929d60cbf7ab9721224cccc463746324a06e05d509cd53beaa285201936712e"
+    }
+  ]
+}

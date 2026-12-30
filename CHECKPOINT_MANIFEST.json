@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "timed-claims-20261230",
-  "createdAtUtc": "2026-12-30T13:37:49.129530+00:00",
+  "checkpointRevision": "brand-copy-20261230",
+  "createdAtUtc": "2026-12-30T14:38:02.441926+00:00",
   "scope": "Portable source and saved project context; not runtime/database/media backup.",
   "hashAlgorithm": "sha256",
   "manifestIsSelfExcluded": true,
@@ -32,8 +32,8 @@
       "sha256": "b20ee65119784d7cfc9830e384f5dd260e89027aa7190d971debeb5c9fabb6c6"
     },
     "AGENTS.md": {
-      "bytes": 171540,
-      "sha256": "1094e70977a9602836365ca031733e72e184fa6ccdf5c34d1674705bafeeaa52"
+      "bytes": 172439,
+      "sha256": "4f961a42f05e7b2070bf29bc7a1b15e0725b7a2818f8e06b474320b0925e5b8e"
     },
     "Dockerfile": {
       "bytes": 1509,
@@ -44,28 +44,28 @@
       "sha256": "2c221af10b982fce1292eaa2896a4650635b5c70720da428f69ad043e32e8183"
     },
     "PROJECT_CHECKPOINT.json": {
-      "bytes": 1895948,
-      "sha256": "316c29fe220d6dc16414659ae58089b847b80d80628a199c7b8f4036e928e224"
+      "bytes": 1896816,
+      "sha256": "fee5cad963f916c5bf4174cbfdff310f131bf1e01fb0e3a51181de412c1308cf"
     },
     "PROJECT_STATUS.md": {
-      "bytes": 379351,
-      "sha256": "f7c3b4d90ab3e3e890f19f35f83f2469a41b352d032093fef542c99404b2f381"
+      "bytes": 380250,
+      "sha256": "d4bb0beaf129d3a0f28e1840516fb4c0ce1b8b3bef7683625678b9f8e82b65a8"
     },
     "README.md": {
       "bytes": 83344,
       "sha256": "be568984d5a97cef6660b36563ac10188e6ebf1f808e618d1cbabb1e6dd4e3d7"
     },
     "REQUIREMENTS_MATRIX.md": {
-      "bytes": 167283,
-      "sha256": "8495939644419be16d07f9af2693f8f52bee84537720c21ea6ab8cf72d148a39"
+      "bytes": 168182,
+      "sha256": "539a0ba3557341ffa198bcb2c30f9ce6621693356e8f154d6b315d8eb9861967"
     },
     "RESUME_PROMPT.txt": {
-      "bytes": 100405,
-      "sha256": "238f0eaf901152a8f09615db8909f0ca9a2dde47977b6b7f7fec48f65586c67d"
+      "bytes": 101304,
+      "sha256": "89e1398c316d756353637d4e387e93b59ab7957228b19fce40c7ce87e32d6671"
     },
     "START_HERE.md": {
-      "bytes": 356637,
-      "sha256": "d033b4a7ca9d5653ea10fa07a0afac46d4032136344314c493efb708c479f2ad"
+      "bytes": 357536,
+      "sha256": "a7d45acbe05e0a4ef46d5834916bae401e150124df06918a4e893c0660e0ce66"
     },
     "apps/api/src/ai-cost-baseline.ts": {
       "bytes": 30116,
@@ -111,6 +111,10 @@
       "bytes": 13950,
       "sha256": "dc55b729c8bb6386e3df1512f96220aac828ca2ca4d7028d37a7e3dd6e616c94"
     },
+    "apps/api/src/brand-copy.ts": {
+      "bytes": 1831,
+      "sha256": "7d2f638f67abde6f00286cb267958f30345bf1bcb5ac5711e2fdaa2f2305e157"
+    },
     "apps/api/src/brand.ts": {
       "bytes": 4448,
       "sha256": "a2e5136ae8f77c9604bf1e1ec00320ff5f03e91e94fe2e4f398711067a82b964"
@@ -128,8 +132,8 @@
       "sha256": "f137e00d8ed9df5220a349f6577be25fc1096f648697831b8af154229eda1a29"
     },
     "apps/api/src/content.ts": {
-      "bytes": 22628,
-      "sha256": "dcb2568f1074b4bd81c150f1b83d1fb10e4606432aa5be41a69af902f1849784"
+      "bytes": 22988,
+      "sha256": "a6e0f2f1d2cdf8668280576b990d6ebb4c8b991902d9f10374027ff8a1a819fc"
     },
     "apps/api/src/credits.ts": {
       "bytes": 23710,
@@ -1164,8 +1168,8 @@
       "sha256": "369b7b54473f3b93d239c12dfc604e54395a643926b097a5776a3989ba92bb6c"
     },
     "apps/web/app/workspace.tsx": {
-      "bytes": 91319,
-      "sha256": "548d3f27282865c3a620a775c3cca46bf99714612808b75a6b85e56c66a5c8b3"
+      "bytes": 91360,
+      "sha256": "22715ec1a316223ca70d66a0acd5aacf52d8e10ac2be8a00abffb81ee2c4aefc"
     },
     "apps/web/app/youtube-policy-review-helpers.ts": {
       "bytes": 33024,
@@ -1212,8 +1216,8 @@
       "sha256": "48455979b4d3c83f13a393f2966ed035608da9405c73784b644f3a8f7f446096"
     },
     "docs/ACTIVE_HANDOFF.md": {
-      "bytes": 132704,
-      "sha256": "39af65194a17dc09102713fac985c97b081cc02d74211824cbdf8aeed7d356f4"
+      "bytes": 133603,
+      "sha256": "174630acc38d26320a902734e41584d714e12e6c6e8c6e9edb6bea4605862fd4"
     },
     "docs/AI_AGENTS.md": {
       "bytes": 2301,
@@ -1260,8 +1264,8 @@
       "sha256": "f5e1a6bac6fd94c715d328e8544e4b71c7bcaf408dab2d8b4025ecd80ebb78ad"
     },
     "docs/CHANGELOG.md": {
-      "bytes": 464537,
-      "sha256": "373e43620fc7bb55b08770f8279a98e313721d7c3e75939a5943d6bf15b27cff"
+      "bytes": 465436,
+      "sha256": "12c08272d6b2d03e080db78e2daf8c35e9ffe2f2200c254ca06211cb7e26849a"
     },
     "docs/CJK_RENDERING.md": {
       "bytes": 11162,
@@ -1324,8 +1328,8 @@
       "sha256": "5d16202d7640f2e47e2010b141362701909dfc5b7d4fe990b66ae85e77567c79"
     },
     "docs/HANDOFF.md": {
-      "bytes": 342605,
-      "sha256": "7deaf6b6e74da7fcb657a39ad7d36f143e2f1ef5665d2e902d15a1c6a6636a7f"
+      "bytes": 343504,
+      "sha256": "80b156100f3c8001b2f6060459a47e30bebaa0a6f09bfa4fbdd421fa28de96d0"
     },
     "docs/HISTORICAL_OBJECT_RECOVERY.md": {
       "bytes": 5284,
@@ -1444,8 +1448,8 @@
       "sha256": "cf8cf8a40ed299bc474167e43e007251e30ec827ba9692cec9c19c76a31372c3"
     },
     "docs/POLICY_ENGINE.md": {
-      "bytes": 18619,
-      "sha256": "5fd65fa8015ce310361f703d06729e20d6aefb38ae606b4827dc69528ce145ba"
+      "bytes": 19537,
+      "sha256": "567b72d1a4db321311a59d69d642fa81b4429e325f4bf54f0951a9f925079c05"
     },
     "docs/POSTGRES_PHYSICAL_PITR.md": {
       "bytes": 6444,
@@ -1468,8 +1472,8 @@
       "sha256": "a23631f1f0891df57e4d594a845ac7d60d6ab7f0e98955c6d3fd251612f91c4d"
     },
     "docs/PROJECT_STATUS.md": {
-      "bytes": 379351,
-      "sha256": "f7c3b4d90ab3e3e890f19f35f83f2469a41b352d032093fef542c99404b2f381"
+      "bytes": 380250,
+      "sha256": "d4bb0beaf129d3a0f28e1840516fb4c0ce1b8b3bef7683625678b9f8e82b65a8"
     },
     "docs/PROVIDER_CATALOG.md": {
       "bytes": 2320,
@@ -1480,8 +1484,8 @@
       "sha256": "9e780313cbe1928c13c903e82bfe4d713a9ebd045713de076df8ed89a2cd829e"
     },
     "docs/REQUIREMENTS_MATRIX.md": {
-      "bytes": 390347,
-      "sha256": "bcaedf0be427b2a5b9a173852dfbfad45934739c3357d689f146d9ae97a083f3"
+      "bytes": 391246,
+      "sha256": "49b9a201d9905f528f4ac7f7633598c7bec12fa948a9d8d2679da810dfe81568"
     },
     "docs/RESEARCH_COVERAGE.md": {
       "bytes": 16719,
@@ -1496,8 +1500,8 @@
       "sha256": "5d84fa5b357f8642b5e7e93f14b7370ba04f5ef5328901456229ec7085fe160c"
     },
     "docs/RESUME_CONTEXT.md": {
-      "bytes": 203687,
-      "sha256": "e8c3427eb62b3dff18696c1868952a517b42ff836211370f29d23a8e847e7b92"
+      "bytes": 204586,
+      "sha256": "d68a64bc9aaa1060da8b502e4ff65744eaa55b2f83fbe9bc762309849cc4bf34"
     },
     "docs/RETENTION_REVIEW.md": {
       "bytes": 9327,
@@ -1516,8 +1520,8 @@
       "sha256": "2320b80c1c127e9f83799bb9d7a31dea7d7f23a108ad6e28d8016320fb597a17"
     },
     "docs/SESSION_LOG.md": {
-      "bytes": 547568,
-      "sha256": "5eb7bebb07ebc0d0cac72f917b38caca885ab1295e24a034823aa97eb88ccd01"
+      "bytes": 548467,
+      "sha256": "d25e31aa401f7215a82c947349943aef5ec1d7a41bf5ead8b6206486fd98f11c"
     },
     "docs/SETUP.md": {
       "bytes": 4054,
@@ -1540,8 +1544,8 @@
       "sha256": "dab843d62f64acefb82b817395d2d78b66d07854a35d46fa808e3d38cb5f8771"
     },
     "docs/TASK_BOARD.md": {
-      "bytes": 408063,
-      "sha256": "e71cc67b4400aea2cf56936e464280b14d1491a526f894adabad97efa46f89c0"
+      "bytes": 409132,
+      "sha256": "ec817cf142021fd4d1a5b152ec99938c31f1a02dcaeea5e37d2cc72817c261e3"
     },
     "docs/TEAM_DIRECTORY.md": {
       "bytes": 5871,
@@ -1592,8 +1596,8 @@
       "sha256": "4049fa10acac00b0353b9d3cc58a04729d7ef1fc66cde1c4859d1306a369f4d9"
     },
     "docs/VERIFICATION_REPORT.md": {
-      "bytes": 364383,
-      "sha256": "18bd2ede11c646cddd1794bca96ae0301e5b4571086e207039fe340e16b88ab5"
+      "bytes": 365282,
+      "sha256": "26f067bf3e84847bcedec79569bb93bf1d187a2ee13efd8b18dd3459c7ac346a"
     },
     "docs/VIDEO_PIPELINE.md": {
       "bytes": 89729,
@@ -2158,6 +2162,10 @@
     "docs/qa/billing-settlement-evidence.json": {
       "bytes": 4034,
       "sha256": "bd37653cfbfe650f9ef9ccc0f34322b2294b44f5012cb0012a4e9ff1a98c003a"
+    },
+    "docs/qa/brand-copy-evidence.json": {
+      "bytes": 4597,
+      "sha256": "0481da2ae036263d960292f3e2d7e90369ddd65320664f362ab630780b883948"
     },
     "docs/qa/briefs-77-evidence.json": {
       "bytes": 4666,
@@ -4148,8 +4156,8 @@
       "sha256": "a0f9832681c308052270200416a40d2b45556904eae0af56476dd95c53f7dae4"
     },
     "docs/qa/verification-summary.json": {
-      "bytes": 668643,
-      "sha256": "e6b353e85deedd74e5411f3427d061e512400f67950a672cf0222c32a8a96704"
+      "bytes": 669231,
+      "sha256": "f4514567436433dd3b330413c54c5925bdd073d4f941e9ea16fe5c8ba9b0b544"
     },
     "docs/qa/video-8081-evidence.json": {
       "bytes": 4584,
@@ -4320,8 +4328,8 @@
       "sha256": "9dfbe9e8ca225a5620c08e2fb21774eadc54df179da5104bcb8506f74928598b"
     },
     "packages/core/claim-policy.ts": {
-      "bytes": 4001,
-      "sha256": "ca0fb1095cd60be9db7adc21c49ad7d97293140b091029c1b6be9fffbcb8f759"
+      "bytes": 4032,
+      "sha256": "8b8362bc0e976c65864c41ec34cbc825d3d761eb19543007d2fa9d0d8284e299"
     },
     "packages/core/content-calendar.ts": {
       "bytes": 11928,
@@ -5075,6 +5083,10 @@
       "bytes": 36986,
       "sha256": "3492202528815b62b5a234ef64394e77096aed09a42c98b54dd06eb25e33945a"
     },
+    "tests/brand-copy.test.ts": {
+      "bytes": 2492,
+      "sha256": "f07a331615eb133321fdcf3409b6f056ce181755eaaf8f7da40deb5821ce37a1"
+    },
     "tests/calendar-schedule-overlap.test.ts": {
       "bytes": 15323,
       "sha256": "c9e78fb3e3891a05fa3fdee7bf87ba00732c7f7e4d47e5116162e5e8a55a456c"
@@ -5254,6 +5266,10 @@
     "tests/integration/billing.test.ts": {
       "bytes": 24935,
       "sha256": "f41532e84389824384ec93233c9abba9a2aa21138c624a75c4978436186f1592"
+    },
+    "tests/integration/brand-copy.test.ts": {
+      "bytes": 2571,
+      "sha256": "9125ea54a63a564dbac4562eb694d449148efd426dca53d731c533c3b7093621"
     },
     "tests/integration/claim-policy.test.ts": {
       "bytes": 22001,
@@ -6055,6 +6071,10 @@
       "bytes": 27093,
       "sha256": "c2a5421c2357200a1361a9b09c912ad21c816a14992ad0163c107c6b50035bd6"
     },
+    "tests/ui/brand-copy.spec.ts": {
+      "bytes": 2871,
+      "sha256": "29cf64830845023669978258aacaa929474cceae4e36a05b04cce99a341905d1"
+    },
     "tests/ui/calendar-schedule-overlap.spec.ts": {
       "bytes": 18760,
       "sha256": "6f1f8167c7f284b85a3306d0e290bb68420fc11e2ba1bcb7c71b35e7a212a836"
@@ -6368,8 +6388,8 @@
       "sha256": "8f5f2ebd5477cee82fc18b87b22080ed36c338bd98cb5ef058b512f0172391e8"
     },
     "tests/ui/workspace-finder.spec.ts": {
-      "bytes": 72235,
-      "sha256": "31309df4369a865a05e0e54fa498269a899af551075deb7da7e606bf455036f1"
+      "bytes": 72956,
+      "sha256": "b75a5eeedd0e3bb69e6b4c2de5fe2244b0e150bf31e86d756f3834b42fc941ef"
     },
     "tests/ui/workspace-policy.spec.ts": {
       "bytes": 10325,

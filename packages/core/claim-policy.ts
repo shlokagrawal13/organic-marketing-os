@@ -43,7 +43,7 @@ const rules: Array<{ kind: ClaimKind; pattern: RegExp }> = [
   },
 ];
 
-const fields = (content: ClaimPolicyContent) =>
+export const audienceCopyFields = (content: ClaimPolicyContent) =>
   [
     ["title", content.title],
     ["hook", content.hook],
@@ -72,7 +72,7 @@ export const claimSignalLimit = 50;
 function scanClaimSignals(content: ClaimPolicyContent) {
   const found: ClaimSignal[] = [];
   const seen = new Set<string>();
-  for (const [location, text] of fields(content)) {
+  for (const [location, text] of audienceCopyFields(content)) {
     for (const rule of rules) {
       rule.pattern.lastIndex = 0;
       for (const match of text.matchAll(rule.pattern)) {

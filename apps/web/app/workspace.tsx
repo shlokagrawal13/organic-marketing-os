@@ -260,11 +260,11 @@ export default function Workspace({
     },
     [moveFocusOutOfSidebar],
   );
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!navOpen) return;
-    const focusTimer = requestAnimationFrame(() =>
-      mobileCloseRef.current?.focus(),
-    );
+    // Focus during the opening commit so a later frame cannot steal focus
+    // from someone already typing in the workspace finder.
+    mobileCloseRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -297,7 +297,6 @@ export default function Workspace({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      cancelAnimationFrame(focusTimer);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [navOpen, closeNav]);
